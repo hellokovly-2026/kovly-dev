@@ -1,0 +1,14 @@
+{
+  "enabledPlugins": {
+    "expo@claude-plugins-official": true
+  },
+  "permissions": {
+    "allow": [
+      "Bash(npx --yes create-expo-app@latest . --template blank-typescript)",
+      "Bash(npx --yes create-expo-app@latest kovly-dev-tmp --template blank-typescript)",
+      "Bash(mv kovly-dev-tmp/app.json kovly-dev-tmp/App.tsx kovly-dev-tmp/assets kovly-dev-tmp/index.ts kovly-dev-tmp/LICENSE kovly-dev-tmp/node_modules kovly-dev-tmp/package.json kovly-dev-tmp/package-lock.json kovly-dev-tmp/tsconfig.json kovly-dev-tmp/AGENTS.md .)",
+      "Bash(mv kovly-dev-tmp/.claude/settings.json .claude/settings.expo-plugin.json)",
+      "Bash(rm -rf kovly-dev-tmp)"
+    ]
+  }
+}
