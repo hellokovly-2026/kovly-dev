@@ -41,3 +41,6 @@ yarn-error.*
 
 # typescript
 *.tsbuildinfo
+
+# fichiers de référence perso (contiennent des données personnelles) — jamais committés
+references/

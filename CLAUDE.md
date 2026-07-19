@@ -8,11 +8,21 @@ Ce fichier est lu automatiquement par Claude Code à chaque session dans ce repo
 - État global : React Query ou Zustand
 - Publication : EAS (Expo Application Services)
 
+## Direction design
+Penser comme un designer d'app mobile grand public, pas comme un développeur qui code un formulaire brut. Éviter les rendus "par défaut" React Native (boutons carrés basiques, listes sans style) — toujours proposer un vrai habillage visuel.
+
+- **Inspiration structurelle/fonctionnelle** : le code et la logique de vacances-des-copains (voir base de connaissances du Projet claude.ai) — c'est un socle qui fonctionne, à faire évoluer plutôt qu'à jeter
+- **Identité visuelle à conserver** : le thème "vacances/jaune" de vacances-des-copains (couleurs chaleureuses, esprit estival/convivial) — c'est un fil identitaire à garder, pas à effacer
+- **Mais modernisé et pensé grand public** : niveau de finition et de clarté façon Airbnb (hiérarchie visuelle, espace blanc, navigation intuitive) et Tricount (simplicité du flux partagé/collaboratif) — pas un rendu "app perso entre amis"
+- Composants arrondis, transitions/animations douces, hiérarchie typographique claire
+- Tenir compte des exigences d'accessibilité et de taille de zone tactile attendues sur des apps grand public destinées aux stores (pas seulement esthétique — aussi utilisabilité pour un public large)
+
 ## Règles d'architecture non négociables
 - Une sous-collection Firestore par entité (`trips/{id}/activities/{id}/votes/{id}`, etc.) — **jamais** un document unique regroupant tout un groupe/séjour
 - Compteurs agrégés pré-calculés (ex: `voteCount`, `yesCount`) mis à jour via transaction ou Cloud Function — ne jamais recalculer à partir de toutes les sous-collections à chaque affichage
 - Écouteurs `onSnapshot` réservés aux données réellement collaboratives en temps réel ; fermer les listeners à la sortie d'écran
 - Comptes utilisateurs individuels réels dès le départ (Firebase Auth), pas de partage de compte
+- **Multilingue dès la V1** : `i18next` / `react-i18next` configuré dès les premiers écrans, tous les textes UI dans des fichiers de traduction (jamais de texte en dur dans les composants), français + anglais au minimum
 
 ## Sécurité — à respecter à chaque fonctionnalité, pas en fin de sprint
 - Toute règle Firestore doit vérifier `request.auth.uid` avant lecture/écriture

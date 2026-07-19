@@ -1,0 +1,107 @@
+rules_version = '2';
+
+// Modèle de sécurité "à la Tricount" : pas de mot de passe, l'accès à un
+// voyage repose sur la connaissance de son ID. Un utilisateur authentifié
+// peut donc lire un trip par ID direct (get), mais aucune liste/requête
+// globale sur la collection trips n'est autorisée (list interdit) — impossible
+// de découvrir l'ID d'un voyage en interrogeant Firestore.
+// Une fois membre, tous les membres ont les mêmes droits (pas de rôle
+// organisateur/admin) : n'importe quel membre peut modifier ou supprimer
+// le voyage. C'est une décision volontaire, pas un oubli.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isTripMember(tripId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/trips/$(tripId)/members/$(request.auth.uid));
+    }
+
+    // Doit rester synchronisée avec MEMBER_COLORS dans src/types/trip.ts —
+    // les règles ne peuvent pas importer de code TS.
+    function isValidMemberColor(color) {
+      return color in [
+        '#F94144', '#F3722C', '#F8961E', '#F9C74F', '#90BE6D',
+        '#43AA8B', '#4D908E', '#577590', '#277DA1', '#9C6ADE'
+      ];
+    }
+
+    function isValidDestination(dest) {
+      return dest == null ||
+        (
+          dest is map &&
+          dest.keys().hasAll(['name', 'lat', 'lng', 'country']) &&
+          dest.name is string &&
+          dest.lat is number &&
+          dest.lng is number &&
+          dest.country is string
+        );
+    }
+
+    function hasValidTripShape(data) {
+      return data.name is string && data.name.size() > 0 &&
+        data.startDate is timestamp &&
+        data.endDate is timestamp &&
+        isValidDestination(data.destination);
+    }
+
+    match /trips/{tripId} {
+      // Lecture par ID direct uniquement — aucune query/list sur la collection.
+      allow get: if isSignedIn();
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+        hasValidTripShape(request.resource.data) &&
+        request.resource.data.status == 'active' &&
+        request.resource.data.createdBy == request.auth.uid &&
+        request.resource.data.createdAt == request.time;
+
+      // Tout membre (pas seulement le créateur) peut modifier le voyage.
+      // Les champs d'origine (créateur, date de création) restent immuables.
+      allow update: if isTripMember(tripId) &&
+        hasValidTripShape(request.resource.data) &&
+        (request.resource.data.status == 'active' || request.resource.data.status == 'archived') &&
+        request.resource.data.createdBy == resource.data.createdBy &&
+        request.resource.data.createdAt == resource.data.createdAt;
+
+      // Tout membre peut supprimer le voyage.
+      allow delete: if isTripMember(tripId);
+
+      match /members/{memberId} {
+        // Connaître l'ID du voyage donne accès à ses membres, comme au trip
+        // lui-même : pas de restriction supplémentaire ici.
+        allow read: if isSignedIn();
+
+        // Un utilisateur ne peut créer que son propre document membre
+        // ("rejoindre"), et seulement sur un voyage qui existe déjà.
+        allow create: if isSignedIn() &&
+          request.auth.uid == memberId &&
+          exists(/databases/$(database)/documents/trips/$(tripId)) &&
+          request.resource.data.displayName is string &&
+          request.resource.data.displayName.size() > 0 &&
+          isValidMemberColor(request.resource.data.color) &&
+          (request.resource.data.photoURL == null || request.resource.data.photoURL is string) &&
+          request.resource.data.initials is string &&
+          request.resource.data.initials.size() > 0 &&
+          request.resource.data.joinedAt == request.time;
+
+        // Un utilisateur ne peut modifier que son propre document membre.
+        allow update: if isSignedIn() &&
+          request.auth.uid == memberId &&
+          request.resource.data.displayName is string &&
+          request.resource.data.displayName.size() > 0 &&
+          isValidMemberColor(request.resource.data.color) &&
+          (request.resource.data.photoURL == null || request.resource.data.photoURL is string) &&
+          request.resource.data.initials is string &&
+          request.resource.data.initials.size() > 0 &&
+          request.resource.data.joinedAt == resource.data.joinedAt;
+
+        // Quitter un voyage n'est pas dans le périmètre de cette étape.
+        allow delete: if false;
+      }
+    }
+  }
+}
