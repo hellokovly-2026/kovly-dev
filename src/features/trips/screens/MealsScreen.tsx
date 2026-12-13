@@ -7,6 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useFeedback } from '../../../components/FeedbackProvider';
+import EmptyState from '../../../components/EmptyState';
 import FloatingAddButton, { FLOATING_ADD_BUTTON_SPACE } from '../../../components/FloatingAddButton';
 import Tappable from '../../../components/Tappable';
 import TripHeader from '../components/TripHeader';
@@ -439,25 +440,34 @@ export default function MealsScreen() {
       {view === 'repas' ? (
         <ScrollView contentContainerStyle={styles.scrollContent}>
 
-          <Tappable
-            onPress={() => toggleMealSection('proposed')}
-            style={styles.sectionHeader}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: !collapsedMealSections.has('proposed') }}
-          >
-            <Text style={styles.sectionTitle}>
-              {t('meals.sectionTitle')} · {proposedMeals.length}
-            </Text>
-            {collapsedMealSections.has('proposed') ? (
-              <ChevronDown size={20} color={colors.textSecondary} />
-            ) : (
-              <ChevronUp size={20} color={colors.textSecondary} />
-            )}
-          </Tappable>
+          {proposedMeals.length === 0 && (
+            <EmptyState
+              message={t('meals.emptyState')}
+              actionLabel={t('meals.proposeButton')}
+              onAction={() => setRepasMode('create')}
+            />
+          )}
 
-          {!collapsedMealSections.has('proposed') && (
+          {proposedMeals.length > 0 && (
+            <Tappable
+              onPress={() => toggleMealSection('proposed')}
+              style={styles.sectionHeader}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: !collapsedMealSections.has('proposed') }}
+            >
+              <Text style={styles.sectionTitle}>
+                {t('meals.sectionTitle')} · {proposedMeals.length}
+              </Text>
+              {collapsedMealSections.has('proposed') ? (
+                <ChevronDown size={20} color={colors.textSecondary} />
+              ) : (
+                <ChevronUp size={20} color={colors.textSecondary} />
+              )}
+            </Tappable>
+          )}
+
+          {proposedMeals.length > 0 && !collapsedMealSections.has('proposed') && (
             <>
-              {proposedMeals.length === 0 && <Text style={styles.emptyText}>{t('meals.emptyState')}</Text>}
 
               {user &&
                 proposedMeals.map((meal) => (
@@ -652,7 +662,10 @@ export default function MealsScreen() {
         onSubmit={handleManualItemSubmit}
       />
 
-      {view === 'repas' && <FloatingAddButton label={t('meals.proposeButton')} onPress={() => setRepasMode('create')} />}
+      {/* Liste vide : l'état vide porte déjà l'action, pas de doublon. */}
+      {view === 'repas' && proposedMeals.length + plannedMeals.length > 0 && (
+        <FloatingAddButton label={t('meals.proposeButton')} onPress={() => setRepasMode('create')} />
+      )}
     </SafeAreaView>
   );
 }

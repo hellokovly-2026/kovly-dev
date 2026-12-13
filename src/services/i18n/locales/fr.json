@@ -6,7 +6,11 @@
     "done": "Terminé",
     "continue": "Continuer",
     "errorGeneric": "Une erreur est survenue. Réessaie.",
-    "keepEditing": "Continuer à modifier"
+    "keepEditing": "Continuer à modifier",
+    "unsavedTitle": "Modifications non enregistrées",
+    "unsavedMessage": "Si tu quittes maintenant, tes modifications seront perdues.",
+    "save": "Enregistrer",
+    "discard": "Quitter sans enregistrer"
   },
   "screens": {
     "createTrip": "Créer un voyage",

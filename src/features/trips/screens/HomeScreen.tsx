@@ -151,7 +151,8 @@ export default function HomeScreen() {
           <View style={styles.headerUser}>
             <MemberAvatar member={headerAvatarMember} size={44} />
             <Text style={styles.greeting} numberOfLines={1}>
-              {firstName ? t('home.greeting', { name: firstName }) : t('home.greetingNoName')}
+              {/* Rien tant que les voyages chargent : évite "Bonjour !" puis "Bonjour Ananas". */}
+              {isLoadingTrips ? ' ' : firstName ? t('home.greeting', { name: firstName }) : t('home.greetingNoName')}
             </Text>
           </View>
           <Tappable

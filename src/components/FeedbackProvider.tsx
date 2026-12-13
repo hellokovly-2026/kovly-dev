@@ -149,13 +149,20 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
             </Text>
             {!!pendingAsk?.options.message && <Text style={styles.sheetMessage}>{pendingAsk.options.message}</Text>}
             <View style={styles.sheetActions}>
-              {pendingAsk?.options.actions.map((action) => (
+              {pendingAsk?.options.actions.map((action) => {
+                // Une seule action pleine par feuille : si une action
+                // principale existe, l'action destructive passe en contour.
+                const softDestructive =
+                  action.style === 'destructive' &&
+                  pendingAsk.options.actions.some((other) => (other.style ?? 'default') === 'default');
+                return (
                 <Tappable
                   key={action.label}
                   onPress={() => closeAsk(action.value)}
                   style={[
                     styles.actionButton,
-                    action.style === 'destructive' && styles.actionDestructive,
+                    action.style === 'destructive' &&
+                      (softDestructive ? styles.actionDestructiveSoft : styles.actionDestructive),
                     action.style === 'cancel' && styles.actionCancel,
                     action.style === 'option' && styles.actionOption,
                     (action.style ?? 'default') === 'default' && styles.actionDefault,
@@ -167,13 +174,16 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
                       styles.actionText,
                       action.style === 'cancel' || action.style === 'option'
                         ? styles.actionTextCancel
-                        : styles.actionTextFilled,
+                        : softDestructive
+                          ? styles.actionTextDanger
+                          : styles.actionTextFilled,
                     ]}
                   >
                     {action.label}
                   </Text>
                 </Tappable>
-              ))}
+                );
+              })}
             </View>
           </Pressable>
         </Pressable>
@@ -229,9 +239,11 @@ const styles = StyleSheet.create({
   },
   actionDefault: { backgroundColor: colors.primary },
   actionDestructive: { backgroundColor: colors.danger },
+  actionDestructiveSoft: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.danger },
   actionCancel: { backgroundColor: colors.surfaceMuted },
   actionOption: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   actionText: { ...typography.bodyMedium, fontSize: 16 },
   actionTextFilled: { color: colors.surface },
   actionTextCancel: { color: colors.textPrimary },
+  actionTextDanger: { color: colors.danger },
 });

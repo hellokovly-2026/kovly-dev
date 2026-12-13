@@ -19,6 +19,7 @@ import Tappable from '../../../components/Tappable';
 import FormErrorBanner from '../../../components/FormErrorBanner';
 import TextField from '../../../components/TextField';
 import { useAuth } from '../../../hooks/useAuth';
+import { useUnsavedChangesGuard } from '../../../hooks/useUnsavedChangesGuard';
 import type { AppStackParamList } from '../../../navigation/types';
 import { createTrip, joinTrip } from '../../../repositories/tripRepository';
 import { colors, radii, spacing, typography } from '../../../theme';
@@ -52,6 +53,12 @@ export default function CreateTripScreen() {
   const [createdTripId, setCreatedTripId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
+
+  // Tant que le voyage n'est pas créé, quitter l'écran perdrait la saisie.
+  // Une fois créé, revenir ici depuis l'invitation puis repartir ne perd rien.
+  useUnsavedChangesGuard({
+    isDirty: !createdTripId && (!!name.trim() || !!startDate || !!endDate || destinations.length > 0),
+  });
 
   const daysCount =
     startDate && endDate

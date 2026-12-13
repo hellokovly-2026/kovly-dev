@@ -10,6 +10,7 @@ import { useFeedback } from '../../../components/FeedbackProvider';
 import Tappable from '../../../components/Tappable';
 import FormErrorBanner from '../../../components/FormErrorBanner';
 import { useAuth } from '../../../hooks/useAuth';
+import { useUnsavedChangesGuard } from '../../../hooks/useUnsavedChangesGuard';
 import type { AppStackParamList } from '../../../navigation/types';
 import { getTrip, getTripMembers, updateMemberProfile } from '../../../repositories/tripRepository';
 import { colors, radii, spacing, typography } from '../../../theme';
@@ -77,6 +78,8 @@ export default function TripProfileScreen() {
       photoURL !== member.photoURL ||
       !samePresence(normalizedPresence, member.presence));
 
+  const { allowLeave } = useUnsavedChangesGuard({ isDirty, onSave: () => handleSave() });
+
   async function handleSave() {
     if (!user || !member || !color) return;
     if (!displayName.trim()) {
@@ -93,6 +96,7 @@ export default function TripProfileScreen() {
         initials: getInitials(displayName),
         presence: normalizedPresence,
       });
+      allowLeave();
       navigation.goBack();
       showToast(t('toast.profileSaved'));
     } catch {

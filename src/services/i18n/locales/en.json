@@ -6,7 +6,11 @@
     "done": "Done",
     "continue": "Continue",
     "errorGeneric": "Something went wrong. Try again.",
-    "keepEditing": "Keep editing"
+    "keepEditing": "Keep editing",
+    "unsavedTitle": "Unsaved changes",
+    "unsavedMessage": "If you leave now, your changes will be lost.",
+    "save": "Save",
+    "discard": "Leave without saving"
   },
   "screens": {
     "createTrip": "Create a trip",

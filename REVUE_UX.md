@@ -84,3 +84,7 @@ Aucun téléchargement n'est nécessaire pour les étapes 1 à 4 (sauf l'haptiqu
   - 4 : `TripHeader` (nom + dates du voyage) sur les quatre onglets, alimenté par un seul écouteur (`TripProvider`).
   - 5 : bouton flottant « + Proposer… » sur Activités et Repas.
   - 7 : carte voyage entièrement cliquable, statut (« Dans 3 mois », « En cours », « Terminé »), destination, partager/archiver dans « … » ; salutation avec le surnom du voyage le plus récent.
+- **2026-12-13 — étape 3 (formulaires) faite**, sauf le point 6 (formulaire de repas), reporté :
+  - 17 : `useUnsavedChangesGuard` — Mon profil (Enregistrer / Quitter sans enregistrer / Continuer à modifier) et création de voyage (tant que le voyage n'est pas créé). Ajout/modification d'article : la question s'affiche dans la feuille elle-même (une fenêtre par-dessus une autre passe derrière sur le web).
+  - 18 : `EmptyState` compact avec action « Proposer… » à la place de « Propositions · 0 » ; sur une liste vide, ni filtres ni bouton flottant en doublon.
+  - Feuilles de choix : une seule action pleine ; « Quitter sans enregistrer » passe en contour rouge quand « Enregistrer » est proposé.

@@ -7,6 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useFeedback } from '../../../components/FeedbackProvider';
+import EmptyState from '../../../components/EmptyState';
 import FloatingAddButton, { FLOATING_ADD_BUTTON_SPACE } from '../../../components/FloatingAddButton';
 import Tappable from '../../../components/Tappable';
 import TripHeader from '../components/TripHeader';
@@ -157,6 +158,8 @@ export default function ActivitiesScreen() {
     [categoryFilter, momentFilter]
   );
 
+  const hasActivities = proposedActivities.length + plannedActivities.length > 0;
+
   const filteredProposedActivities = useMemo(
     () => proposedActivities.filter(matchesFilters),
     [proposedActivities, matchesFilters]
@@ -231,36 +234,46 @@ export default function ActivitiesScreen() {
       <TripHeader tripId={tripId} sectionTitle={t('activities.title')} />
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
+        {/* Filtrer une liste vide n'a pas de sens : filtres masqués. */}
+        {hasActivities && (
+          <ActivityFilters
+            categoryFilter={categoryFilter}
+            onCategoryFilterChange={setCategoryFilter}
+            momentFilter={momentFilter}
+            onMomentFilterChange={setMomentFilter}
+          />
+        )}
 
-        <ActivityFilters
-          categoryFilter={categoryFilter}
-          onCategoryFilterChange={setCategoryFilter}
-          momentFilter={momentFilter}
-          onMomentFilterChange={setMomentFilter}
-        />
+        {proposedActivities.length === 0 && (
+          <EmptyState
+            message={t('activities.emptyState')}
+            actionLabel={t('activities.proposeButton')}
+            onAction={() => setMode('create')}
+          />
+        )}
 
-        <Tappable
-          onPress={() => toggleSection('proposed')}
-          style={styles.sectionHeader}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: !collapsedSections.has('proposed') }}
-        >
-          <Text style={styles.sectionTitle}>
-            {t('activities.sectionTitle')} · {filteredProposedActivities.length}
-          </Text>
-          {collapsedSections.has('proposed') ? (
-            <ChevronDown size={20} color={colors.textSecondary} />
-          ) : (
-            <ChevronUp size={20} color={colors.textSecondary} />
-          )}
-        </Tappable>
+        {proposedActivities.length > 0 && (
+          <Tappable
+            onPress={() => toggleSection('proposed')}
+            style={styles.sectionHeader}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: !collapsedSections.has('proposed') }}
+          >
+            <Text style={styles.sectionTitle}>
+              {t('activities.sectionTitle')} · {filteredProposedActivities.length}
+            </Text>
+            {collapsedSections.has('proposed') ? (
+              <ChevronDown size={20} color={colors.textSecondary} />
+            ) : (
+              <ChevronUp size={20} color={colors.textSecondary} />
+            )}
+          </Tappable>
+        )}
 
-        {!collapsedSections.has('proposed') && (
+        {proposedActivities.length > 0 && !collapsedSections.has('proposed') && (
           <>
             {filteredProposedActivities.length === 0 && (
-              <Text style={styles.emptyText}>
-                {proposedActivities.length === 0 ? t('activities.emptyState') : t('activities.emptyFiltered')}
-              </Text>
+              <Text style={styles.emptyText}>{t('activities.emptyFiltered')}</Text>
             )}
 
             {user &&
@@ -329,7 +342,10 @@ export default function ActivitiesScreen() {
         )}
       </ScrollView>
 
-      <FloatingAddButton label={t('activities.proposeButton')} onPress={() => setMode('create')} />
+      {/* Liste vide : l'état vide porte déjà l'action, pas de doublon. */}
+      {hasActivities && (
+        <FloatingAddButton label={t('activities.proposeButton')} onPress={() => setMode('create')} />
+      )}
     </SafeAreaView>
   );
 }
@@ -346,5 +362,5 @@ const styles = StyleSheet.create({
   },
   plannedSectionHeader: { marginTop: spacing.sm },
   sectionTitle: { ...typography.h2, color: colors.textPrimary },
-  emptyText: { ...typography.body, color: colors.textSecondary, textAlign: 'center', marginTop: spacing.lg },
+  emptyText: { ...typography.body, color: colors.textSecondary, textAlign: 'center', marginVertical: spacing.md },
 });

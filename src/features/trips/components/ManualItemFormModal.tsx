@@ -43,6 +43,7 @@ export default function ManualItemFormModal({
   onSubmit,
 }: ManualItemFormModalProps) {
   const { t } = useTranslation();
+  const [isConfirmingClose, setIsConfirmingClose] = useState(false);
   const [name, setName] = useState('');
   const [qty, setQty] = useState('1');
   const [unit, setUnit] = useState<ShoppingUnit>('pieces');
@@ -57,11 +58,29 @@ export default function ManualItemFormModal({
     setUnit(initial?.unit ?? 'pieces');
     setCategory(initial?.category ?? null);
     setAssignToCategoryOwner(true);
+    setIsConfirmingClose(false);
   }, [visible, initial]);
 
   // Ne propose rien si l'article est déjà assigné : on ne réassigne jamais
   // en silence (même principe que "assigner tout le rayon").
   const categoryOwner = category && !initial?.assignedTo ? categoryAssignees[category] : undefined;
+
+  const isDirty =
+    name.trim() !== (initial?.name ?? '') ||
+    qty !== (initial ? String(initial.qty) : '1') ||
+    unit !== (initial?.unit ?? 'pieces') ||
+    category !== (initial?.category ?? null);
+
+  // Fermer (croix, retour Android) sans perdre une saisie par erreur. La
+  // question s'affiche dans la feuille elle-même : une seconde fenêtre
+  // ouverte par-dessus celle-ci passerait derrière sur le web.
+  function requestClose() {
+    if (isDirty && !isConfirmingClose) {
+      setIsConfirmingClose(true);
+      return;
+    }
+    onClose();
+  }
 
   async function handleSubmit() {
     if (!name.trim()) return;
@@ -81,104 +100,119 @@ export default function ManualItemFormModal({
   }
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={requestClose}>
       <View style={styles.overlay}>
         <View style={styles.sheet}>
-          <View style={styles.header}>
-            <Text style={styles.title}>
-              {initial ? t('shopping.editManualItemTitle') : t('shopping.addManualItemTitle')}
-            </Text>
-            <Tappable onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('common.cancel')}>
-              <X size={20} color={colors.textPrimary} />
-            </Tappable>
-          </View>
-
-          <ScrollView keyboardShouldPersistTaps="handled">
-            <TextField
-              label={t('shopping.manualItemNameLabel')}
-              placeholder={t('shopping.manualItemNamePlaceholder')}
-              value={name}
-              onChangeText={setName}
-            />
-
-            <View style={styles.qtyField}>
-              <TextField label={t('meals.ingredientQtyPlaceholder')} value={qty} onChangeText={setQty} keyboardType="numeric" />
-            </View>
-
-            <Text style={styles.sectionLabel}>{t('shopping.unitLabel')}</Text>
-            <View style={styles.chipRow}>
-              {SHOPPING_UNITS.map((option) => {
-                const isSelected = unit === option;
-                return (
-                  <Tappable
-                    key={option}
-                    onPress={() => setUnit(option)}
-                    style={[styles.chip, isSelected && styles.chipSelected]}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: isSelected }}
-                  >
-                    <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
-                      {t(`meals.units.${option}`)}
-                    </Text>
-                  </Tappable>
-                );
-              })}
-            </View>
-
-            <Text style={styles.sectionLabel}>{t('shopping.categoryModalTitle')}</Text>
-            <View style={styles.chipRow}>
-              {SHOPPING_CATEGORIES.map((option) => {
-                const isSelected = category === option.id;
-                return (
-                  <Tappable
-                    key={option.id}
-                    onPress={() => setCategory(isSelected ? null : option.id)}
-                    style={[styles.chip, styles.categoryChip, isSelected && styles.chipSelected]}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: isSelected }}
-                  >
-                    <Text style={styles.categoryEmoji}>{option.emoji}</Text>
-                    <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
-                      {t(`shopping.categories.${option.id}`)}
-                    </Text>
-                  </Tappable>
-                );
-              })}
-            </View>
-
-            {categoryOwner && category && (
-              <Tappable
-                onPress={() => setAssignToCategoryOwner((value) => !value)}
-                style={[styles.assignRow, assignToCategoryOwner && styles.assignRowOn]}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: assignToCategoryOwner }}
-              >
-                <View style={[styles.checkbox, assignToCategoryOwner && styles.checkboxOn]}>
-                  {assignToCategoryOwner && <Check size={14} color={colors.surface} strokeWidth={3} />}
-                </View>
-                <Text style={styles.assignText}>
-                  {t('shopping.assignToCategoryOwner', {
-                    category: t(`shopping.categories.${category}`),
-                    name: categoryOwner.displayName,
-                  })}
-                </Text>
-                <MemberAvatar member={categoryOwner} size={28} />
+          {isConfirmingClose ? (
+            <View style={styles.confirmBlock} accessibilityLiveRegion="polite">
+              <Text style={styles.title}>{t('common.unsavedTitle')}</Text>
+              <Text style={styles.confirmMessage}>{t('common.unsavedMessage')}</Text>
+              <Tappable onPress={() => setIsConfirmingClose(false)} style={styles.submitButton} accessibilityRole="button">
+                <Text style={styles.submitButtonText}>{t('common.keepEditing')}</Text>
               </Tappable>
-            )}
-          </ScrollView>
+              <Tappable onPress={onClose} style={styles.discardButton} accessibilityRole="button">
+                <Text style={styles.discardButtonText}>{t('common.discard')}</Text>
+              </Tappable>
+            </View>
+          ) : (
+            <>
+            <View style={styles.header}>
+              <Text style={styles.title}>
+                {initial ? t('shopping.editManualItemTitle') : t('shopping.addManualItemTitle')}
+              </Text>
+              <Tappable onPress={requestClose} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('common.cancel')}>
+                <X size={20} color={colors.textPrimary} />
+              </Tappable>
+            </View>
 
-          <Pressable
-            onPress={() => void handleSubmit()}
-            disabled={isSubmitting || !name.trim()}
-            style={({ pressed }) => [
-              styles.submitButton,
-              (pressed || isSubmitting) && styles.submitButtonPressed,
-              !name.trim() && styles.submitButtonDisabled,
-            ]}
-            accessibilityRole="button"
-          >
-            <Text style={styles.submitButtonText}>{t('meals.saveButton')}</Text>
-          </Pressable>
+            <ScrollView keyboardShouldPersistTaps="handled">
+              <TextField
+                label={t('shopping.manualItemNameLabel')}
+                placeholder={t('shopping.manualItemNamePlaceholder')}
+                value={name}
+                onChangeText={setName}
+              />
+
+              <View style={styles.qtyField}>
+                <TextField label={t('meals.ingredientQtyPlaceholder')} value={qty} onChangeText={setQty} keyboardType="numeric" />
+              </View>
+
+              <Text style={styles.sectionLabel}>{t('shopping.unitLabel')}</Text>
+              <View style={styles.chipRow}>
+                {SHOPPING_UNITS.map((option) => {
+                  const isSelected = unit === option;
+                  return (
+                    <Tappable
+                      key={option}
+                      onPress={() => setUnit(option)}
+                      style={[styles.chip, isSelected && styles.chipSelected]}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: isSelected }}
+                    >
+                      <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
+                        {t(`meals.units.${option}`)}
+                      </Text>
+                    </Tappable>
+                  );
+                })}
+              </View>
+
+              <Text style={styles.sectionLabel}>{t('shopping.categoryModalTitle')}</Text>
+              <View style={styles.chipRow}>
+                {SHOPPING_CATEGORIES.map((option) => {
+                  const isSelected = category === option.id;
+                  return (
+                    <Tappable
+                      key={option.id}
+                      onPress={() => setCategory(isSelected ? null : option.id)}
+                      style={[styles.chip, styles.categoryChip, isSelected && styles.chipSelected]}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: isSelected }}
+                    >
+                      <Text style={styles.categoryEmoji}>{option.emoji}</Text>
+                      <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
+                        {t(`shopping.categories.${option.id}`)}
+                      </Text>
+                    </Tappable>
+                  );
+                })}
+              </View>
+
+              {categoryOwner && category && (
+                <Tappable
+                  onPress={() => setAssignToCategoryOwner((value) => !value)}
+                  style={[styles.assignRow, assignToCategoryOwner && styles.assignRowOn]}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: assignToCategoryOwner }}
+                >
+                  <View style={[styles.checkbox, assignToCategoryOwner && styles.checkboxOn]}>
+                    {assignToCategoryOwner && <Check size={14} color={colors.surface} strokeWidth={3} />}
+                  </View>
+                  <Text style={styles.assignText}>
+                    {t('shopping.assignToCategoryOwner', {
+                      category: t(`shopping.categories.${category}`),
+                      name: categoryOwner.displayName,
+                    })}
+                  </Text>
+                  <MemberAvatar member={categoryOwner} size={28} />
+                </Tappable>
+              )}
+            </ScrollView>
+
+            <Pressable
+              onPress={() => void handleSubmit()}
+              disabled={isSubmitting || !name.trim()}
+              style={({ pressed }) => [
+                styles.submitButton,
+                (pressed || isSubmitting) && styles.submitButtonPressed,
+                !name.trim() && styles.submitButtonDisabled,
+              ]}
+              accessibilityRole="button"
+            >
+              <Text style={styles.submitButtonText}>{t('meals.saveButton')}</Text>
+            </Pressable>
+            </>
+          )}
         </View>
       </View>
     </Modal>
@@ -187,6 +221,17 @@ export default function ManualItemFormModal({
 
 const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
+  confirmBlock: { gap: spacing.sm },
+  confirmMessage: { ...typography.body, color: colors.textSecondary, marginBottom: spacing.sm },
+  discardButton: {
+    minHeight: 48,
+    borderRadius: radii.full,
+    borderWidth: 1.5,
+    borderColor: colors.danger,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  discardButtonText: { ...typography.bodyMedium, color: colors.danger, fontSize: 16 },
   sheet: {
     backgroundColor: colors.background,
     borderTopLeftRadius: radii.lg,
