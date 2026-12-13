@@ -2,7 +2,21 @@
 
 Ce fichier centralise tout ce qui est identifié mais pas encore fait, pour ne rien perdre en cours de route. À enrichir au fil des conversations. Ce n'est pas un fichier lu automatiquement par Claude Code (contrairement au CLAUDE.md) — c'est une référence pour nous, à consulter quand on décide quoi construire ensuite.
 
-## À faire — fonctionnalités produit
+## Reprise sur un autre PC (checklist)
+
+Tout le code est sur GitHub (`hellokovly-2026/kovly-dev`, branche `main`). Ce qui n'est PAS dans git et qu'il faut refaire/copier :
+1. `git clone` du dépôt, puis `npm install` à la racine (et dans `functions/` si on touche aux Cloud Functions)
+2. Recréer le fichier `.env` à la racine (gitignoré) : copier `.env.example` et remplir les valeurs depuis Firebase Console > Paramètres du projet > Vos applications > SDK config (projet `kovly-2026a`), ou copier le `.env` de l'ancien PC
+3. Installer JDK 21 (Eclipse Adoptium) — requis par l'émulateur Firestore pour `npm run test:rules` ; sous Git Bash, préfixer `PATH="/c/Program Files/Eclipse Adoptium/jdk-21.0.11.10-hotspot/bin:$PATH"`
+4. `npx firebase login` (le CLI n'est pas connecté sur un nouveau PC) — nécessaire uniquement pour déployer règles/functions
+5. Lancer l'app : `npx expo start --tunnel` (mode tunnel utile si le Wi-Fi isole les appareils) puis scanner avec Expo Go
+6. Optionnel : copier `references/vacances-copains/` (gitignoré, données perso) si on veut consulter l'app de référence
+7. Claude Code : la mémoire de session (`~/.claude/projects/...`) et `.claude/settings.local.json` sont locaux à l'ancien PC — le contexte du projet est dans `CLAUDE.md` + ce fichier
+
+## À faire — immédiat (état à la fin de la dernière session)
+- **Republier `firestore.rules` dans la console Firebase** (Firestore > Règles) : modifié pour `cooks` (repas multi-cuisiniers) et `participants` (activités) — tant que ce n'est pas fait, ces écritures sont refusées en prod. L'accès console avait été refusé (IAM) : vérifier le rôle Propriétaire/Éditeur sur le projet `kovly-2026a`
+- **Légende des catégories de rayon** : les 7 emojis (🥦🥩🧀🧊🥫🥤🧺) ne sont pas auto-explicatifs. Décision UX actée : une légende visible en permanence (emoji + libellé), affichée une seule fois au-dessus des ingrédients dans `MealForm` et en haut de l'onglet Courses (`MealsScreen`) — pas de tooltip/appui long (pas de survol sur mobile, geste caché). Composant `CategoryLegend` à créer, pas encore commencé
+- **Repas : vérifier sur téléphone** la validation de quantité d'ingrédient (bloque l'enregistrement si nom sans quantité), les sections repliables, et le badge Courses qui ouvre l'onglet Courses
 
 ### Revoir l'affichage des filtres (Activités) + UX générale
 - Noté par l'utilisateur en fin de session (2026-08-07) : l'affichage des filtres catégorie/créneau sur ActivitiesScreen (`ActivityFilters.tsx`) est "beaucoup trop grossier" — à retravailler visuellement
