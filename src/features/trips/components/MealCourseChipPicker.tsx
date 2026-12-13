@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import Tappable from '../../../components/Tappable';
-import { colors, radii, spacing, typography } from '../../../theme';
+import { colors, radii, sectionLabelStyle, spacing, typography } from '../../../theme';
 import { MEAL_COURSES, type MealCourseId } from '../../../types/meal';
 
 interface MealCourseChipPickerProps {
@@ -42,7 +42,7 @@ export default function MealCourseChipPicker({ label, value, onChange }: MealCou
 
 const styles = StyleSheet.create({
   container: { marginBottom: spacing.md },
-  label: { ...typography.caption, color: colors.textSecondary, marginBottom: spacing.xs },
+  label: { ...sectionLabelStyle, marginBottom: spacing.xs },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   chip: {
     minHeight: 36,

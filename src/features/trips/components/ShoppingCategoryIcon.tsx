@@ -1,38 +1,39 @@
 import {
   Beef,
-  CircleHelp,
-  CupSoda,
   Carrot,
+  CircleDashed,
+  CircleQuestionMark,
+  CupSoda,
   Fish,
+  House,
   Milk,
-  Package,
-  ShoppingBasket,
   Snowflake,
-  SprayCan,
   type LucideIcon,
 } from 'lucide-react-native';
 import { StyleSheet, View } from 'react-native';
 
 import { colors } from '../../../theme';
+import CannedFoodIcon from './CannedFoodIcon';
 import type { ShoppingCategoryId } from '../../../types/shopping';
 
 // Icône de rayon dans une pastille colorée (revue UX 2026-12-13, point 15,
 // option C validée) : remplace les emojis, dont le dessin changeait selon le
 // téléphone. Chaque rayon garde une couleur douce reconnaissable ; trait
 // et fond contrastent d'au moins 3:1.
-const VISUALS: Record<ShoppingCategoryId, { Icon: LucideIcon; color: string; background: string }> = {
+const VISUALS: Record<ShoppingCategoryId, { Icon: LucideIcon | typeof CannedFoodIcon; color: string; background: string }> = {
   fruits_legumes: { Icon: Carrot, color: '#1E8A73', background: '#E4F5EE' },
   viande: { Icon: Beef, color: '#B0413E', background: '#FBEAF0' },
   poisson: { Icon: Fish, color: '#1C7C8C', background: '#E0F3F5' },
   frais: { Icon: Milk, color: '#9A6410', background: '#FBEEDB' },
   surgeles: { Icon: Snowflake, color: '#3B6EA5', background: '#E6F1FB' },
-  epicerie: { Icon: Package, color: '#7A5A2E', background: '#F3EADA' },
+  epicerie: { Icon: CannedFoodIcon, color: '#7A5A2E', background: '#EADBC4' },
   boissons: { Icon: CupSoda, color: '#5C6BC0', background: '#EEEDFE' },
-  maison: { Icon: SprayCan, color: '#8E5AA8', background: '#F3EAF7' },
-  autres: { Icon: ShoppingBasket, color: '#5B6B85', background: '#EEF0F4' },
+  maison: { Icon: House, color: '#8E5AA8', background: '#F3EAF7' },
+  autres: { Icon: CircleQuestionMark, color: '#5B6B85', background: '#EEF0F4' },
 };
 
-const UNCATEGORIZED = { Icon: CircleHelp, color: colors.textSecondary, background: colors.surfaceMuted };
+// "Sans rayon" : cercle pointillé (pas encore rangé), distinct du "?" d'Autres.
+const UNCATEGORIZED = { Icon: CircleDashed, color: colors.textSecondary, background: colors.surfaceMuted };
 
 interface ShoppingCategoryIconProps {
   category: ShoppingCategoryId | null;

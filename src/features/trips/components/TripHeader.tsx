@@ -1,9 +1,11 @@
 import { useNavigation } from '@react-navigation/native';
-import { ChevronLeft } from 'lucide-react-native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { ChevronDown, ChevronLeft } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import Tappable from '../../../components/Tappable';
+import type { AppStackParamList } from '../../../navigation/types';
 import { colors, spacing, TOUCH_TARGET, typography } from '../../../theme';
 import { useCurrentTrip } from '../TripContext';
 import { formatDateRange } from '../utils';
@@ -21,7 +23,7 @@ interface TripHeaderProps {
 // en-tête ne répétait que le nom de l'onglet.
 export default function TripHeader({ tripId, sectionTitle }: TripHeaderProps) {
   const { t, i18n } = useTranslation();
-  const navigation = useNavigation();
+  const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const trip = useCurrentTrip();
 
   return (
@@ -34,19 +36,25 @@ export default function TripHeader({ tripId, sectionTitle }: TripHeaderProps) {
       >
         <ChevronLeft size={22} color={colors.textPrimary} />
       </Tappable>
-      <View
+      {/* Toucher le nom ouvre la fiche du voyage (nom, dates, repas…). */}
+      <Tappable
+        onPress={() => navigation.navigate('EditTrip', { tripId })}
+        disabled={!trip}
         style={styles.titleBlock}
-        accessible
-        accessibilityRole="header"
+        accessibilityRole="button"
         accessibilityLabel={trip ? `${sectionTitle}, ${trip.name}` : sectionTitle}
+        accessibilityHint={t('editTrip.open')}
       >
-        <Text style={styles.tripName} numberOfLines={1}>
-          {trip?.name ?? ' '}
-        </Text>
+        <View style={styles.nameRow}>
+          <Text style={styles.tripName} numberOfLines={1}>
+            {trip?.name ?? ' '}
+          </Text>
+          {trip && <ChevronDown size={16} color={colors.textSecondary} />}
+        </View>
         <Text style={styles.dates} numberOfLines={1}>
           {trip ? formatDateRange(trip.startDate, trip.endDate, i18n.language) : ' '}
         </Text>
-      </View>
+      </Tappable>
       <TripProfileButton tripId={tripId} />
     </View>
   );
@@ -61,7 +69,8 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   backButton: { width: TOUCH_TARGET, height: TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
-  titleBlock: { flex: 1, alignItems: 'center' },
-  tripName: { ...typography.title, color: colors.textPrimary },
+  titleBlock: { flex: 1, alignItems: 'center', minHeight: TOUCH_TARGET, justifyContent: 'center' },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 2, maxWidth: '100%' },
+  tripName: { ...typography.title, color: colors.textPrimary, flexShrink: 1 },
   dates: { ...typography.caption, color: colors.textSecondary },
 });

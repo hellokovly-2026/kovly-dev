@@ -6,17 +6,21 @@ import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import Tappable from '../../../components/Tappable';
 import WebPickerInput, { fromInputDate, toInputDate } from '../../../components/WebPickerInput';
-import { colors, radii, spacing, typography } from '../../../theme';
+import { colors, radii, sectionLabelStyle, spacing, typography } from '../../../theme';
 
 interface DateFieldProps {
   label: string;
+  // Astérisque "obligatoire" (voir RequiredLegend) ; requiredLabel est lu
+  // aux lecteurs d'écran.
+  required?: boolean;
+  requiredLabel?: string;
   value: Date | null;
   onChange: (date: Date) => void;
   placeholder: string;
   minimumDate?: Date;
 }
 
-export default function DateField({ label, value, onChange, placeholder, minimumDate }: DateFieldProps) {
+export default function DateField({ label, value, onChange, placeholder, minimumDate, required = false, requiredLabel }: DateFieldProps) {
   const { t, i18n } = useTranslation();
   const [isPickerVisible, setPickerVisible] = useState(false);
 
@@ -35,7 +39,10 @@ export default function DateField({ label, value, onChange, placeholder, minimum
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.label} accessibilityLabel={required && requiredLabel ? `${label}, ${requiredLabel}` : undefined}>
+        {label}
+        {required && <Text style={styles.requiredMark}> *</Text>}
+      </Text>
       <Tappable
         onPress={() => setPickerVisible(true)}
         style={styles.inputRow}
@@ -96,7 +103,8 @@ export default function DateField({ label, value, onChange, placeholder, minimum
 
 const styles = StyleSheet.create({
   container: { marginBottom: spacing.md },
-  label: { ...typography.caption, color: colors.textSecondary, marginBottom: spacing.xs },
+  label: { ...sectionLabelStyle, marginBottom: spacing.xs },
+  requiredMark: { color: colors.primary },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',

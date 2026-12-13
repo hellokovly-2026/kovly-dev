@@ -6,12 +6,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import Tappable from '../../../components/Tappable';
 import { colors, radii, spacing, typography } from '../../../theme';
 import { MEAL_PERIODS, type MealPeriodId } from '../../../types/meal';
-import { allPresenceKeys, presenceKey } from '../presence';
+import { allPresenceKeys, isMealInTrip, presenceKey, type TripMealBounds } from '../presence';
 import { formatWeekdayShort, getTripDays, toDayKey } from '../utils';
 
 interface PresencePickerProps {
-  tripStartDate: Date;
-  tripEndDate: Date;
+  trip: TripMealBounds;
   // null = tout le séjour ; sinon les créneaux cochés.
   value: string[] | null;
   onChange: (value: string[] | null) => void;
@@ -19,25 +18,26 @@ interface PresencePickerProps {
 
 // "Tu es là…" : tout le séjour (par défaut) ou certains jours, au grain du
 // repas (Midi / Soir) pour que les couverts de chaque repas soient justes.
-export default function PresencePicker({ tripStartDate, tripEndDate, value, onChange }: PresencePickerProps) {
+// Les repas hors voyage (avant l'arrivée, après le départ) n'ont pas de case.
+export default function PresencePicker({ trip, value, onChange }: PresencePickerProps) {
   const { t, i18n } = useTranslation();
-  const days = useMemo(() => getTripDays(tripStartDate, tripEndDate), [tripStartDate, tripEndDate]);
+  const days = useMemo(() => getTripDays(trip.startDate, trip.endDate), [trip.startDate, trip.endDate]);
+  const allKeys = useMemo(() => allPresenceKeys(trip), [trip]);
   const isWholeTrip = value === null;
   const selected = useMemo(() => new Set(value ?? []), [value]);
 
   function chooseSomeDays() {
     // Part de "tout coché" : on décoche ses absences plutôt que de tout cocher.
-    if (isWholeTrip) onChange(allPresenceKeys(days));
+    if (isWholeTrip) onChange(allKeys);
   }
 
   function toggle(keys: string[]) {
     const allOn = keys.every((key) => selected.has(key));
     const next = new Set(selected);
     keys.forEach((key) => (allOn ? next.delete(key) : next.add(key)));
-    onChange(allPresenceKeys(days).filter((key) => next.has(key)));
+    onChange(allKeys.filter((key) => next.has(key)));
   }
 
-  const allKeys = allPresenceKeys(days);
   const allChecked = allKeys.every((key) => selected.has(key));
 
   const monthFormat = new Intl.DateTimeFormat(i18n.language, { day: 'numeric', month: 'short' });
@@ -86,7 +86,9 @@ export default function PresencePicker({ tripStartDate, tripEndDate, value, onCh
           </View>
           {days.map((day) => {
             const dayKey = toDayKey(day);
-            const dayKeys = MEAL_PERIODS.map((period) => presenceKey(dayKey, period));
+            const dayKeys = MEAL_PERIODS.filter((period) => isMealInTrip(trip, dayKey, period)).map((period) =>
+              presenceKey(dayKey, period)
+            );
             return (
               <View key={dayKey} style={[styles.dayRow, styles.dayRowBorder]}>
                 <Tappable
@@ -101,6 +103,7 @@ export default function PresencePicker({ tripStartDate, tripEndDate, value, onCh
                   </Text>
                 </Tappable>
                 {MEAL_PERIODS.map((period: MealPeriodId) => {
+                  if (!isMealInTrip(trip, dayKey, period)) return <View key={period} style={styles.periodCell} />;
                   const key = presenceKey(dayKey, period);
                   const isOn = selected.has(key);
                   return (

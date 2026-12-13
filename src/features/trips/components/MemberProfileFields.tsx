@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
+import RequiredLegend from '../../../components/RequiredLegend';
 import Tappable from '../../../components/Tappable';
 import TextField from '../../../components/TextField';
 import { uploadAvatar } from '../../../services/firebase/storageService';
@@ -87,8 +88,12 @@ export default function MemberProfileFields({
         <Text style={styles.previewName}>{displayName || t('createTrip.displayNamePlaceholder')}</Text>
       </View>
 
+      <RequiredLegend />
       <TextField
         label={t('createTrip.displayNameLabel')}
+        labelTone="section"
+        required
+        requiredLabel={t('common.required')}
         placeholder={t('createTrip.displayNamePlaceholder')}
         value={displayName}
         onChangeText={onDisplayNameChange}

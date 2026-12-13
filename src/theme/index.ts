@@ -68,6 +68,15 @@ export const typography = {
 } as const;
 
 // Taille minimale d'une zone tactile (44 pt iOS ; Android recommande 48 dp).
+// Titre de section d'un formulaire : en corail, pour structurer la page
+// pendant que les choix eux-mêmes restent neutres.
+export const sectionLabelStyle = {
+  fontSize: 13,
+  lineHeight: 18,
+  fontWeight: '700' as const,
+  color: colors.primary,
+};
+
 export const TOUCH_TARGET = 44;
 
 // Durées d'animation partagées (ms).

@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import Tappable from '../../../components/Tappable';
-import { colors, radii, readableTextOn, spacing, typography } from '../../../theme';
+import { colors, radii, readableTextOn, sectionLabelStyle, spacing, typography } from '../../../theme';
 import { ACTIVITY_CATEGORIES, type ActivityCategoryId } from '../../../types/activity';
 
 interface CategoryChipPickerProps {
@@ -11,9 +11,10 @@ interface CategoryChipPickerProps {
   onChange: (category: ActivityCategoryId) => void;
 }
 
-// Chips colorés façon references/vacances-copains/App.jsx (const TYPES) :
-// contour + texte de la couleur de la catégorie, rempli de cette même
-// couleur une fois sélectionné.
+// Chips neutres (fond blanc, contour beige) : seule la catégorie choisie
+// prend sa couleur, la même que sur les cartes d'activité — les couleurs
+// ne crient plus toutes en même temps. Grille de 3 colonnes égales (2 lignes
+// pleines) plutôt qu'un retour à la ligne qui laissait un chip isolé.
 export default function CategoryChipPicker({ label, value, onChange }: CategoryChipPickerProps) {
   const { t } = useTranslation();
 
@@ -27,7 +28,7 @@ export default function CategoryChipPicker({ label, value, onChange }: CategoryC
             <Tappable
               key={category.id}
               onPress={() => onChange(category.id)}
-              style={[styles.chip, { borderColor: category.color }, isSelected && { backgroundColor: category.color }]}
+              style={[styles.chip, isSelected && { backgroundColor: category.color, borderColor: category.color }]}
               accessibilityRole="button"
               accessibilityState={{ selected: isSelected }}
             >
@@ -44,14 +45,18 @@ export default function CategoryChipPicker({ label, value, onChange }: CategoryC
 
 const styles = StyleSheet.create({
   container: { marginBottom: spacing.md },
-  label: { ...typography.caption, color: colors.textSecondary, marginBottom: spacing.xs },
+  label: { ...sectionLabelStyle, marginBottom: spacing.xs },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   chip: {
+    flexGrow: 1,
+    flexBasis: '30%',
     minHeight: 36,
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: spacing.xs,
+    alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radii.full,
-    borderWidth: 1.5,
+    borderWidth: 1,
+    borderColor: colors.border,
     backgroundColor: colors.surface,
   },
   chipText: { ...typography.caption, fontWeight: '600' },

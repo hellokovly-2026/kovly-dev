@@ -20,7 +20,7 @@ import MemberAvatar from '../components/MemberAvatar';
 import MemberProfileFields from '../components/MemberProfileFields';
 import PresencePicker from '../components/PresencePicker';
 import { normalizePresence } from '../presence';
-import { formatDateRange, getInitials, getTripDays, getUserDisplayName } from '../utils';
+import { formatDateRange, getInitials, getUserDisplayName } from '../utils';
 
 type JoinTripRouteProp = RouteProp<AppStackParamList, 'JoinTrip'>;
 type JoinTripNavigationProp = NativeStackNavigationProp<AppStackParamList, 'JoinTrip'>;
@@ -134,7 +134,7 @@ export default function JoinTripScreen() {
         color,
         photoURL,
         initials: getInitials(displayName),
-        presence: normalizePresence(presence, getTripDays(trip.startDate, trip.endDate)),
+        presence: normalizePresence(presence, trip),
       });
       navigation.replace('TripDetail', { tripId: trip.id });
       showToast(t('toast.tripJoined', { name: trip.name }));
@@ -276,8 +276,7 @@ export default function JoinTripScreen() {
               {errorMessage && <FormErrorBanner message={errorMessage} />}
 
               <PresencePicker
-                tripStartDate={trip.startDate}
-                tripEndDate={trip.endDate}
+                trip={trip}
                 value={presence}
                 onChange={setPresence}
               />

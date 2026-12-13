@@ -79,6 +79,13 @@ export default function IngredientRow({ ingredient, existingNames, onChange, onR
       </View>
 
       <View style={styles.categoryRow}>
+        {/* Le libellé ouvre la première ligne d'icônes : "Quel rayon ?" tant
+            que rien n'est choisi, sinon le nom du rayon choisi. */}
+        <Text style={[styles.categoryHint, ingredient.category && styles.categoryHintChosen]}>
+          {ingredient.category
+            ? t('shopping.categoryChosen', { name: t(`shopping.categories.${ingredient.category}`) })
+            : t('shopping.categoryHint')}
+        </Text>
         {SHOPPING_CATEGORIES.map((category) => (
           <CategoryChip
             key={category.id}
@@ -88,7 +95,6 @@ export default function IngredientRow({ ingredient, existingNames, onChange, onR
             onPress={onChange}
           />
         ))}
-        {!ingredient.category && <Text style={styles.categoryHint}>{t('shopping.categoryHint')}</Text>}
       </View>
     </View>
   );
@@ -125,9 +131,8 @@ interface CategoryChipProps {
 }
 
 // Un tap sur la catégorie déjà sélectionnée la retire (redevient "à
-// catégoriser") — pas de choix par défaut imposé. La pastille choisie
-// s'élargit pour afficher son libellé : toucher une icône suffit à savoir
-// ce qu'elle veut dire, sans légende permanente ni geste caché.
+// catégoriser") — pas de choix par défaut imposé. Le nom du rayon choisi
+// s'affiche au-dessus des icônes, qui gardent toutes la même taille.
 function CategoryChip({ category, isSelected, ingredient, onPress }: CategoryChipProps) {
   const { t } = useTranslation();
   return (
@@ -138,8 +143,7 @@ function CategoryChip({ category, isSelected, ingredient, onPress }: CategoryChi
       accessibilityState={{ selected: isSelected }}
       accessibilityLabel={t(`shopping.categories.${category}`)}
     >
-      <ShoppingCategoryIcon category={category} size={24} />
-      {isSelected && <Text style={styles.categoryLabel}>{t(`shopping.categories.${category}`)}</Text>}
+      <ShoppingCategoryIcon category={category} size={32} />
     </Tappable>
   );
 }
@@ -193,20 +197,19 @@ const styles = StyleSheet.create({
   unitChipText: { ...typography.caption, fontSize: 12, color: colors.textPrimary, fontWeight: '600' },
   unitChipTextSelected: { color: colors.surface },
   categoryRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 },
+  // La pastille colorée du rayon est le bouton lui-même (pas de rond blanc
+  // autour). Choisie, elle s'entoure d'un liseré corail et affiche son nom.
   categoryChip: {
     flexDirection: 'row',
-    gap: 4,
-    minWidth: 32,
-    height: 32,
-    paddingHorizontal: 3,
-    borderRadius: 16,
+    gap: 6,
+    height: 36,
+    padding: 2,
+    borderRadius: 12,
     alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderWidth: 2,
+    borderColor: 'transparent',
   },
-  categoryChipSelected: { borderColor: colors.primary, borderWidth: 2, backgroundColor: `${colors.primary}1A` },
-  categoryLabel: { ...typography.caption, color: colors.primary, fontWeight: '700', marginRight: 6 },
-  categoryHint: { ...typography.caption, color: colors.textSecondary, marginLeft: 4 },
+  categoryChipSelected: { borderColor: colors.primary },
+  categoryHint: { ...typography.caption, color: colors.textSecondary, marginLeft: 2, marginRight: spacing.xs },
+  categoryHintChosen: { color: colors.primary, fontWeight: '700' },
 });

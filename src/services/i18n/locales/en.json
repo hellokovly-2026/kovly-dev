@@ -10,7 +10,9 @@
     "unsavedTitle": "Unsaved changes",
     "unsavedMessage": "If you leave now, your changes will be lost.",
     "save": "Save",
-    "discard": "Leave without saving"
+    "discard": "Leave without saving",
+    "requiredLegend": "required field",
+    "required": "required"
   },
   "screens": {
     "createTrip": "Create a trip",
@@ -103,9 +105,7 @@
     "datePlaceholder": "Pick a date",
     "daysCount_one": "{{count}} day",
     "daysCount_other": "{{count}} days",
-    "destinationsSectionTitle": "Destinations",
-    "destinationsOptional": "(optional)",
-    "destinationsLabel": "Destination(s)",
+    "destinationsLabel": "Destinations",
     "destinationPlaceholder": "Search for a city…",
     "addAnotherDestination": "Add another destination",
     "removeDestination": "Remove",
@@ -179,7 +179,7 @@
     "createModalTitle": "New activity",
     "nameLabel": "Activity name",
     "namePlaceholder": "e.g. Hike in the calanques",
-    "descriptionLabel": "Description (optional)",
+    "descriptionLabel": "Description",
     "descriptionPlaceholder": "A few details about the activity…",
     "categoryLabel": "Category",
     "momentLabel": "Preferred time",
@@ -239,7 +239,14 @@
     "errors": {
       "missingName": "Give the activity a name."
     },
-    "deleteActivity": "Delete activity"
+    "deleteActivity": "Delete activity",
+    "momentsShort": {
+      "journee": "All day",
+      "matin": "Morning",
+      "apresmidi": "Afternoon",
+      "soir": "Evening"
+    },
+    "momentNoneHint": "No choice means \"any time\"."
   },
   "planning": {
     "dayView": "Day",
@@ -272,7 +279,7 @@
     "servingsCount_other": "{{count}} servings",
     "recipeServingsLabel": "Recipe base (servings)",
     "scaleHint": "Quantities recalculated ×{{ratio}} for the servings needed",
-    "recipeUrlLabel": "Recipe link (optional)",
+    "recipeUrlLabel": "Recipe link",
     "recipeUrlPlaceholder": "https://…",
     "cooksLabel": "Who's cooking?",
     "periods": {
@@ -346,7 +353,8 @@
     "unitLabel": "Unit",
     "assignToCategoryOwner": "{{name}} is handling the {{category}} aisle: give them this item too",
     "deleteConfirmTitle": "Delete this item?",
-    "deleteConfirmMessage": "This can't be undone."
+    "deleteConfirmMessage": "This can't be undone.",
+    "categoryChosen": "Aisle: {{name}}"
   },
   "expenses": {
     "emptyTitle": "Expenses, on Tricount",
@@ -416,6 +424,28 @@
     "tripRestored": "Trip restored",
     "tripCreated": "Trip created",
     "tripJoined": "Welcome to “{{name}}”",
-    "error": "That didn't work. Try again."
+    "error": "That didn't work. Try again.",
+    "tripSaved": "Trip saved"
+  },
+  "editTrip": {
+    "open": "Opens the trip details to edit them",
+    "title": "Trip details",
+    "saving": "Saving…",
+    "saveFailed": "The trip couldn't be saved. Try again."
+  },
+  "mealBounds": {
+    "title": "Meals counted on the first and last day",
+    "arrival": "Arrival · {{day}}",
+    "departure": "Departure · {{day}}",
+    "mealLabels": {
+      "midi": "Lunch",
+      "soir": "Dinner"
+    },
+    "mealNames": {
+      "midi": "lunch",
+      "soir": "dinner"
+    },
+    "summary": "Meals run from {{firstMeal}} on {{firstDay}} to {{lastMeal}} on {{lastDay}}, inclusive.",
+    "summarySingle": "The only meal is {{meal}} on {{day}}."
   }
 }

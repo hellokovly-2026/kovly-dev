@@ -3,9 +3,10 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import RequiredLegend from '../../../components/RequiredLegend';
 import Tappable from '../../../components/Tappable';
 import TextField from '../../../components/TextField';
-import { colors, radii, spacing, typography } from '../../../theme';
+import { colors, radii, sectionLabelStyle, spacing, typography } from '../../../theme';
 import { SHOPPING_UNITS, type ShoppingUnit } from '../../../types/meal';
 import { SHOPPING_CATEGORIES, type ShoppingCategoryId } from '../../../types/shopping';
 import type { Member } from '../../../types/trip';
@@ -127,15 +128,19 @@ export default function ManualItemFormModal({
             </View>
 
             <ScrollView keyboardShouldPersistTaps="handled">
+              <RequiredLegend />
               <TextField
                 label={t('shopping.manualItemNameLabel')}
+                labelTone="section"
+                required
+                requiredLabel={t('common.required')}
                 placeholder={t('shopping.manualItemNamePlaceholder')}
                 value={name}
                 onChangeText={setName}
               />
 
               <View style={styles.qtyField}>
-                <TextField label={t('meals.ingredientQtyPlaceholder')} value={qty} onChangeText={setQty} keyboardType="numeric" />
+                <TextField label={t('meals.ingredientQtyPlaceholder')} labelTone="section" value={qty} onChangeText={setQty} keyboardType="numeric" />
               </View>
 
               <Text style={styles.sectionLabel}>{t('shopping.unitLabel')}</Text>
@@ -244,7 +249,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md },
   title: { ...typography.h2, color: colors.textPrimary },
   qtyField: { width: 120 },
-  sectionLabel: { ...typography.caption, color: colors.textSecondary, marginBottom: spacing.xs },
+  sectionLabel: { ...sectionLabelStyle, marginBottom: spacing.xs },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.md },
   chip: {
     minHeight: 36,

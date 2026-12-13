@@ -41,6 +41,8 @@ function tripFromFirestore(id: string, data: Record<string, unknown>): Trip {
     createdBy: data.createdBy as string,
     createdAt: timestampToDate(data.createdAt),
     expensesLink: (data.expensesLink as string | null | undefined) ?? null,
+    firstMealPeriod: data.firstMealPeriod === 'soir' || data.firstMealPeriod === 'aucun' ? data.firstMealPeriod : 'midi',
+    lastMealPeriod: data.lastMealPeriod === 'midi' || data.lastMealPeriod === 'aucun' ? data.lastMealPeriod : 'soir',
   };
 }
 
@@ -64,6 +66,8 @@ export async function createTrip(uid: string, input: CreateTripInput): Promise<s
     startDate: Timestamp.fromDate(input.startDate),
     endDate: Timestamp.fromDate(input.endDate),
     destinations: input.destinations ?? [],
+    firstMealPeriod: input.firstMealPeriod,
+    lastMealPeriod: input.lastMealPeriod,
     status: 'active',
     createdBy: uid,
     createdAt: serverTimestamp(),
@@ -156,6 +160,19 @@ export function subscribeToTrip(tripId: string, onChange: (trip: Trip | null) =>
 
 export async function setTripExpensesLink(tripId: string, link: string | null): Promise<void> {
   await updateDoc(doc(db, 'trips', tripId), { expensesLink: link });
+}
+
+// Fiche du voyage (nom, dates, destinations, premier/dernier repas) —
+// modifiable par tout membre, comme le reste du voyage.
+export async function updateTripDetails(tripId: string, input: CreateTripInput): Promise<void> {
+  await updateDoc(doc(db, 'trips', tripId), {
+    name: input.name,
+    startDate: Timestamp.fromDate(input.startDate),
+    endDate: Timestamp.fromDate(input.endDate),
+    destinations: input.destinations ?? [],
+    firstMealPeriod: input.firstMealPeriod,
+    lastMealPeriod: input.lastMealPeriod,
+  });
 }
 
 export async function setTripStatus(tripId: string, status: TripStatus): Promise<void> {

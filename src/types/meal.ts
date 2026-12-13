@@ -6,6 +6,11 @@ import type { ShoppingCategoryId } from './shopping';
 export const MEAL_PERIODS = ['midi', 'soir'] as const;
 export type MealPeriodId = (typeof MEAL_PERIODS)[number];
 
+// Premier / dernier repas compté d'un voyage : un créneau, ou 'aucun' quand
+// on arrive après le dîner (premier jour sans repas) ou qu'on part le matin
+// (dernier jour sans repas).
+export type TripMealBound = MealPeriodId | 'aucun';
+
 // Plage horaire indicative de chaque créneau, uniquement pour placer les
 // repas dans le calendrier de l'onglet Planning (un repas n'a pas d'heure
 // précise, voir MealSlot). Même plage que la "Midi" des activités.

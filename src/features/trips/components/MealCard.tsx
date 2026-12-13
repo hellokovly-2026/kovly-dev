@@ -7,6 +7,7 @@ import Tappable from '../../../components/Tappable';
 import { colors, radii, spacing, typography } from '../../../theme';
 import type { Meal, MealSlot, MealVoteValue } from '../../../types/meal';
 import type { Member } from '../../../types/trip';
+import type { TripMealBounds } from '../presence';
 import { formatDayShort, parseDayKey } from '../utils';
 import MealVotes from './MealVotes';
 import MemberAvatar from './MemberAvatar';
@@ -31,8 +32,8 @@ interface MealCardProps {
   // partagé avec un autre repas compte "fait" pour les deux dès qu'il est
   // acheté (l'achat est partagé, pas dupliqué par repas).
   shoppingProgress: { done: number; total: number } | null;
-  tripStartDate: Date;
-  tripEndDate: Date;
+  // Dates et premier/dernier repas du voyage.
+  trip: TripMealBounds;
   onPress: (meal: Meal) => void;
   onVote: (mealId: string, value: MealVoteValue) => void;
   onPlan: (mealId: string, slot: MealSlot | null, servings?: number) => Promise<void>;
@@ -48,8 +49,7 @@ export default function MealCard({
   currentUid,
   isNew,
   shoppingProgress,
-  tripStartDate,
-  tripEndDate,
+  trip,
   onPress,
   onVote,
   onPlan,
@@ -150,8 +150,7 @@ export default function MealCard({
 
       <PlanMealModal
         meal={isPlanModalOpen ? meal : null}
-        tripStartDate={tripStartDate}
-        tripEndDate={tripEndDate}
+        trip={trip}
         members={Object.values(members)}
         onClose={() => setIsPlanModalOpen(false)}
         onSubmit={(slot, servings) => onPlan(meal.id, slot, servings)}

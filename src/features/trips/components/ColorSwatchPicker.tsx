@@ -2,7 +2,7 @@ import { Check } from 'lucide-react-native';
 import { StyleSheet, Text, View } from 'react-native';
 
 import Tappable from '../../../components/Tappable';
-import { colors, radii, spacing, typography } from '../../../theme';
+import { colors, radii, sectionLabelStyle, spacing, typography } from '../../../theme';
 import { MEMBER_COLORS, type MemberColor } from '../../../types/trip';
 
 interface ColorSwatchPickerProps {
@@ -59,7 +59,7 @@ export default function ColorSwatchPicker({ label, value, onChange }: ColorSwatc
 
 const styles = StyleSheet.create({
   container: { marginBottom: spacing.sm },
-  label: { ...typography.caption, color: colors.textSecondary, marginBottom: spacing.xs },
+  label: { ...sectionLabelStyle, marginBottom: spacing.xs },
   row: {
     flexDirection: 'row',
     justifyContent: 'space-between',

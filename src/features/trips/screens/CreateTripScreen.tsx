@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useFeedback } from '../../../components/FeedbackProvider';
 import Tappable from '../../../components/Tappable';
+import RequiredLegend from '../../../components/RequiredLegend';
 import FormErrorBanner from '../../../components/FormErrorBanner';
 import TextField from '../../../components/TextField';
 import { useAuth } from '../../../hooks/useAuth';
@@ -27,13 +28,16 @@ import { MEMBER_COLORS, type MemberColor, type TripDestination } from '../../../
 import DateField from '../components/DateField';
 import DestinationPicker from '../components/DestinationPicker';
 import MemberProfileFields from '../components/MemberProfileFields';
+import MealBoundsPicker from '../components/MealBoundsPicker';
 import PresencePicker from '../components/PresencePicker';
-import { normalizePresence } from '../presence';
+import { normalizePresence, sanitizeMealBounds } from '../presence';
+import type { TripMealBound } from '../../../types/meal';
 import { formatDateRange, getInitials, getTripDays, getUserDisplayName } from '../utils';
 
 type CreateTripNavigationProp = NativeStackNavigationProp<AppStackParamList, 'CreateTrip'>;
 
 type Step = 'details' | 'profile' | 'presence';
+type MealBounds = { firstMealPeriod: TripMealBound; lastMealPeriod: TripMealBound };
 
 export default function CreateTripScreen() {
   const { t, i18n } = useTranslation();
@@ -50,13 +54,22 @@ export default function CreateTripScreen() {
   const [color, setColor] = useState<MemberColor>(MEMBER_COLORS[0]);
   const [photoURL, setPhotoURL] = useState<string | null>(null);
   const [presence, setPresence] = useState<string[] | null>(null);
+  // Par défaut : arrivée pour le dîner, départ après le déjeuner — le cas le
+  // plus courant d'un séjour entre amis.
+  const [mealBounds, setMealBounds] = useState<MealBounds>({
+    firstMealPeriod: 'soir',
+    lastMealPeriod: 'midi',
+  });
+  // Si les dates changent au point de ne plus laisser aucun repas, on repart
+  // sur tous les repas (voir sanitizeMealBounds).
+  const effectiveMealBounds: MealBounds =
+    startDate && endDate ? sanitizeMealBounds({ startDate, endDate, ...mealBounds }) : mealBounds;
   const [createdTripId, setCreatedTripId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
 
   // Tant que le voyage n'est pas créé, quitter l'écran perdrait la saisie.
-  // Une fois créé, revenir ici depuis l'invitation puis repartir ne perd rien.
-  useUnsavedChangesGuard({
+  const { allowLeave } = useUnsavedChangesGuard({
     isDirty: !createdTripId && (!!name.trim() || !!startDate || !!endDate || destinations.length > 0),
   });
 
@@ -100,7 +113,7 @@ export default function CreateTripScreen() {
       // le voyage : on retente uniquement l'étape qui a échoué.
       let tripId = createdTripId;
       if (!tripId) {
-        tripId = await createTrip(user.uid, { name: name.trim(), startDate, endDate, destinations });
+        tripId = await createTrip(user.uid, { name: name.trim(), startDate, endDate, destinations, ...effectiveMealBounds });
         setCreatedTripId(tripId);
       }
       await joinTrip(tripId, user.uid, {
@@ -108,18 +121,21 @@ export default function CreateTripScreen() {
         color,
         photoURL,
         initials: getInitials(displayName),
-        presence: normalizePresence(presence, getTripDays(startDate, endDate)),
+        presence: normalizePresence(presence, { startDate, endDate, ...effectiveMealBounds }),
       });
-      // navigate (pas replace) : garde CreateTripScreen (étape profil) dans la
-      // pile, pour que le bouton retour d'InviteScreen y ramène correctement.
-      navigation.navigate('Invite', { tripId });
+      // replace : une fois le voyage créé, l'écran de création n'a plus lieu
+      // d'être. Le retour depuis l'invitation ramène à l'accueil, où le voyage
+      // apparaît, au lieu de l'étape "Tu es là…" dont le bouton Créer
+      // réinscrirait le membre (refusé par les règles).
+      allowLeave();
+      navigation.replace('Invite', { tripId });
       showToast(t('toast.tripCreated'));
     } catch {
       setErrorKey('unknown');
     } finally {
       setIsSubmitting(false);
     }
-  }, [user, displayName, startDate, endDate, destinations, createdTripId, name, color, photoURL, presence, navigation, showToast, t]);
+  }, [user, displayName, startDate, endDate, destinations, createdTripId, name, color, photoURL, presence, effectiveMealBounds, navigation, showToast, t, allowLeave]);
 
   const handleBack = useCallback(() => {
     if (step !== 'details') {
@@ -151,11 +167,15 @@ export default function CreateTripScreen() {
                 <Text style={styles.title}>{t('createTrip.detailsTitle')}</Text>
                 <Text style={styles.subtitle}>{t('createTrip.detailsSubtitle')}</Text>
               </View>
+              <RequiredLegend />
 
               {errorKey && <FormErrorBanner message={t(`createTrip.errors.${errorKey}`)} />}
 
               <TextField
                 label={t('createTrip.nameLabel')}
+                labelTone="section"
+                required
+                requiredLabel={t('common.required')}
                 placeholder={t('createTrip.namePlaceholder')}
                 value={name}
                 onChangeText={setName}
@@ -163,6 +183,8 @@ export default function CreateTripScreen() {
               />
               <DateField
                 label={t('createTrip.startDateLabel')}
+                required
+                requiredLabel={t('common.required')}
                 value={startDate}
                 onChange={(date) => {
                   setStartDate(date);
@@ -172,6 +194,8 @@ export default function CreateTripScreen() {
               />
               <DateField
                 label={t('createTrip.endDateLabel')}
+                required
+                requiredLabel={t('common.required')}
                 value={endDate}
                 onChange={setEndDate}
                 placeholder={t('createTrip.datePlaceholder')}
@@ -180,12 +204,17 @@ export default function CreateTripScreen() {
               {daysCount !== null && (
                 <Text style={styles.hint}>{t('createTrip.daysCount', { count: daysCount })}</Text>
               )}
+              {startDate && endDate && (
+                <MealBoundsPicker
+                  startDate={startDate}
+                  endDate={endDate}
+                  firstMealPeriod={effectiveMealBounds.firstMealPeriod}
+                  lastMealPeriod={effectiveMealBounds.lastMealPeriod}
+                  onChange={setMealBounds}
+                />
+              )}
 
               <View style={styles.destinationsSection}>
-                <Text style={styles.destinationsSectionTitle}>
-                  {t('createTrip.destinationsSectionTitle')}{' '}
-                  <Text style={styles.destinationsOptional}>{t('createTrip.destinationsOptional')}</Text>
-                </Text>
                 <DestinationPicker
                   label={t('createTrip.destinationsLabel')}
                   value={destinations}
@@ -249,7 +278,11 @@ export default function CreateTripScreen() {
               {errorKey && <FormErrorBanner message={t(`createTrip.errors.${errorKey}`)} />}
 
               {startDate && endDate && (
-                <PresencePicker tripStartDate={startDate} tripEndDate={endDate} value={presence} onChange={setPresence} />
+                <PresencePicker
+                  trip={{ startDate, endDate, ...effectiveMealBounds }}
+                  value={presence}
+                  onChange={setPresence}
+                />
               )}
 
               <Pressable
@@ -285,8 +318,6 @@ const styles = StyleSheet.create({
   subtitle: { ...typography.body, color: colors.textSecondary, marginTop: spacing.xs },
   hint: { ...typography.caption, color: colors.textSecondary, marginTop: -spacing.xs, marginBottom: spacing.md },
   destinationsSection: { marginBottom: spacing.lg },
-  destinationsSectionTitle: { ...typography.h2, color: colors.textPrimary, marginBottom: spacing.sm },
-  destinationsOptional: { ...typography.body, color: colors.textSecondary },
   welcomeHeader: { alignItems: 'center', marginBottom: spacing.md },
   eyebrow: { ...typography.caption, color: colors.textSecondary },
   tripName: { ...typography.h1, color: colors.textPrimary, textAlign: 'center', marginTop: 2 },

@@ -1,6 +1,7 @@
 import { CircleAlert, CircleCheck } from 'lucide-react-native';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, motion, radii, spacing, TOUCH_TARGET, typography } from '../theme';
@@ -48,9 +49,32 @@ interface FeedbackContextValue {
 const FeedbackContext = createContext<FeedbackContextValue | null>(null);
 
 const TOAST_DURATION_MS = 2800;
-// Barre d'onglets flottante (~64 px) + bouton flottant "+ Proposer" (~68 px) :
-// le toast passe au-dessus des deux sur les écrans d'un voyage.
-const TOAST_BOTTOM_OFFSET = 164;
+// Le toast se pose en bas de l'écran, juste au-dessus de la barre d'onglets
+// (même calcul de marge basse que FloatingTabBar : ~58 px de barre +
+// max(insets − 18, 4)). Si l'écran affiché a un bouton flottant (il le
+// signale via useToastClearance), le toast monte juste au-dessus de lui.
+const TAB_BAR_HEIGHT = 58;
+function toastBottom(insetBottom: number, clearance: number): number {
+  return Math.max(insetBottom - 18, spacing.xs) + TAB_BAR_HEIGHT + spacing.sm + clearance;
+}
+
+const ToastClearanceContext = createContext<((id: number, height: number | null) => void) | null>(null);
+let nextClearanceId = 0;
+
+// À appeler par un élément flottant posé en bas de l'écran (bouton "+") :
+// tant que son écran a le focus, le toast passe au-dessus de lui.
+export function useToastClearance(height: number) {
+  const register = useContext(ToastClearanceContext);
+  const idRef = useRef<number | null>(null);
+  if (idRef.current === null) idRef.current = nextClearanceId++;
+  useFocusEffect(
+    useCallback(() => {
+      const id = idRef.current as number;
+      register?.(id, height);
+      return () => register?.(id, null);
+    }, [register, height])
+  );
+}
 
 interface PendingAsk {
   options: AskOptions<unknown>;
@@ -62,6 +86,13 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<{ id: number; message: string; tone: ToastTone } | null>(null);
   const [pendingAsk, setPendingAsk] = useState<PendingAsk | null>(null);
   const opacity = useRef(new Animated.Value(0)).current;
+  const clearancesRef = useRef(new Map<number, number>());
+  const [clearance, setClearance] = useState(0);
+  const registerClearance = useCallback((id: number, height: number | null) => {
+    if (height === null) clearancesRef.current.delete(id);
+    else clearancesRef.current.set(id, height);
+    setClearance(Math.max(0, ...clearancesRef.current.values()));
+  }, []);
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const showToast = useCallback(
@@ -121,12 +152,12 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
 
   return (
     <FeedbackContext.Provider value={value}>
-      {children}
+      <ToastClearanceContext.Provider value={registerClearance}>{children}</ToastClearanceContext.Provider>
 
       {toast && (
         <Animated.View
           pointerEvents="none"
-          style={[styles.toastWrapper, { bottom: insets.bottom + TOAST_BOTTOM_OFFSET, opacity }]}
+          style={[styles.toastWrapper, { bottom: toastBottom(insets.bottom, clearance), opacity }]}
         >
           <View style={styles.toast} accessibilityRole="alert" accessibilityLiveRegion="polite">
             {toast.tone === 'success' ? (
@@ -218,7 +249,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     elevation: 6,
   },
-  toastText: { ...typography.bodyMedium, color: colors.surface, flexShrink: 1 },
+  toastText: { ...typography.bodyMedium, color: colors.surface, flexShrink: 1, textAlign: 'center' },
   overlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
   sheet: {
     backgroundColor: colors.surface,

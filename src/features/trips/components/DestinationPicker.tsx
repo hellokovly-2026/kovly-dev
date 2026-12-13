@@ -5,7 +5,7 @@ import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-nati
 
 import Tappable from '../../../components/Tappable';
 import { searchDestinations, type DestinationSearchResult } from '../../../services/firebase/functionsService';
-import { colors, radii, spacing, typography } from '../../../theme';
+import { colors, radii, sectionLabelStyle, spacing, typography } from '../../../theme';
 import type { TripDestination } from '../../../types/trip';
 
 const SEARCH_DEBOUNCE_MS = 400;
@@ -137,7 +137,7 @@ export default function DestinationPicker({ label, value, onChange }: Destinatio
 
 const styles = StyleSheet.create({
   container: { marginBottom: spacing.sm },
-  label: { ...typography.caption, color: colors.textSecondary, marginBottom: spacing.xs },
+  label: { ...sectionLabelStyle, marginBottom: spacing.xs },
   selectedList: { gap: spacing.xs, marginBottom: spacing.sm },
   selectedRow: {
     flexDirection: 'row',

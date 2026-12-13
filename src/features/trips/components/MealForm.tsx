@@ -5,10 +5,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import RequiredLegend from '../../../components/RequiredLegend';
 import Tappable from '../../../components/Tappable';
 import FormErrorBanner from '../../../components/FormErrorBanner';
 import TextField from '../../../components/TextField';
-import { colors, radii, spacing, typography } from '../../../theme';
+import { colors, radii, sectionLabelStyle, spacing, typography } from '../../../theme';
 import {
   MEAL_PERIODS,
   type CreateMealInput,
@@ -19,7 +20,7 @@ import {
   type MealVoteValue,
 } from '../../../types/meal';
 import type { Member } from '../../../types/trip';
-import { presentMembers } from '../presence';
+import { isMealInTrip, presentMembers, type TripMealBounds } from '../presence';
 import { getTripDays } from '../utils';
 import IngredientRow from './IngredientRow';
 import MealCourseChipPicker from './MealCourseChipPicker';
@@ -28,8 +29,8 @@ import MemberAvatar from './MemberAvatar';
 import DayPicker from './DayPicker';
 
 interface MealFormProps {
-  tripStartDate: Date;
-  tripEndDate: Date;
+  // Dates et premier/dernier repas du voyage.
+  trip: TripMealBounds;
   members: Member[];
   // Noms d'ingrédients déjà utilisés ailleurs dans le voyage — sert à la
   // suggestion de nom proche (voir IngredientRow).
@@ -83,8 +84,7 @@ function sameMembers(a: string[], b: string[]): boolean {
 // le même principe (proposer/éditer via `initial`, dirty-check pour
 // MealDetailScreen).
 export default function MealForm({
-  tripStartDate,
-  tripEndDate,
+  trip,
   members,
   existingIngredientNames,
   initial,
@@ -118,7 +118,14 @@ export default function MealForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const tripDays = useMemo(() => getTripDays(tripStartDate, tripEndDate), [tripStartDate, tripEndDate]);
+  const tripDays = useMemo(() => getTripDays(trip.startDate, trip.endDate), [trip.startDate, trip.endDate]);
+
+  // Jour d'arrivée / de départ : le créneau hors voyage n'est pas proposé ;
+  // si le jour choisi l'exclut, on bascule sur l'autre créneau.
+  const slotPeriods = slotDay ? MEAL_PERIODS.filter((period) => isMealInTrip(trip, slotDay, period)) : MEAL_PERIODS;
+  useEffect(() => {
+    if (slotDay && slotPeriods.length > 0 && !slotPeriods.includes(slotPeriod)) setSlotPeriod(slotPeriods[0]);
+  }, [slotDay, slotPeriods, slotPeriod]);
 
   const slotPresent = useMemo(
     () => (slotDay ? presentMembers(members, slotDay, slotPeriod) : null),
@@ -223,6 +230,7 @@ export default function MealForm({
         extraScrollHeight={24}
         keyboardOpeningTime={0}>
           <Text style={styles.title}>{initial ? t('meals.editModalTitle') : t('meals.createModalTitle')}</Text>
+          <RequiredLegend />
 
           {initial && tripId && currentUid && onVote && (
             <View style={styles.votesSection}>
@@ -235,6 +243,9 @@ export default function MealForm({
 
           <TextField
             label={t('meals.titleLabel')}
+            labelTone="section"
+            required
+            requiredLabel={t('common.required')}
             placeholder={t('meals.titlePlaceholder')}
             value={title}
             onChangeText={setTitle}
@@ -246,6 +257,7 @@ export default function MealForm({
             <View style={styles.servingsField}>
               <TextField
                 label={t('meals.servingsLabel')}
+                labelTone="section"
                 placeholder="4"
                 value={servings}
                 onChangeText={(value) => {
@@ -258,6 +270,7 @@ export default function MealForm({
             <View style={styles.servingsField}>
               <TextField
                 label={t('meals.recipeServingsLabel')}
+                labelTone="section"
                 placeholder="4"
                 value={recipeServings}
                 onChangeText={setRecipeServings}
@@ -271,6 +284,7 @@ export default function MealForm({
 
           <TextField
             label={t('meals.recipeUrlLabel')}
+            labelTone="section"
             placeholder={t('meals.recipeUrlPlaceholder')}
             value={recipeUrl}
             onChangeText={setRecipeUrl}
@@ -317,7 +331,7 @@ export default function MealForm({
 
             {slotDay && (
               <View style={[styles.chipRow, styles.periodRow]}>
-                {MEAL_PERIODS.map((period) => {
+                {slotPeriods.map((period) => {
                   const isSelected = slotPeriod === period;
                   return (
                     <Tappable
@@ -418,7 +432,7 @@ const styles = StyleSheet.create({
   backButton: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, marginLeft: spacing.sm },
   backLabel: { ...typography.bodyMedium, color: colors.textPrimary },
   scrollContent: { padding: spacing.lg, paddingBottom: spacing.xl },
-  title: { ...typography.h1, color: colors.textPrimary, marginBottom: spacing.lg },
+  title: { ...typography.h1, color: colors.textPrimary, marginBottom: spacing.xs },
   votesSection: {
     marginBottom: spacing.lg,
     paddingBottom: spacing.md,
@@ -429,7 +443,7 @@ const styles = StyleSheet.create({
   servingsRow: { flexDirection: 'row', gap: spacing.sm },
   servingsField: { flex: 1 },
   scaleHint: { ...typography.caption, color: colors.primary, marginTop: -spacing.sm, marginBottom: spacing.md },
-  sectionLabel: { ...typography.caption, color: colors.textSecondary, marginBottom: spacing.xs },
+  sectionLabel: { ...sectionLabelStyle, marginBottom: spacing.xs },
   cookSection: { marginBottom: spacing.md },
   cookRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   cookChip: {

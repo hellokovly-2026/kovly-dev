@@ -15,6 +15,7 @@ export type AppStackParamList = {
   TripDetail: { tripId: string };
   Invite: { tripId: string };
   TripProfile: { tripId: string };
+  EditTrip: { tripId: string };
   ActivityDetail: { tripId: string; activityId: string };
   MealDetail: { tripId: string; mealId: string };
 };

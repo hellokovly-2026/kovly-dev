@@ -7,15 +7,15 @@ import Tappable from '../../../components/Tappable';
 import { colors, radii, spacing, typography } from '../../../theme';
 import { MEAL_PERIODS, type Meal, type MealPeriodId, type MealSlot } from '../../../types/meal';
 import type { Member } from '../../../types/trip';
-import { presentMembers } from '../presence';
+import { isMealInTrip, presentMembers, type TripMealBounds } from '../presence';
 import { getTripDays, toDayKey } from '../utils';
 import DayPicker from './DayPicker';
 import MemberAvatar from './MemberAvatar';
 
 interface PlanMealModalProps {
   meal: Meal | null;
-  tripStartDate: Date;
-  tripEndDate: Date;
+  // Dates et premier/dernier repas du voyage.
+  trip: TripMealBounds;
   members: Member[];
   onClose: () => void;
   // servings : nouveaux couverts si l'utilisateur accepte de les caler sur
@@ -27,8 +27,7 @@ interface PlanMealModalProps {
 // Midi ou Soir — pas d'horaire précis à ajuster.
 export default function PlanMealModal({
   meal,
-  tripStartDate,
-  tripEndDate,
+  trip,
   members,
   onClose,
   onSubmit,
@@ -39,15 +38,21 @@ export default function PlanMealModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [adjustServings, setAdjustServings] = useState(true);
 
-  const tripDays = useMemo(() => getTripDays(tripStartDate, tripEndDate), [tripStartDate, tripEndDate]);
+  const tripDays = useMemo(() => getTripDays(trip.startDate, trip.endDate), [trip.startDate, trip.endDate]);
 
   useEffect(() => {
     if (!meal) return;
-    setSelectedDay(meal.slot?.day ?? toDayKey(tripDays[0] ?? tripStartDate));
+    setSelectedDay(meal.slot?.day ?? toDayKey(tripDays[0] ?? trip.startDate));
     setSelectedPeriod(meal.slot?.period ?? 'midi');
     setAdjustServings(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meal]);
+
+  // Jour d'arrivée / de départ : seul le créneau compris dans le voyage.
+  const periods = selectedDay ? MEAL_PERIODS.filter((period) => isMealInTrip(trip, selectedDay, period)) : MEAL_PERIODS;
+  useEffect(() => {
+    if (selectedDay && periods.length > 0 && !periods.includes(selectedPeriod)) setSelectedPeriod(periods[0]);
+  }, [selectedDay, periods, selectedPeriod]);
 
   const present = useMemo(
     () => (selectedDay ? presentMembers(members, selectedDay, selectedPeriod) : []),
@@ -89,7 +94,7 @@ export default function PlanMealModal({
 
           <Text style={[styles.sectionLabel, styles.periodLabel]}>{t('meals.periodLabel')}</Text>
           <View style={styles.chipRow}>
-            {MEAL_PERIODS.map((period) => {
+            {periods.map((period) => {
               const isSelected = selectedPeriod === period;
               return (
                 <Tappable

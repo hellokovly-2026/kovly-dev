@@ -1,3 +1,5 @@
+import type { TripMealBound } from './meal';
+
 // Palette des 10 couleurs standards attribuables à un membre — identité
 // visuelle "vacances/jaune" reprise de references/vacances-copains/App.jsx
 // (const PALETTE). Dupliquée dans firestore.rules (les règles ne peuvent pas
@@ -38,6 +40,11 @@ export interface Trip {
   // Lien vers le Tricount (ou équivalent) du groupe : Kovly ne gère pas les
   // dépenses lui-même, il garde juste le lien à portée de main.
   expensesLink: string | null;
+  // Premier et dernier repas comptés : on arrive souvent pour le dîner et on
+  // repart après le déjeuner. Les voyages créés avant cette option comptent
+  // tous les repas (midi le premier jour, soir le dernier).
+  firstMealPeriod: TripMealBound;
+  lastMealPeriod: TripMealBound;
 }
 
 export interface Member {
@@ -61,6 +68,8 @@ export interface CreateTripInput {
   startDate: Date;
   endDate: Date;
   destinations?: TripDestination[];
+  firstMealPeriod: TripMealBound;
+  lastMealPeriod: TripMealBound;
 }
 
 export interface JoinTripInput {

@@ -56,6 +56,16 @@ export default function HomeScreen() {
     void loadTrips(user.uid).finally(() => setIsLoadingTrips(false));
   }, [user, loadTrips]);
 
+  // L'accueil reste monté sous les autres écrans : au retour (voyage créé,
+  // rejoint, quitté…), on recharge la liste sans indicateur, pour qu'un
+  // nouveau voyage apparaisse tout de suite.
+  useEffect(() => {
+    if (!user) return;
+    return navigation.addListener('focus', () => {
+      void loadTrips(user.uid);
+    });
+  }, [navigation, user, loadTrips]);
+
   const handleRefresh = useCallback(async () => {
     if (!user) return;
     setIsRefreshing(true);

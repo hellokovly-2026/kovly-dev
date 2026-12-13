@@ -18,7 +18,7 @@ import type { Member, MemberColor, Trip } from '../../../types/trip';
 import MemberProfileFields from '../components/MemberProfileFields';
 import PresencePicker from '../components/PresencePicker';
 import { normalizePresence } from '../presence';
-import { getInitials, getTripDays } from '../utils';
+import { getInitials } from '../utils';
 
 type TripProfileRouteProp = RouteProp<AppStackParamList, 'TripProfile'>;
 type TripProfileNavigationProp = NativeStackNavigationProp<AppStackParamList, 'TripProfile'>;
@@ -68,8 +68,7 @@ export default function TripProfileScreen() {
     };
   }, [tripId, user]);
 
-  const tripDays = useMemo(() => (trip ? getTripDays(trip.startDate, trip.endDate) : []), [trip]);
-  const normalizedPresence = useMemo(() => normalizePresence(presence, tripDays), [presence, tripDays]);
+  const normalizedPresence = useMemo(() => (trip ? normalizePresence(presence, trip) : presence), [presence, trip]);
 
   const isDirty =
     !!member &&
@@ -146,8 +145,7 @@ export default function TripProfileScreen() {
             <Text style={styles.sectionTitle}>{t('presence.stepTitle')}</Text>
             <Text style={styles.sectionHint}>{t('presence.stepSubtitle')}</Text>
             <PresencePicker
-              tripStartDate={trip.startDate}
-              tripEndDate={trip.endDate}
+              trip={trip}
               value={presence}
               onChange={setPresence}
             />

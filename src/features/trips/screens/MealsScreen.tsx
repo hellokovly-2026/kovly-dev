@@ -49,6 +49,7 @@ import ShoppingAssignModal from '../components/ShoppingAssignModal';
 import ShoppingCategoryGroup from '../components/ShoppingCategoryGroup';
 import ShoppingCategoryModal from '../components/ShoppingCategoryModal';
 import ShoppingLineRow from '../components/ShoppingLineRow';
+import type { TripMealBounds } from '../presence';
 import { computeShoppingLines } from '../shoppingUtils';
 import { getUserDisplayName } from '../utils';
 
@@ -129,8 +130,11 @@ export default function MealsScreen() {
 
   const membersByUid = useMemo(() => Object.fromEntries(members.map((m) => [m.uid, m])), [members]);
 
-  const tripStartDate = trip?.startDate ?? new Date();
-  const tripEndDate = trip?.endDate ?? new Date();
+  // Tant que le voyage charge : un jour, tous les repas (rien n'est affiché).
+  const mealTrip = useMemo<TripMealBounds>(
+    () => trip ?? { startDate: new Date(), endDate: new Date(), firstMealPeriod: 'midi', lastMealPeriod: 'soir' },
+    [trip]
+  );
 
   // --- Repas ---
 
@@ -400,8 +404,7 @@ export default function MealsScreen() {
   if (repasMode === 'create' && view === 'repas') {
     return (
       <MealForm
-        tripStartDate={tripStartDate}
-        tripEndDate={tripEndDate}
+        trip={mealTrip}
         members={members}
         existingIngredientNames={existingIngredientNames}
         onCancel={() => setRepasMode('list')}
@@ -479,8 +482,7 @@ export default function MealsScreen() {
                     currentUid={user.uid}
                     isNew={false}
                     shoppingProgress={shoppingProgressByMealId.get(meal.id) ?? null}
-                    tripStartDate={tripStartDate}
-                    tripEndDate={tripEndDate}
+                    trip={mealTrip}
                     onPress={handleOpenMeal}
                     onVote={handleVote}
                     onPlan={handlePlan}
@@ -519,8 +521,7 @@ export default function MealsScreen() {
                     currentUid={user.uid}
                     isNew={false}
                     shoppingProgress={shoppingProgressByMealId.get(meal.id) ?? null}
-                    tripStartDate={tripStartDate}
-                    tripEndDate={tripEndDate}
+                    trip={mealTrip}
                     onPress={handleOpenMeal}
                     onVote={handleVote}
                     onPlan={handlePlan}

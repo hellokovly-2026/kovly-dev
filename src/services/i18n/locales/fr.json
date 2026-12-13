@@ -10,7 +10,9 @@
     "unsavedTitle": "Modifications non enregistrées",
     "unsavedMessage": "Si tu quittes maintenant, tes modifications seront perdues.",
     "save": "Enregistrer",
-    "discard": "Quitter sans enregistrer"
+    "discard": "Quitter sans enregistrer",
+    "requiredLegend": "champ obligatoire",
+    "required": "obligatoire"
   },
   "screens": {
     "createTrip": "Créer un voyage",
@@ -103,9 +105,7 @@
     "datePlaceholder": "Choisir une date",
     "daysCount_one": "{{count}} jour",
     "daysCount_other": "{{count}} jours",
-    "destinationsSectionTitle": "Destinations",
-    "destinationsOptional": "(optionnel)",
-    "destinationsLabel": "Destination(s)",
+    "destinationsLabel": "Destinations",
     "destinationPlaceholder": "Rechercher une ville…",
     "addAnotherDestination": "Ajouter une autre destination",
     "removeDestination": "Retirer",
@@ -179,7 +179,7 @@
     "createModalTitle": "Nouvelle activité",
     "nameLabel": "Nom de l'activité",
     "namePlaceholder": "ex : Randonnée dans les calanques",
-    "descriptionLabel": "Description (optionnel)",
+    "descriptionLabel": "Description",
     "descriptionPlaceholder": "Quelques détails sur l'activité…",
     "categoryLabel": "Catégorie",
     "momentLabel": "Moment privilégié",
@@ -233,13 +233,20 @@
       "culturel": "Culturel",
       "sportif": "Sportif",
       "detente": "Détente",
-      "gastro": "Gastronomie",
+      "gastro": "Restau",
       "sortie": "Sortie"
     },
     "errors": {
       "missingName": "Donne un nom à l'activité."
     },
-    "deleteActivity": "Supprimer l'activité"
+    "deleteActivity": "Supprimer l'activité",
+    "momentsShort": {
+      "journee": "Journée",
+      "matin": "Matin",
+      "apresmidi": "Après-midi",
+      "soir": "Soir"
+    },
+    "momentNoneHint": "Sans choix, c'est « peu importe »."
   },
   "planning": {
     "dayView": "Jour",
@@ -272,7 +279,7 @@
     "servingsCount_other": "{{count}} couverts",
     "recipeServingsLabel": "Base recette (portions)",
     "scaleHint": "Quantités recalculées ×{{ratio}} pour le nombre de couverts prévus",
-    "recipeUrlLabel": "Lien recette (optionnel)",
+    "recipeUrlLabel": "Lien recette",
     "recipeUrlPlaceholder": "https://…",
     "cooksLabel": "Qui cuisine ?",
     "periods": {
@@ -346,7 +353,8 @@
     "unitLabel": "Unité",
     "assignToCategoryOwner": "Le rayon {{category}} est confié à {{name}} : lui confier aussi cet article",
     "deleteConfirmTitle": "Supprimer cet article ?",
-    "deleteConfirmMessage": "Cette action est irréversible."
+    "deleteConfirmMessage": "Cette action est irréversible.",
+    "categoryChosen": "Rayon : {{name}}"
   },
   "expenses": {
     "emptyTitle": "Les dépenses, sur Tricount",
@@ -416,6 +424,28 @@
     "tripRestored": "Voyage réactivé",
     "tripCreated": "Voyage créé",
     "tripJoined": "Bienvenue dans « {{name}} »",
-    "error": "Ça n'a pas marché. Réessaie."
+    "error": "Ça n'a pas marché. Réessaie.",
+    "tripSaved": "Voyage enregistré"
+  },
+  "editTrip": {
+    "open": "Ouvre la fiche du voyage pour la modifier",
+    "title": "Fiche du voyage",
+    "saving": "Enregistrement…",
+    "saveFailed": "Le voyage n'a pas pu être enregistré. Réessaie."
+  },
+  "mealBounds": {
+    "title": "Repas comptés le premier et le dernier jour",
+    "arrival": "Arrivée · {{day}}",
+    "departure": "Départ · {{day}}",
+    "mealLabels": {
+      "midi": "Déjeuner",
+      "soir": "Dîner"
+    },
+    "mealNames": {
+      "midi": "déjeuner",
+      "soir": "dîner"
+    },
+    "summary": "Les repas proposés vont donc du {{firstMeal}} du {{firstDay}} au {{lastMeal}} du {{lastDay}} inclus.",
+    "summarySingle": "Le seul repas proposé est le {{meal}} du {{day}}."
   }
 }

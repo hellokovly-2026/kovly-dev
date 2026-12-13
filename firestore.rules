@@ -152,12 +152,26 @@ service cloud.firestore {
          data.expensesLink.matches('^https://[^\\s]+$'));
     }
 
+    // Premier / dernier repas compté du voyage : facultatifs (les voyages
+    // créés avant cette option n'en ont pas), sinon 'midi', 'soir' ou 'aucun'
+    // (arrivée après le dîner / départ le matin). Un voyage d'un seul jour
+    // garde au moins un repas.
+    function isValidMealBounds(data) {
+      return data.get('firstMealPeriod', 'midi') in ['midi', 'soir', 'aucun'] &&
+        data.get('lastMealPeriod', 'soir') in ['midi', 'soir', 'aucun'] &&
+        !(data.startDate == data.endDate &&
+          (data.get('firstMealPeriod', 'midi') == 'aucun' ||
+           data.get('lastMealPeriod', 'soir') == 'aucun' ||
+           (data.get('firstMealPeriod', 'midi') == 'soir' && data.get('lastMealPeriod', 'soir') == 'midi')));
+    }
+
     function hasValidTripShape(data) {
       return data.name is string && data.name.size() > 0 &&
         data.startDate is timestamp &&
         data.endDate is timestamp &&
         isValidDestinationsList(data.destinations) &&
-        isValidExpensesLink(data);
+        isValidExpensesLink(data) &&
+        isValidMealBounds(data);
     }
 
     match /trips/{tripId} {

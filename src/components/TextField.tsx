@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import Tappable from './Tappable';
-import { colors, radii, spacing, typography } from '../theme';
+import { colors, radii, sectionLabelStyle, spacing, typography } from '../theme';
 
 interface TextFieldProps
   extends Pick<
@@ -22,6 +22,13 @@ interface TextFieldProps
     | 'numberOfLines'
   > {
   label: string;
+  // 'section' : titre en corail (formulaires structurés par sections).
+  labelTone?: 'default' | 'section';
+  // Champ obligatoire : astérisque après le libellé (voir la légende
+  // "* obligatoire" du formulaire) ; requiredLabel est lu aux lecteurs
+  // d'écran à la place du symbole.
+  required?: boolean;
+  requiredLabel?: string;
   isPassword?: boolean;
   showPasswordLabel?: string;
   hidePasswordLabel?: string;
@@ -30,6 +37,9 @@ interface TextFieldProps
 
 export default function TextField({
   label,
+  labelTone = 'default',
+  required = false,
+  requiredLabel,
   isPassword = false,
   showPasswordLabel = 'Show password',
   hidePasswordLabel = 'Hide password',
@@ -41,7 +51,13 @@ export default function TextField({
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>{label}</Text>
+      <Text
+        style={[styles.label, labelTone === 'section' && styles.labelSection]}
+        accessibilityLabel={required && requiredLabel ? `${label}, ${requiredLabel}` : undefined}
+      >
+        {label}
+        {required && <Text style={styles.requiredMark}> *</Text>}
+      </Text>
       <View style={[styles.inputRow, multiline && styles.inputRowMultiline, errorText ? styles.inputRowError : null]}>
         <TextInput
           style={styles.input}
@@ -74,6 +90,8 @@ export default function TextField({
 const styles = StyleSheet.create({
   container: { marginBottom: spacing.md },
   label: { ...typography.caption, color: colors.textSecondary, marginBottom: spacing.xs },
+  labelSection: sectionLabelStyle,
+  requiredMark: { color: colors.primary, fontWeight: '700' },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',

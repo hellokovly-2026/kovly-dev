@@ -132,8 +132,7 @@ export default function MealDetailScreen() {
   return (
     <View style={styles.container}>
       <MealForm
-        tripStartDate={trip?.startDate ?? new Date()}
-        tripEndDate={trip?.endDate ?? new Date()}
+        trip={trip ?? { startDate: new Date(), endDate: new Date(), firstMealPeriod: 'midi', lastMealPeriod: 'soir' }}
         members={members}
         existingIngredientNames={existingIngredientNames}
         initial={meal}

@@ -5,10 +5,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import RequiredLegend from '../../../components/RequiredLegend';
 import Tappable from '../../../components/Tappable';
 import FormErrorBanner from '../../../components/FormErrorBanner';
 import TextField from '../../../components/TextField';
-import { colors, radii, spacing, typography } from '../../../theme';
+import { colors, radii, sectionLabelStyle, spacing, typography } from '../../../theme';
 import {
   ACTIVITY_CATEGORIES,
   type Activity,
@@ -175,6 +176,7 @@ export default function ActivityForm({
           <Text style={styles.title}>
             {initial ? t('activities.editModalTitle') : t('activities.createModalTitle')}
           </Text>
+          <RequiredLegend />
 
           {initial && tripId && members && currentUid && onVote && (
             <View style={styles.votesSection}>
@@ -202,6 +204,9 @@ export default function ActivityForm({
 
           <TextField
             label={t('activities.nameLabel')}
+            labelTone="section"
+            required
+            requiredLabel={t('common.required')}
             placeholder={t('activities.namePlaceholder')}
             value={name}
             onChangeText={setName}
@@ -239,6 +244,7 @@ export default function ActivityForm({
 
           <TextField
             label={t('activities.descriptionLabel')}
+            labelTone="section"
             placeholder={t('activities.descriptionPlaceholder')}
             value={description}
             onChangeText={setDescription}
@@ -248,6 +254,7 @@ export default function ActivityForm({
 
           <TextField
             label={t('activities.commentLabel')}
+            labelTone="section"
             placeholder={t('activities.commentPlaceholder')}
             value={comment}
             onChangeText={setComment}
@@ -288,7 +295,7 @@ const styles = StyleSheet.create({
   backButton: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, marginLeft: spacing.sm },
   backLabel: { ...typography.bodyMedium, color: colors.textPrimary },
   scrollContent: { padding: spacing.lg, paddingBottom: spacing.xl },
-  title: { ...typography.h1, color: colors.textPrimary, marginBottom: spacing.lg },
+  title: { ...typography.h1, color: colors.textPrimary, marginBottom: spacing.xs },
   votesSection: {
     marginBottom: spacing.lg,
     paddingBottom: spacing.md,
@@ -297,7 +304,7 @@ const styles = StyleSheet.create({
   },
   votesSectionLabel: { ...typography.caption, color: colors.textSecondary, marginBottom: spacing.xs },
   slotSection: { marginBottom: spacing.md },
-  slotLabel: { ...typography.caption, color: colors.textSecondary, marginBottom: spacing.xs },
+  slotLabel: { ...sectionLabelStyle, marginBottom: spacing.xs },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.sm },
   chip: {
     minHeight: 36,

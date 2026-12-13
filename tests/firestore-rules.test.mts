@@ -170,6 +170,64 @@ describe('trips/{tripId}', () => {
     );
   });
 
+  it("un trip peut préciser le premier et le dernier repas (dîner d'arrivée, déjeuner de départ)", async () => {
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+
+    await assertSucceeds(
+      setDoc(doc(alice.firestore(), 'trips', TRIP_ID), {
+        ...validTripData,
+        firstMealPeriod: 'soir',
+        lastMealPeriod: 'midi',
+        createdBy: OWNER_UID,
+        createdAt: serverTimestamp(),
+      })
+    );
+  });
+
+  it("un trip peut n'avoir aucun repas le premier et le dernier jour (arrivée tardive, départ le matin)", async () => {
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+
+    await assertSucceeds(
+      setDoc(doc(alice.firestore(), 'trips', TRIP_ID), {
+        ...validTripData,
+        firstMealPeriod: 'aucun',
+        lastMealPeriod: 'aucun',
+        createdBy: OWNER_UID,
+        createdAt: serverTimestamp(),
+      })
+    );
+  });
+
+  it('un trip ne peut pas avoir un premier repas inconnu', async () => {
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+
+    await assertFails(
+      setDoc(doc(alice.firestore(), 'trips', TRIP_ID), {
+        ...validTripData,
+        firstMealPeriod: 'gouter',
+        createdBy: OWNER_UID,
+        createdAt: serverTimestamp(),
+      })
+    );
+  });
+
+  it("un trip d'un seul jour ne peut pas commencer au dîner et finir au déjeuner", async () => {
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+    const day = Timestamp.fromDate(new Date('2026-08-01'));
+
+    await assertFails(
+      setDoc(doc(alice.firestore(), 'trips', TRIP_ID), {
+        ...validTripData,
+        startDate: day,
+        endDate: day,
+        firstMealPeriod: 'soir',
+        lastMealPeriod: 'midi',
+        createdBy: OWNER_UID,
+        createdAt: serverTimestamp(),
+      })
+    );
+  });
+
   it("un utilisateur authentifié peut lire un trip s'il connaît l'ID exact", async () => {
     await seedTrip();
     const bob = testEnv.authenticatedContext(OTHER_UID);
