@@ -4,10 +4,11 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import Tappable from '../../../components/Tappable';
 import { colors, radii, spacing, typography } from '../../../theme';
-import { SHOPPING_CATEGORIES, type ShoppingCategoryId } from '../../../types/shopping';
+import type { ShoppingCategoryId } from '../../../types/shopping';
 import type { Member } from '../../../types/trip';
 import type { ShoppingUnit } from '../../../types/meal';
 import MemberAvatar from './MemberAvatar';
+import ShoppingCategoryIcon from './ShoppingCategoryIcon';
 
 interface ShoppingLineRowProps {
   name: string;
@@ -28,7 +29,7 @@ interface ShoppingLineRowProps {
 
 // Une ligne de courses (dérivée d'ingrédients ou manuelle) — reprend le
 // visuel "vc-groc" de la référence : coche, quantité, nom, catégorie
-// (emoji), assignation (avatar), tags des plats contributeurs.
+// (icône), assignation (avatar), tags des plats contributeurs.
 export default function ShoppingLineRow({
   name,
   qty,
@@ -46,7 +47,6 @@ export default function ShoppingLineRow({
   onDelete,
 }: ShoppingLineRowProps) {
   const { t } = useTranslation();
-  const categoryEmoji = SHOPPING_CATEGORIES.find((c) => c.id === category)?.emoji ?? '❔';
   const formattedQty = Number.isInteger(qty) ? String(qty) : qty.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
 
   return (
@@ -71,8 +71,13 @@ export default function ShoppingLineRow({
           {name}
         </Text>
 
-        <Tappable onPress={onCategoryPress} style={styles.iconButton} accessibilityRole="button">
-          <Text style={styles.categoryEmoji}>{categoryEmoji}</Text>
+        <Tappable
+          onPress={onCategoryPress}
+          style={styles.iconButton}
+          accessibilityRole="button"
+          accessibilityLabel={t(`shopping.categories.${category ?? 'uncategorized'}`)}
+        >
+          <ShoppingCategoryIcon category={category} size={28} />
         </Tappable>
 
         <Tappable
@@ -150,7 +155,6 @@ const styles = StyleSheet.create({
   name: { ...typography.body, color: colors.textPrimary, flex: 1 },
   nameDone: { textDecorationLine: 'line-through', color: colors.textSecondary },
   iconButton: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
-  categoryEmoji: { fontSize: 17 },
   assignButton: {
     width: 28,
     height: 28,

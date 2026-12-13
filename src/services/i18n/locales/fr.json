@@ -329,7 +329,8 @@
     "categoryHint": "Quel rayon ?",
     "categories": {
       "fruits_legumes": "Fruits & légumes",
-      "viande_poisson": "Viande & poisson",
+      "viande": "Viande",
+      "poisson": "Poisson",
       "frais": "Frais",
       "surgeles": "Surgelés",
       "epicerie": "Épicerie",

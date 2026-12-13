@@ -777,6 +777,36 @@ describe('trips/{tripId}/shoppingItems/{itemId}', () => {
     );
   });
 
+  it('un membre peut ranger un article dans les rayons Viande et Poisson (séparés)', async () => {
+    await seedTripWithOwnerMember();
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+
+    for (const category of ['viande', 'poisson']) {
+      await assertSucceeds(
+        setDoc(doc(alice.firestore(), 'trips', TRIP_ID, 'shoppingItems', `derive-${category}`), {
+          manual: false,
+          done: false,
+          assignedTo: null,
+          category,
+        })
+      );
+    }
+  });
+
+  it("l'ancien rayon viande_poisson reste accepté (articles d'avant la séparation)", async () => {
+    await seedTripWithOwnerMember();
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+
+    await assertSucceeds(
+      setDoc(doc(alice.firestore(), 'trips', TRIP_ID, 'shoppingItems', 'derive-ancien'), {
+        manual: false,
+        done: true,
+        assignedTo: null,
+        category: 'viande_poisson',
+      })
+    );
+  });
+
   it("un utilisateur qui n'est pas membre du voyage ne peut pas créer d'article de courses", async () => {
     await seedTripWithOwnerMember();
     const bob = testEnv.authenticatedContext(OTHER_UID);

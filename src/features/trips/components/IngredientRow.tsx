@@ -7,6 +7,7 @@ import Tappable from '../../../components/Tappable';
 import { colors, radii, spacing, typography } from '../../../theme';
 import { SHOPPING_UNITS, type MealIngredient, type ShoppingUnit } from '../../../types/meal';
 import { SHOPPING_CATEGORIES, type ShoppingCategoryId } from '../../../types/shopping';
+import ShoppingCategoryIcon from './ShoppingCategoryIcon';
 import { findSimilarIngredientName } from '../shoppingUtils';
 
 interface IngredientRowProps {
@@ -82,7 +83,6 @@ export default function IngredientRow({ ingredient, existingNames, onChange, onR
           <CategoryChip
             key={category.id}
             category={category.id}
-            emoji={category.emoji}
             isSelected={ingredient.category === category.id}
             ingredient={ingredient}
             onPress={onChange}
@@ -119,7 +119,6 @@ function UnitChip({ unit, isSelected, ingredient, onPress }: UnitChipProps) {
 
 interface CategoryChipProps {
   category: ShoppingCategoryId;
-  emoji: string;
   isSelected: boolean;
   ingredient: MealIngredient;
   onPress: (ingredient: MealIngredient) => void;
@@ -129,7 +128,7 @@ interface CategoryChipProps {
 // catégoriser") — pas de choix par défaut imposé. La pastille choisie
 // s'élargit pour afficher son libellé : toucher une icône suffit à savoir
 // ce qu'elle veut dire, sans légende permanente ni geste caché.
-function CategoryChip({ category, emoji, isSelected, ingredient, onPress }: CategoryChipProps) {
+function CategoryChip({ category, isSelected, ingredient, onPress }: CategoryChipProps) {
   const { t } = useTranslation();
   return (
     <Tappable
@@ -139,7 +138,7 @@ function CategoryChip({ category, emoji, isSelected, ingredient, onPress }: Cate
       accessibilityState={{ selected: isSelected }}
       accessibilityLabel={t(`shopping.categories.${category}`)}
     >
-      <Text style={styles.categoryEmoji}>{emoji}</Text>
+      <ShoppingCategoryIcon category={category} size={24} />
       {isSelected && <Text style={styles.categoryLabel}>{t(`shopping.categories.${category}`)}</Text>}
     </Tappable>
   );
@@ -199,7 +198,7 @@ const styles = StyleSheet.create({
     gap: 4,
     minWidth: 32,
     height: 32,
-    paddingHorizontal: 7,
+    paddingHorizontal: 3,
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
@@ -208,7 +207,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   categoryChipSelected: { borderColor: colors.primary, borderWidth: 2, backgroundColor: `${colors.primary}1A` },
-  categoryEmoji: { fontSize: 15 },
-  categoryLabel: { ...typography.caption, color: colors.primary, fontWeight: '700' },
+  categoryLabel: { ...typography.caption, color: colors.primary, fontWeight: '700', marginRight: 6 },
   categoryHint: { ...typography.caption, color: colors.textSecondary, marginLeft: 4 },
 });

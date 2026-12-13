@@ -5,6 +5,7 @@ import { Modal, StyleSheet, Text, View } from 'react-native';
 import Tappable from '../../../components/Tappable';
 import { colors, radii, spacing, typography } from '../../../theme';
 import { SHOPPING_CATEGORIES, type ShoppingCategoryId } from '../../../types/shopping';
+import ShoppingCategoryIcon from './ShoppingCategoryIcon';
 
 interface ShoppingCategoryModalProps {
   visible: boolean;
@@ -40,7 +41,7 @@ export default function ShoppingCategoryModal({
             style={[styles.row, currentCategory === null && styles.rowSelected]}
             accessibilityRole="button"
           >
-            <Text style={styles.emoji}>❔</Text>
+            <ShoppingCategoryIcon category={null} />
             <Text style={styles.rowText}>{t('shopping.categories.uncategorized')}</Text>
           </Tappable>
 
@@ -54,7 +55,7 @@ export default function ShoppingCategoryModal({
               style={[styles.row, currentCategory === category.id && styles.rowSelected]}
               accessibilityRole="button"
             >
-              <Text style={styles.emoji}>{category.emoji}</Text>
+              <ShoppingCategoryIcon category={category.id} />
               <Text style={styles.rowText}>{t(`shopping.categories.${category.id}`)}</Text>
             </Tappable>
           ))}
@@ -85,6 +86,5 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
   },
   rowSelected: { backgroundColor: colors.surfaceMuted },
-  emoji: { fontSize: 20 },
   rowText: { ...typography.body, color: colors.textPrimary },
 });

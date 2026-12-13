@@ -93,9 +93,11 @@ service cloud.firestore {
     }
 
     // Doit rester synchronisée avec SHOPPING_CATEGORIES dans src/types/shopping.ts.
+    // 'viande_poisson' (avant la séparation en 'viande' et 'poisson') reste
+    // accepté pour que les articles existants puissent encore être modifiés.
     function isValidShoppingCategory(category) {
       return category in
-        ['fruits_legumes', 'viande_poisson', 'frais', 'surgeles', 'epicerie', 'boissons', 'maison', 'autres'];
+        ['fruits_legumes', 'viande', 'poisson', 'viande_poisson', 'frais', 'surgeles', 'epicerie', 'boissons', 'maison', 'autres'];
     }
 
     // Une même sous-collection porte deux natures d'article (voir

@@ -2,7 +2,7 @@ import { collection, deleteDoc, doc, onSnapshot, setDoc } from 'firebase/firesto
 
 import { db } from '../services/firebase/config';
 import type { ShoppingUnit } from '../types/meal';
-import type { ShoppingCategoryId, ShoppingItem } from '../types/shopping';
+import { normalizeShoppingCategory, type ShoppingCategoryId, type ShoppingItem } from '../types/shopping';
 
 function shoppingItemFromFirestore(id: string, data: Record<string, unknown>): ShoppingItem {
   return {
@@ -10,7 +10,7 @@ function shoppingItemFromFirestore(id: string, data: Record<string, unknown>): S
     manual: (data.manual as boolean) ?? false,
     done: (data.done as boolean) ?? false,
     assignedTo: (data.assignedTo as string | null) ?? null,
-    category: (data.category as ShoppingCategoryId | null) ?? null,
+    category: normalizeShoppingCategory(data.category),
     name: (data.name as string | null) ?? null,
     qty: (data.qty as number | null) ?? null,
     unit: (data.unit as ShoppingUnit | null) ?? null,

@@ -2,18 +2,31 @@ import type { MealPeriodId, ShoppingUnit } from './meal';
 
 // Rayons de courses (repris de references/vacances-copains/App.jsx, const
 // CATEGORIES) — dupliqué dans firestore.rules, garder synchro. Libellés
-// dans les fichiers i18n (clés shopping.categories.<id>).
+// dans les fichiers i18n (clés shopping.categories.<id>), icônes et
+// couleurs dans features/trips/components/ShoppingCategoryIcon.tsx.
+// "viande_poisson" a été séparé en "viande" et "poisson" le 2026-12-13.
 export const SHOPPING_CATEGORIES = [
-  { id: 'fruits_legumes', emoji: '🥦' },
-  { id: 'viande_poisson', emoji: '🥩' },
-  { id: 'frais', emoji: '🧀' },
-  { id: 'surgeles', emoji: '🧊' },
-  { id: 'epicerie', emoji: '🥫' },
-  { id: 'boissons', emoji: '🥤' },
-  { id: 'maison', emoji: '🧽' },
-  { id: 'autres', emoji: '🧺' },
+  { id: 'fruits_legumes' },
+  { id: 'viande' },
+  { id: 'poisson' },
+  { id: 'frais' },
+  { id: 'surgeles' },
+  { id: 'epicerie' },
+  { id: 'boissons' },
+  { id: 'maison' },
+  { id: 'autres' },
 ] as const;
 export type ShoppingCategoryId = (typeof SHOPPING_CATEGORIES)[number]['id'];
+
+const SHOPPING_CATEGORY_IDS: readonly string[] = SHOPPING_CATEGORIES.map((c) => c.id);
+
+// Lecture d'un rayon stocké : les données d'avant la séparation portent
+// encore "viande_poisson", rangé désormais dans "viande" (chacun peut le
+// déplacer en "poisson") ; une valeur inconnue devient "sans rayon".
+export function normalizeShoppingCategory(value: unknown): ShoppingCategoryId | null {
+  if (value === 'viande_poisson') return 'viande';
+  return typeof value === 'string' && SHOPPING_CATEGORY_IDS.includes(value) ? (value as ShoppingCategoryId) : null;
+}
 
 // Une seule collection Firestore pour deux natures d'article, distinguées
 // par `manual` — reprend le principe de la référence : un article "dérivé"

@@ -329,7 +329,8 @@
     "categoryHint": "Which aisle?",
     "categories": {
       "fruits_legumes": "Fruits & vegetables",
-      "viande_poisson": "Meat & fish",
+      "viande": "Meat",
+      "poisson": "Fish",
       "frais": "Dairy & fresh",
       "surgeles": "Frozen",
       "epicerie": "Pantry",

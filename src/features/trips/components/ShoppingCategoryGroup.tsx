@@ -4,9 +4,11 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import Tappable from '../../../components/Tappable';
 import { colors, radii, spacing, typography } from '../../../theme';
+import type { ShoppingCategoryId } from '../../../types/shopping';
+import ShoppingCategoryIcon from './ShoppingCategoryIcon';
 
 interface ShoppingCategoryGroupProps {
-  emoji: string;
+  category: ShoppingCategoryId | null;
   label: string;
   doneCount: number;
   totalCount: number;
@@ -17,11 +19,11 @@ interface ShoppingCategoryGroupProps {
 }
 
 // Groupe collapsible par rayon — reprend le principe de "vc-catgroup" de la
-// référence (emoji+label, badge restant, chevron, bouton "assigner tout le
+// référence (icône+libellé, badge restant, chevron, bouton "assigner tout le
 // rayon"). L'état ouvert/fermé est contrôlé par l'écran parent pour
 // permettre un "Tout déplier/replier" global.
 export default function ShoppingCategoryGroup({
-  emoji,
+  category,
   label,
   doneCount,
   totalCount,
@@ -37,7 +39,7 @@ export default function ShoppingCategoryGroup({
     <View style={styles.container}>
       <View style={styles.header}>
         <Tappable onPress={onToggleExpanded} style={styles.headerMain} accessibilityRole="button">
-          <Text style={styles.headerEmoji}>{emoji}</Text>
+          <ShoppingCategoryIcon category={category} size={30} />
           <Text style={styles.headerLabel}>{label}</Text>
           <View style={[styles.countBadge, isComplete && styles.countBadgeDone]}>
             <Text style={[styles.countText, isComplete && styles.countTextDone]}>
@@ -78,7 +80,6 @@ const styles = StyleSheet.create({
     borderRadius: radii.full,
     backgroundColor: colors.surfaceMuted,
   },
-  headerEmoji: { fontSize: 16 },
   headerLabel: { ...typography.bodyMedium, color: colors.textPrimary, flex: 1 },
   countBadge: { paddingHorizontal: spacing.xs, paddingVertical: 2, borderRadius: radii.full, backgroundColor: colors.warningSoft },
   countBadgeDone: { backgroundColor: colors.successSoft },

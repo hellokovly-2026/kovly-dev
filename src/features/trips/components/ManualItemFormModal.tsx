@@ -10,6 +10,7 @@ import { SHOPPING_UNITS, type ShoppingUnit } from '../../../types/meal';
 import { SHOPPING_CATEGORIES, type ShoppingCategoryId } from '../../../types/shopping';
 import type { Member } from '../../../types/trip';
 import MemberAvatar from './MemberAvatar';
+import ShoppingCategoryIcon from './ShoppingCategoryIcon';
 
 export interface ManualItemInput {
   name: string;
@@ -169,7 +170,7 @@ export default function ManualItemFormModal({
                       accessibilityRole="button"
                       accessibilityState={{ selected: isSelected }}
                     >
-                      <Text style={styles.categoryEmoji}>{option.emoji}</Text>
+                      <ShoppingCategoryIcon category={option.id} size={24} />
                       <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
                         {t(`shopping.categories.${option.id}`)}
                       </Text>
@@ -255,7 +256,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   categoryChip: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  categoryEmoji: { fontSize: 14 },
   chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { ...typography.caption, color: colors.textPrimary, fontWeight: '600' },
   chipTextSelected: { color: colors.surface },

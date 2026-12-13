@@ -13,6 +13,7 @@ import {
 } from 'firebase/firestore';
 
 import { db } from '../services/firebase/config';
+import { normalizeShoppingCategory } from '../types/shopping';
 import type {
   CreateMealInput,
   Meal,
@@ -41,7 +42,10 @@ function mealFromFirestore(id: string, data: Record<string, unknown>): Meal {
     recipeServings: data.recipeServings as number,
     recipeUrl: (data.recipeUrl as string | null) ?? null,
     cooks: (data.cooks as string[]) ?? [],
-    ingredients: (data.ingredients as MealIngredient[]) ?? [],
+    ingredients: ((data.ingredients as MealIngredient[]) ?? []).map((ingredient) => ({
+      ...ingredient,
+      category: normalizeShoppingCategory(ingredient.category),
+    })),
     slot: (data.slot as MealSlot | null) ?? null,
     proposedBy: data.proposedBy as string,
     proposedByName: data.proposedByName as string,

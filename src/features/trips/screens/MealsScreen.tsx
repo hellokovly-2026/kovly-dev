@@ -575,7 +575,7 @@ export default function MealsScreen() {
             return (
               <ShoppingCategoryGroup
                 key={categoryId}
-                emoji={category?.emoji ?? '❔'}
+                category={category?.id ?? null}
                 label={category ? t(`shopping.categories.${category.id}`) : t('shopping.categories.uncategorized')}
                 doneCount={doneCount}
                 totalCount={rows.length}
