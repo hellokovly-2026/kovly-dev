@@ -50,6 +50,7 @@ import ShoppingCategoryGroup from '../components/ShoppingCategoryGroup';
 import ShoppingCategoryModal from '../components/ShoppingCategoryModal';
 import ShoppingLineRow from '../components/ShoppingLineRow';
 import type { TripMealBounds } from '../presence';
+import { buildIngredientDishes } from '../recipeImport';
 import { computeShoppingLines } from '../shoppingUtils';
 import { getUserDisplayName } from '../utils';
 
@@ -152,6 +153,7 @@ export default function MealsScreen() {
       });
   }, [meals]);
 
+  const existingIngredientDishes = useMemo(() => buildIngredientDishes(meals), [meals]);
   const existingIngredientNames = useMemo(
     () => [...new Set(meals.flatMap((meal) => meal.ingredients.map((ingredient) => ingredient.name)))],
     [meals]
@@ -411,6 +413,7 @@ export default function MealsScreen() {
         trip={mealTrip}
         members={members}
         existingIngredientNames={existingIngredientNames}
+        existingIngredientDishes={existingIngredientDishes}
         onCancel={() => setRepasMode('list')}
         onSubmit={handleCreateMeal}
       />

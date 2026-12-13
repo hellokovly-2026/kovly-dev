@@ -25,6 +25,7 @@ import { getTripDays } from '../utils';
 import IngredientRow from './IngredientRow';
 import MealCourseChipPicker from './MealCourseChipPicker';
 import MealVotes from './MealVotes';
+import RecipeLinkSection, { type RecipeImportSelection } from './RecipeLinkSection';
 import MemberAvatar from './MemberAvatar';
 import DayPicker from './DayPicker';
 
@@ -35,6 +36,9 @@ interface MealFormProps {
   // Noms d'ingrédients déjà utilisés ailleurs dans le voyage — sert à la
   // suggestion de nom proche (voir IngredientRow).
   existingIngredientNames: string[];
+  // Nom d'ingrédient normalisé → plat du Moment qui l'utilise déjà (import
+  // depuis un lien recette : « Même ingrédient que dans … »).
+  existingIngredientDishes?: Record<string, string>;
   // Présent = édition d'un repas existant (préremplit le formulaire) ;
   // absent = proposition d'un nouveau repas.
   initial?: Meal;
@@ -87,6 +91,7 @@ export default function MealForm({
   trip,
   members,
   existingIngredientNames,
+  existingIngredientDishes = {},
   initial,
   onCancel,
   onSubmit,
@@ -206,6 +211,19 @@ export default function MealForm({
     setIngredients((current) => current.map((ingredient, i) => (i === index ? updated : ingredient)));
   }
 
+  // Import depuis le lien recette : ce que l'utilisateur a coché remplace
+  // les lignes vides et s'ajoute aux ingrédients déjà saisis.
+  function applyRecipeImport(selection: RecipeImportSelection) {
+    if (selection.title) setTitle(selection.title);
+    if (selection.servings) setRecipeServings(String(selection.servings));
+    if (selection.ingredients.length > 0) {
+      setIngredients((current) => [
+        ...current.filter((ingredient) => ingredient.name.trim().length > 0),
+        ...selection.ingredients,
+      ]);
+    }
+  }
+
   function removeIngredient(index: number) {
     setIngredients((current) => (current.length > 1 ? current.filter((_, i) => i !== index) : current));
   }
@@ -282,14 +300,15 @@ export default function MealForm({
             <Text style={styles.scaleHint}>{t('meals.scaleHint', { ratio: scaleRatio.toFixed(2) })}</Text>
           )}
 
-          <TextField
-            label={t('meals.recipeUrlLabel')}
-            labelTone="section"
-            placeholder={t('meals.recipeUrlPlaceholder')}
-            value={recipeUrl}
-            onChangeText={setRecipeUrl}
-            autoCapitalize="none"
-            keyboardType="url"
+          <RecipeLinkSection
+            url={recipeUrl}
+            onChangeUrl={setRecipeUrl}
+            startInReadMode={!!initial?.recipeUrl}
+            currentTitle={title}
+            mealIngredientNames={ingredients.map((ingredient) => ingredient.name).filter((name) => name.trim())}
+            existingIngredientNames={existingIngredientNames}
+            existingIngredientDishes={existingIngredientDishes}
+            onApply={applyRecipeImport}
           />
 
           <View style={styles.cookSection}>

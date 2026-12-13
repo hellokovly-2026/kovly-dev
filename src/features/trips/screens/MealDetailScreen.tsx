@@ -14,6 +14,7 @@ import { colors } from '../../../theme';
 import type { CreateMealInput, Meal, MealVoteValue } from '../../../types/meal';
 import type { Member, Trip } from '../../../types/trip';
 import MealForm from '../components/MealForm';
+import { buildIngredientDishes } from '../recipeImport';
 
 type MealDetailRouteProp = RouteProp<AppStackParamList, 'MealDetail'>;
 type MealDetailNavigationProp = NativeStackNavigationProp<AppStackParamList>;
@@ -61,6 +62,7 @@ export default function MealDetailScreen() {
   }, [tripId]);
 
   const existingIngredientNames = otherMeals.flatMap((m) => m.ingredients.map((ingredient) => ingredient.name));
+  const existingIngredientDishes = buildIngredientDishes(otherMeals, mealId);
 
   const handleVote = useCallback(
     (voteMealId: string, value: MealVoteValue) => {
@@ -143,6 +145,7 @@ export default function MealDetailScreen() {
         trip={trip ?? { startDate: new Date(), endDate: new Date(), firstMealPeriod: 'midi', lastMealPeriod: 'soir' }}
         members={members}
         existingIngredientNames={existingIngredientNames}
+        existingIngredientDishes={existingIngredientDishes}
         initial={meal}
         onCancel={() => navigation.goBack()}
         onSubmit={handleUpdate}

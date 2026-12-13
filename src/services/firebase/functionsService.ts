@@ -21,3 +21,20 @@ export async function searchDestinations(query: string): Promise<DestinationSear
   const response = await searchDestinationsCallable({ query });
   return response.data.results;
 }
+
+// Lecture d'une page de recette (voir functions/src/recipe.ts) : lignes
+// d'ingrédients brutes, le découpage se fait dans recipeImport.ts.
+export interface RecipeImportResult {
+  source: 'structured' | 'none';
+  site: string;
+  title: string | null;
+  servings: number | null;
+  ingredients: string[];
+}
+
+const importRecipeCallable = httpsCallable<{ url: string }, RecipeImportResult>(functions, 'importRecipe');
+
+export async function importRecipe(url: string): Promise<RecipeImportResult> {
+  const response = await importRecipeCallable({ url });
+  return response.data;
+}
