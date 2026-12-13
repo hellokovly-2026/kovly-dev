@@ -37,8 +37,16 @@ export default function MealDetailScreen() {
   const isDirtyRef = useRef(false);
   const pendingValuesRef = useRef<CreateMealInput | null>(null);
 
+  // Le repas tel qu'il était à l'ouverture du formulaire : l'enregistrement
+  // n'écrit que ce qui a changé depuis (voir updateMeal), pour ne pas
+  // effacer ce qu'un autre membre a modifié entre-temps.
+  const baseMealRef = useRef<Meal | null>(null);
+
   useEffect(() => {
-    const unsubscribe = subscribeToMeal(tripId, mealId, setMeal);
+    const unsubscribe = subscribeToMeal(tripId, mealId, (next) => {
+      if (!baseMealRef.current) baseMealRef.current = next;
+      setMeal(next);
+    });
     return unsubscribe;
   }, [tripId, mealId]);
 
@@ -86,7 +94,7 @@ export default function MealDetailScreen() {
         } else if (choice === 'save') {
           const values = pendingValuesRef.current;
           if (values) {
-            await updateMeal(tripId, mealId, values);
+            await updateMeal(tripId, mealId, values, baseMealRef.current);
             showToast(t('toast.mealSaved'));
           }
           navigation.dispatch(e.data.action);
@@ -98,7 +106,7 @@ export default function MealDetailScreen() {
 
   const handleUpdate = useCallback(
     async (input: CreateMealInput) => {
-      await updateMeal(tripId, mealId, input);
+      await updateMeal(tripId, mealId, input, baseMealRef.current);
       isDirtyRef.current = false;
       navigation.goBack();
       showToast(t('toast.mealSaved'));

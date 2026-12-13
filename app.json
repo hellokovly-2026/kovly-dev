@@ -8,11 +8,11 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.anais.kovlydev",
+      "bundleIdentifier": "com.anais.moments",
       "usesAppleSignIn": true
     },
     "android": {
-      "package": "com.anais.kovlydev",
+      "package": "com.anais.moments",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",

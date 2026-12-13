@@ -300,7 +300,7 @@ export default function MealsScreen() {
     if (row.isManual) {
       const item = findManualItem(row.id);
       if (!item) return;
-      void updateManualShoppingItem(tripId, row.id, { ...item, done: !item.done });
+      void updateManualShoppingItem(tripId, row.id, { done: !item.done });
     } else {
       void toggleShoppingItemDone(tripId, row.id, findDerivedState(row.id));
     }
@@ -311,7 +311,7 @@ export default function MealsScreen() {
     if (!row) return;
     if (row.isManual) {
       const item = findManualItem(row.id);
-      if (item) await updateManualShoppingItem(tripId, row.id, { ...item, assignedTo: uid });
+      if (item) await updateManualShoppingItem(tripId, row.id, { assignedTo: uid });
     } else {
       await assignShoppingItem(tripId, row.id, findDerivedState(row.id), uid);
     }
@@ -322,7 +322,7 @@ export default function MealsScreen() {
     if (!row) return;
     if (row.isManual) {
       const item = findManualItem(row.id);
-      if (item) await updateManualShoppingItem(tripId, row.id, { ...item, category });
+      if (item) await updateManualShoppingItem(tripId, row.id, { category });
     } else {
       await setShoppingItemCategory(tripId, row.id, findDerivedState(row.id), category);
     }
@@ -340,7 +340,7 @@ export default function MealsScreen() {
         row.isManual
           ? (() => {
               const item = findManualItem(row.id);
-              return item ? updateManualShoppingItem(tripId, row.id, { ...item, assignedTo: uid }) : undefined;
+              return item ? updateManualShoppingItem(tripId, row.id, { assignedTo: uid }) : undefined;
             })()
           : assignShoppingItem(tripId, row.id, findDerivedState(row.id), uid)
       )
@@ -373,11 +373,15 @@ export default function MealsScreen() {
       await addManualShoppingItem(tripId, { ...fields, assignedTo: assignTo ?? null });
       showToast(t('toast.itemAdded'));
     } else if (manualItemTarget) {
-      await updateManualShoppingItem(tripId, manualItemTarget.id, {
-        ...manualItemTarget,
-        ...fields,
-        assignedTo: assignTo ?? manualItemTarget.assignedTo,
-      });
+      // Seulement les champs du formulaire réellement modifiés : un autre
+      // membre a pu cocher ou s'attribuer l'article entre-temps.
+      const patch: Partial<Omit<ShoppingItem, 'id' | 'manual'>> = {};
+      if (fields.name !== manualItemTarget.name) patch.name = fields.name;
+      if (fields.qty !== manualItemTarget.qty) patch.qty = fields.qty;
+      if (fields.unit !== manualItemTarget.unit) patch.unit = fields.unit;
+      if ((fields.category ?? null) !== manualItemTarget.category) patch.category = fields.category ?? null;
+      if (assignTo !== undefined && assignTo !== manualItemTarget.assignedTo) patch.assignedTo = assignTo;
+      if (Object.keys(patch).length > 0) await updateManualShoppingItem(tripId, manualItemTarget.id, patch);
       showToast(t('toast.itemSaved'));
     }
   }

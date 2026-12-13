@@ -1,4 +1,4 @@
-import { collection, deleteDoc, doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { collection, deleteDoc, doc, onSnapshot, setDoc, updateDoc } from 'firebase/firestore';
 
 import { db } from '../services/firebase/config';
 import type { ShoppingUnit } from '../types/meal';
@@ -27,21 +27,29 @@ export function subscribeToShoppingItems(tripId: string, onChange: (items: Shopp
 
 // Un article "dérivé" (état d'un ingrédient identifié par sa clé nom+unité,
 // voir ingredientKey()) peut ne pas encore avoir de document — currentState
-// vaut alors null. On écrit systématiquement le document complet (jamais un
-// patch partiel) : les règles Firestore exigent que assignedTo/category
-// soient présents (même à null), et un champ absent après un merge partiel
-// sur un document tout juste créé ferait échouer la validation.
+// vaut alors null.
+// - Pas encore de document : on le crée complet (les règles exigent
+//   assignedTo/category présents, même à null).
+// - Document existant : on n'écrit QUE le champ modifié. Courses à
+//   plusieurs : si l'un coche un article pendant qu'un autre se l'attribue,
+//   les deux changements sont gardés (réécrire le document entier depuis
+//   l'état affiché effaçait le changement de l'autre).
 async function writeDerivedShoppingItemState(
   tripId: string,
   itemId: string,
   currentState: ShoppingItem | null,
   patch: { done?: boolean; assignedTo?: string | null; category?: ShoppingCategoryId | null }
 ): Promise<void> {
-  await setDoc(doc(db, 'trips', tripId, 'shoppingItems', itemId), {
+  const ref = doc(db, 'trips', tripId, 'shoppingItems', itemId);
+  if (currentState) {
+    await updateDoc(ref, patch);
+    return;
+  }
+  await setDoc(ref, {
     manual: false,
-    done: patch.done ?? currentState?.done ?? false,
-    assignedTo: patch.assignedTo !== undefined ? patch.assignedTo : (currentState?.assignedTo ?? null),
-    category: patch.category !== undefined ? patch.category : (currentState?.category ?? null),
+    done: patch.done ?? false,
+    assignedTo: patch.assignedTo ?? null,
+    category: patch.category ?? null,
   });
 }
 
@@ -94,23 +102,14 @@ export async function addManualShoppingItem(
   return itemRef.id;
 }
 
-// L'appelant fournit l'objet complet (déjà disponible depuis la liste en
-// direct) : pas de fusion partielle nécessaire pour un article manuel,
-// contrairement aux articles dérivés.
+// N'écrit que les champs modifiés (voir plus haut) : cocher, attribuer ou
+// renommer un même article à plusieurs ne s'écrase plus mutuellement.
 export async function updateManualShoppingItem(
   tripId: string,
   itemId: string,
-  item: Omit<ShoppingItem, 'id' | 'manual'>
+  patch: Partial<Omit<ShoppingItem, 'id' | 'manual'>>
 ): Promise<void> {
-  await setDoc(doc(db, 'trips', tripId, 'shoppingItems', itemId), {
-    manual: true,
-    done: item.done,
-    assignedTo: item.assignedTo,
-    category: item.category,
-    name: item.name,
-    qty: item.qty,
-    unit: item.unit,
-  });
+  await updateDoc(doc(db, 'trips', tripId, 'shoppingItems', itemId), patch);
 }
 
 export async function deleteManualShoppingItem(tripId: string, itemId: string): Promise<void> {

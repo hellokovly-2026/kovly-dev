@@ -124,8 +124,19 @@ export function subscribeToMealVotes(
 // Modifie les informations de la proposition (tout sauf la provenance) —
 // accessible à tout membre du voyage, pas seulement au créateur (pas de
 // rôle organisateur, cf. CLAUDE.md).
-export async function updateMeal(tripId: string, mealId: string, input: CreateMealInput): Promise<void> {
-  await updateDoc(doc(db, 'trips', tripId, 'meals', mealId), {
+//
+// base : le repas tel qu'il était à l'ouverture du formulaire. On n'écrit
+// que les champs que l'utilisateur a changés par rapport à lui : si
+// quelqu'un d'autre a planifié le repas ou changé ses couverts pendant ce
+// temps, son changement est gardé au lieu d'être effacé par l'ancienne
+// valeur restée dans le formulaire.
+export async function updateMeal(
+  tripId: string,
+  mealId: string,
+  input: CreateMealInput,
+  base?: Meal | null
+): Promise<void> {
+  const next: Record<string, unknown> = {
     title: input.title,
     course: input.course,
     servings: input.servings,
@@ -134,7 +145,16 @@ export async function updateMeal(tripId: string, mealId: string, input: CreateMe
     cooks: input.cooks ?? [],
     ingredients: input.ingredients,
     slot: input.slot ?? null,
-  });
+  };
+  const patch = base
+    ? Object.fromEntries(
+        Object.entries(next).filter(
+          ([key, value]) => JSON.stringify(value) !== JSON.stringify((base as unknown as Record<string, unknown>)[key] ?? null)
+        )
+      )
+    : next;
+  if (Object.keys(patch).length === 0) return;
+  await updateDoc(doc(db, 'trips', tripId, 'meals', mealId), patch);
 }
 
 // Planification rapide depuis la carte (voir PlanMealModal) — ne touche que
