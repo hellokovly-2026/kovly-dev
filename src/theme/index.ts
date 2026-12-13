@@ -22,8 +22,9 @@ export const colors = {
   brand: '#E4572E',
   // Fond rosé des éléments actifs (onglet sélectionné, pastilles d'icône).
   primarySoft: '#FDE6DD',
-  danger: '#D6336C',
-  dangerSoft: '#FBEAF0',
+  // Rouge brique chaud (6,5:1 avec du blanc), accordé au crème et au corail.
+  danger: '#B3261E',
+  dangerSoft: '#FBE9E7',
   success: '#1E8A73',
   successSoft: '#E4F5EE',
   warning: '#9A6410',

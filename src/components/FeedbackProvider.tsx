@@ -18,9 +18,11 @@ export type ToastTone = 'success' | 'error';
 export interface AskAction<T> {
   label: string;
   value: T;
-  // default : action principale (pleine) · option : un choix parmi
-  // plusieurs d'égale importance (menu "…") · destructive · cancel.
-  style?: 'default' | 'option' | 'destructive' | 'cancel';
+  // default : action principale (pleine, corail) · neutral : action pleine
+  // sans connotation, en marine (ex. se déconnecter : réversible, pas un
+  // danger) · option : un choix parmi plusieurs d'égale importance (menu
+  // "…") · destructive : perte de données · cancel.
+  style?: 'default' | 'neutral' | 'option' | 'destructive' | 'cancel';
 }
 
 export interface AskOptions<T> {
@@ -165,6 +167,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
                       (softDestructive ? styles.actionDestructiveSoft : styles.actionDestructive),
                     action.style === 'cancel' && styles.actionCancel,
                     action.style === 'option' && styles.actionOption,
+                    action.style === 'neutral' && styles.actionNeutral,
                     (action.style ?? 'default') === 'default' && styles.actionDefault,
                   ]}
                   accessibilityRole="button"
@@ -241,6 +244,7 @@ const styles = StyleSheet.create({
   actionDestructive: { backgroundColor: colors.danger },
   actionDestructiveSoft: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.danger },
   actionCancel: { backgroundColor: colors.surfaceMuted },
+  actionNeutral: { backgroundColor: colors.textPrimary },
   actionOption: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   actionText: { ...typography.bodyMedium, fontSize: 16 },
   actionTextFilled: { color: colors.surface },

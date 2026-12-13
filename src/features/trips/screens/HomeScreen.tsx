@@ -24,7 +24,7 @@ export default function HomeScreen() {
   const { t, i18n } = useTranslation();
   const navigation = useNavigation<HomeNavigationProp>();
   const { user, isLoading: isAuthLoading } = useAuth();
-  const { ask, confirm, showToast } = useFeedback();
+  const { ask, showToast } = useFeedback();
 
   const [trips, setTrips] = useState<Trip[]>([]);
   const [membersByTrip, setMembersByTrip] = useState<Record<string, Member[]>>({});
@@ -96,16 +96,19 @@ export default function HomeScreen() {
     [ask, t, navigation, handleToggleArchive]
   );
 
+  // Se déconnecter est réversible (rien n'est perdu) : action neutre en
+  // marine, pas en rouge "danger".
   const handleSignOutPress = useCallback(async () => {
-    const ok = await confirm({
+    const choice = await ask<'signOut'>({
       title: t('home.signOutConfirmTitle'),
       message: t('home.signOutConfirmMessage'),
-      confirmLabel: t('home.signOut'),
-      cancelLabel: t('common.cancel'),
-      destructive: true,
+      actions: [
+        { label: t('home.signOut'), value: 'signOut', style: 'neutral' },
+        { label: t('common.cancel'), value: null as never, style: 'cancel' },
+      ],
     });
-    if (ok) void signOut();
-  }, [confirm, t]);
+    if (choice === 'signOut') void signOut();
+  }, [ask, t]);
 
   if (isAuthLoading) {
     return (
