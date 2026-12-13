@@ -214,6 +214,51 @@ describe('trips/{tripId}', () => {
   });
 });
 
+describe('trips/{tripId} — lien des dépenses (Tricount)', () => {
+  it('un membre peut enregistrer puis retirer le lien du Tricount', async () => {
+    await seedTripWithOwnerMember();
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+    const tripRef = doc(alice.firestore(), 'trips', TRIP_ID);
+
+    await assertSucceeds(updateDoc(tripRef, { expensesLink: 'https://tricount.com/abcdef' }));
+    await assertSucceeds(updateDoc(tripRef, { expensesLink: null }));
+  });
+
+  it("un membre ne peut pas enregistrer un lien non https ou qui n'est pas une URL", async () => {
+    await seedTripWithOwnerMember();
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+    const tripRef = doc(alice.firestore(), 'trips', TRIP_ID);
+
+    await assertFails(updateDoc(tripRef, { expensesLink: 'http://tricount.com/abcdef' }));
+    await assertFails(updateDoc(tripRef, { expensesLink: 'notre tricount' }));
+    await assertFails(updateDoc(tripRef, { expensesLink: 42 }));
+  });
+
+  it("un autre membre peut ajouter le lien, mais seul le créateur peut le modifier ou le retirer", async () => {
+    await seedTripWithTwoMembers();
+    const bobTripRef = doc(testEnv.authenticatedContext(OTHER_UID).firestore(), 'trips', TRIP_ID);
+    const aliceTripRef = doc(testEnv.authenticatedContext(OWNER_UID).firestore(), 'trips', TRIP_ID);
+
+    await assertSucceeds(updateDoc(bobTripRef, { expensesLink: 'https://tricount.com/bob' }));
+    await assertFails(updateDoc(bobTripRef, { expensesLink: 'https://tricount.com/autre' }));
+    await assertFails(updateDoc(bobTripRef, { expensesLink: null }));
+    // Bob peut toujours modifier le reste du voyage sans toucher au lien.
+    await assertSucceeds(updateDoc(bobTripRef, { status: 'archived' }));
+
+    await assertSucceeds(updateDoc(aliceTripRef, { expensesLink: 'https://tricount.com/alice' }));
+    await assertSucceeds(updateDoc(aliceTripRef, { expensesLink: null }));
+  });
+
+  it("un non-membre ne peut pas modifier le lien du Tricount", async () => {
+    await seedTripWithOwnerMember();
+    const bob = testEnv.authenticatedContext(OTHER_UID);
+
+    await assertFails(
+      updateDoc(doc(bob.firestore(), 'trips', TRIP_ID), { expensesLink: 'https://tricount.com/abcdef' })
+    );
+  });
+});
+
 describe('trips/{tripId}/members/{uid}', () => {
   it('un utilisateur peut créer son propre document membre', async () => {
     await seedTrip();
@@ -248,6 +293,48 @@ describe('trips/{tripId}/members/{uid}', () => {
       updateDoc(doc(alice.firestore(), 'trips', TRIP_ID, 'members', OWNER_UID), {
         activitiesSeenAt: serverTimestamp(),
       })
+    );
+  });
+});
+
+describe('trips/{tripId}/members/{uid} — jours de présence', () => {
+  it('un utilisateur peut rejoindre un voyage en indiquant ses jours de présence', async () => {
+    await seedTrip();
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+
+    await assertSucceeds(
+      setDoc(doc(alice.firestore(), 'trips', TRIP_ID, 'members', OWNER_UID), {
+        ...validMemberData,
+        presence: ['2026-08-01_soir', '2026-08-02_midi'],
+        joinedAt: serverTimestamp(),
+      })
+    );
+  });
+
+  it('un membre peut modifier ses jours de présence, puis revenir à tout le séjour', async () => {
+    await seedTripWithOwnerMember();
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+    const memberRef = doc(alice.firestore(), 'trips', TRIP_ID, 'members', OWNER_UID);
+
+    await assertSucceeds(updateDoc(memberRef, { presence: ['2026-08-03_midi'] }));
+    await assertSucceeds(updateDoc(memberRef, { presence: null }));
+  });
+
+  it('des jours de présence mal formés sont refusés', async () => {
+    await seedTripWithOwnerMember();
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+    const memberRef = doc(alice.firestore(), 'trips', TRIP_ID, 'members', OWNER_UID);
+
+    await assertFails(updateDoc(memberRef, { presence: 'tout le temps' }));
+    await assertFails(updateDoc(memberRef, { presence: [42] }));
+  });
+
+  it("un membre ne peut pas modifier les jours de présence de quelqu'un d'autre", async () => {
+    await seedTripWithTwoMembers();
+    const bob = testEnv.authenticatedContext(OTHER_UID);
+
+    await assertFails(
+      updateDoc(doc(bob.firestore(), 'trips', TRIP_ID, 'members', OWNER_UID), { presence: [] })
     );
   });
 });

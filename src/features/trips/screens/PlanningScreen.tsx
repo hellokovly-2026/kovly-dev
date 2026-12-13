@@ -6,6 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import TripProfileButton from '../components/TripProfileButton';
+
 import type { AppStackParamList, TripTabsParamList } from '../../../navigation/types';
 import { subscribeToActivities } from '../../../repositories/activityRepository';
 import { subscribeToMeals } from '../../../repositories/mealRepository';
@@ -199,7 +201,7 @@ export default function PlanningScreen() {
           <ChevronLeft size={22} color={colors.textPrimary} />
         </Pressable>
         <Text style={styles.headerTitle}>{t('screens.planning')}</Text>
-        <View style={styles.backButton} />
+        <TripProfileButton tripId={tripId} />
       </View>
 
       <View style={styles.segmentRow}>

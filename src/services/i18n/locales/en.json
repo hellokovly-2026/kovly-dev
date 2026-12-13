@@ -328,5 +328,48 @@
     "assignToCategoryOwner": "{{name}} is handling the {{category}} aisle: give them this item too",
     "deleteConfirmTitle": "Delete this item?",
     "deleteConfirmMessage": "This can't be undone."
+  },
+  "expenses": {
+    "emptyTitle": "Expenses, on Tricount",
+    "emptySubtitle": "Add the trip's Tricount link: every participant will find it here.",
+    "linkedTitle": "Trip's Tricount",
+    "linkedSubtitle": "The group's expenses are tracked in Tricount.",
+    "linkLabel": "Tricount link",
+    "linkPlaceholder": "https://tricount.com/…",
+    "pasteButton": "Paste link",
+    "saveButton": "Save link",
+    "saving": "Saving…",
+    "createTricount": "No Tricount yet? Create one",
+    "openButton": "Open Tricount",
+    "copyButton": "Copy",
+    "copied": "Copied",
+    "editButton": "Edit",
+    "removeButton": "Remove",
+    "errors": {
+      "invalidLink": "Paste a full web link, for example https://tricount.com/…",
+      "saveFailed": "The link couldn't be saved. Try again."
+    },
+    "creatorOnlyHint": "Only the trip creator can edit or remove this link."
+  },
+  "presence": {
+    "stepTitle": "You'll be there…",
+    "stepSubtitle": "So every meal is planned for the right number of people.",
+    "wholeTrip": "The whole trip",
+    "someDays": "Some days",
+    "dayColumn": "Day",
+    "toggleDay": "All of {{day}}",
+    "presentAtMeal_zero": "Nobody at this meal",
+    "presentAtMeal_one": "{{count}} person at this meal",
+    "presentAtMeal_other": "{{count}} people at this meal",
+    "adjustServings": "Adjust servings",
+    "checkAll": "Select all",
+    "uncheckAll": "Clear all"
+  },
+  "tripProfile": {
+    "open": "My profile for this trip",
+    "title": "My profile",
+    "saveButton": "Save",
+    "saving": "Saving…",
+    "saveFailed": "Your profile couldn't be saved. Try again."
   }
 }

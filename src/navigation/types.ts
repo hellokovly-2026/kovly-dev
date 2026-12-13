@@ -14,6 +14,7 @@ export type AppStackParamList = {
   // écrans de pile séparés.
   TripDetail: { tripId: string };
   Invite: { tripId: string };
+  TripProfile: { tripId: string };
   ActivityDetail: { tripId: string; activityId: string };
   MealDetail: { tripId: string; mealId: string };
 };

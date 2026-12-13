@@ -1,4 +1,4 @@
-import { ChevronLeft, Plus } from 'lucide-react-native';
+import { ChevronLeft, Plus, Users } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -18,6 +18,7 @@ import {
   type MealVoteValue,
 } from '../../../types/meal';
 import type { Member } from '../../../types/trip';
+import { presentMembers } from '../presence';
 import { getTripDays } from '../utils';
 import IngredientRow from './IngredientRow';
 import MealCourseChipPicker from './MealCourseChipPicker';
@@ -92,9 +93,9 @@ export default function MealForm({
 }: MealFormProps) {
   const { t, i18n } = useTranslation();
   const membersByUid = useMemo(() => Object.fromEntries(members.map((m) => [m.uid, m])), [members]);
-  // Par défaut, on prévoit un repas pour tous les inscrits — modifiable à la
-  // main si tout le monde n'est pas présent ce jour-là (voir BACKLOG.md pour
-  // l'idée d'adapter ça automatiquement selon les jours de présence).
+  // Par défaut, un repas non planifié est prévu pour tous les inscrits ; dès
+  // qu'on choisit un créneau, les couverts suivent les présents à ce repas
+  // (jours de présence de chacun) tant qu'on ne les a pas saisis à la main.
   const defaultServings = members.length || 1;
   const [title, setTitle] = useState(initial?.title ?? '');
   const [course, setCourse] = useState<MealCourseId>(initial?.course ?? 'plat');
@@ -107,10 +108,22 @@ export default function MealForm({
   );
   const [slotDay, setSlotDay] = useState(initial?.slot?.day ?? '');
   const [slotPeriod, setSlotPeriod] = useState<MealPeriodId>(initial?.slot?.period ?? 'midi');
+  // En édition, les couverts déjà enregistrés font foi : on ne les écrase pas.
+  const [servingsTouched, setServingsTouched] = useState(!!initial);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const tripDays = useMemo(() => getTripDays(tripStartDate, tripEndDate), [tripStartDate, tripEndDate]);
+
+  const slotPresent = useMemo(
+    () => (slotDay ? presentMembers(members, slotDay, slotPeriod) : null),
+    [members, slotDay, slotPeriod]
+  );
+
+  useEffect(() => {
+    if (slotPresent && !servingsTouched) setServings(String(Math.max(1, slotPresent.length)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slotPresent]);
 
   const servingsNum = Number(servings) || 0;
   const recipeServingsNum = Number(recipeServings) || 0;
@@ -230,7 +243,10 @@ export default function MealForm({
                 label={t('meals.servingsLabel')}
                 placeholder="4"
                 value={servings}
-                onChangeText={setServings}
+                onChangeText={(value) => {
+                  setServings(value);
+                  setServingsTouched(true);
+                }}
                 keyboardType="numeric"
               />
             </View>
@@ -314,6 +330,33 @@ export default function MealForm({
                 })}
               </View>
             )}
+
+            {slotPresent && (
+              <View style={styles.presentRow}>
+                <Users size={15} color={colors.textSecondary} />
+                <View style={styles.presentAvatars}>
+                  {slotPresent.slice(0, 6).map((member, index) => (
+                    <View key={member.uid} style={[styles.presentAvatar, index > 0 && styles.presentAvatarOverlap]}>
+                      <MemberAvatar member={member} size={22} />
+                    </View>
+                  ))}
+                </View>
+                <Text style={styles.presentText}>{t('presence.presentAtMeal', { count: slotPresent.length })}</Text>
+                {slotPresent.length > 0 && servingsNum !== slotPresent.length && (
+                  <Pressable
+                    onPress={() => {
+                      setServings(String(slotPresent.length));
+                      setServingsTouched(false);
+                    }}
+                    style={styles.adjustButton}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.adjustText}>{t('presence.adjustServings')}</Text>
+                  </Pressable>
+                )}
+              </View>
+            )}
           </View>
 
           <View style={styles.ingredientsSection}>
@@ -394,6 +437,13 @@ const styles = StyleSheet.create({
   slotSection: { marginBottom: spacing.md },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   periodRow: { marginTop: spacing.sm },
+  presentRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: spacing.sm },
+  presentAvatars: { flexDirection: 'row' },
+  presentAvatar: { borderRadius: radii.full, borderWidth: 1.5, borderColor: colors.background },
+  presentAvatarOverlap: { marginLeft: -8 },
+  presentText: { ...typography.caption, color: colors.textSecondary },
+  adjustButton: { minHeight: 32, justifyContent: 'center', paddingHorizontal: spacing.xs },
+  adjustText: { ...typography.caption, color: colors.primary, fontWeight: '700' },
   chip: {
     minHeight: 36,
     paddingHorizontal: spacing.sm,

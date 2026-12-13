@@ -35,6 +35,9 @@ export interface Trip {
   status: TripStatus;
   createdBy: string;
   createdAt: Date;
+  // Lien vers le Tricount (ou équivalent) du groupe : Kovly ne gère pas les
+  // dépenses lui-même, il garde juste le lien à portée de main.
+  expensesLink: string | null;
 }
 
 export interface Member {
@@ -48,6 +51,9 @@ export interface Member {
   // les propositions "nouvelles depuis la dernière connexion". null tant que
   // le membre n'a jamais ouvert l'écran.
   activitiesSeenAt: Date | null;
+  // Créneaux de repas où le participant est présent ("2026-07-21_midi"…),
+  // ou null s'il est là tout le séjour. Voir features/trips/presence.ts.
+  presence: string[] | null;
 }
 
 export interface CreateTripInput {
@@ -62,4 +68,5 @@ export interface JoinTripInput {
   color: MemberColor;
   photoURL?: string | null;
   initials: string;
+  presence: string[] | null;
 }

@@ -6,6 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import TripProfileButton from '../components/TripProfileButton';
+
 import { useAuth } from '../../../hooks/useAuth';
 import type { AppStackParamList, TripTabsParamList } from '../../../navigation/types';
 import {
@@ -24,7 +26,7 @@ import {
   toggleShoppingItemDone,
   updateManualShoppingItem,
 } from '../../../repositories/shoppingRepository';
-import { getTrip, getTripMembers } from '../../../repositories/tripRepository';
+import { getTrip, subscribeToTripMembers } from '../../../repositories/tripRepository';
 import { colors, radii, spacing, typography } from '../../../theme';
 import {
   MEAL_PERIODS,
@@ -96,8 +98,9 @@ export default function MealsScreen() {
   const [categoryTarget, setCategoryTarget] = useState<DisplayRow | null>(null);
   const [manualItemTarget, setManualItemTarget] = useState<'add' | ShoppingItem | null>(null);
   const [bulkAssignCategoryId, setBulkAssignCategoryId] = useState<string | null>(null);
-  // Absence d'une catégorie dans ce set = dépliée (comportement par défaut).
-  const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set());
+  // Rayons dépliés : tout est replié en arrivant sur Courses, pour voir
+  // d'un coup d'œil la liste des rayons et ce qui reste dans chacun.
+  const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
   const [collapsedMealSections, setCollapsedMealSections] = useState<Set<MealSectionId>>(new Set());
 
   useEffect(() => {
@@ -110,7 +113,9 @@ export default function MealsScreen() {
   }, [tripId]);
 
   useEffect(() => {
-    void getTripMembers(tripId).then(setMembers);
+    // En direct : les jours de présence peuvent changer pendant que l'onglet
+    // reste monté (barre d'onglets).
+    return subscribeToTripMembers(tripId, setMembers);
   }, [tripId]);
 
   useEffect(() => {
@@ -339,8 +344,13 @@ export default function MealsScreen() {
     );
   }
 
+  function openShopping() {
+    setExpandedCategories(new Set());
+    setView('courses');
+  }
+
   function toggleCategoryExpanded(categoryId: string) {
-    setCollapsedCategories((current) => {
+    setExpandedCategories((current) => {
       const next = new Set(current);
       if (next.has(categoryId)) next.delete(categoryId);
       else next.add(categoryId);
@@ -349,10 +359,10 @@ export default function MealsScreen() {
   }
 
   const visibleCategoryIds = [...rowsByCategory.keys()];
-  const allExpanded = visibleCategoryIds.every((id) => !collapsedCategories.has(id));
+  const allExpanded = visibleCategoryIds.every((id) => expandedCategories.has(id));
 
   function toggleAllCategories() {
-    setCollapsedCategories(allExpanded ? new Set(visibleCategoryIds) : new Set());
+    setExpandedCategories(allExpanded ? new Set() : new Set(visibleCategoryIds));
   }
 
   async function handleManualItemSubmit({ assignTo, ...fields }: ManualItemInput) {
@@ -402,7 +412,7 @@ export default function MealsScreen() {
           <ChevronLeft size={22} color={colors.textPrimary} />
         </Pressable>
         <Text style={styles.headerTitle}>{headerTitle}</Text>
-        <View style={styles.backButton} />
+        <TripProfileButton tripId={tripId} />
       </View>
 
       <View style={styles.segmentRow}>
@@ -417,7 +427,7 @@ export default function MealsScreen() {
           </Text>
         </Pressable>
         <Pressable
-          onPress={() => setView('courses')}
+          onPress={() => openShopping()}
           style={[styles.segmentButton, view === 'courses' && styles.segmentButtonSelected]}
           accessibilityRole="button"
           accessibilityState={{ selected: view === 'courses' }}
@@ -471,7 +481,7 @@ export default function MealsScreen() {
                     onVote={handleVote}
                     onPlan={handlePlan}
                     onDelete={handleDelete}
-                    onOpenShopping={() => setView('courses')}
+                    onOpenShopping={() => openShopping()}
                   />
                 ))}
             </>
@@ -512,7 +522,7 @@ export default function MealsScreen() {
                     onVote={handleVote}
                     onPlan={handlePlan}
                     onDelete={handleDelete}
-                    onOpenShopping={() => setView('courses')}
+                    onOpenShopping={() => openShopping()}
                   />
                 ))}
             </>
@@ -567,7 +577,7 @@ export default function MealsScreen() {
                 label={category ? t(`shopping.categories.${category.id}`) : t('shopping.categories.uncategorized')}
                 doneCount={doneCount}
                 totalCount={rows.length}
-                isExpanded={!collapsedCategories.has(categoryId)}
+                isExpanded={expandedCategories.has(categoryId)}
                 onToggleExpanded={() => toggleCategoryExpanded(categoryId)}
                 onBulkAssignPress={() => setBulkAssignCategoryId(categoryId)}
               >

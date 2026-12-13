@@ -16,12 +16,14 @@ import { colors, radii, spacing, typography } from '../../../theme';
 import { MEMBER_COLORS, type Member, type MemberColor, type Trip } from '../../../types/trip';
 import MemberAvatar from '../components/MemberAvatar';
 import MemberProfileFields from '../components/MemberProfileFields';
-import { formatDateRange, getInitials, getUserDisplayName } from '../utils';
+import PresencePicker from '../components/PresencePicker';
+import { normalizePresence } from '../presence';
+import { formatDateRange, getInitials, getTripDays, getUserDisplayName } from '../utils';
 
 type JoinTripRouteProp = RouteProp<AppStackParamList, 'JoinTrip'>;
 type JoinTripNavigationProp = NativeStackNavigationProp<AppStackParamList, 'JoinTrip'>;
 
-type Step = 'link' | 'profile';
+type Step = 'link' | 'profile' | 'presence';
 
 const MAX_AVATARS_SHOWN = 5;
 
@@ -56,6 +58,7 @@ export default function JoinTripScreen() {
   const [displayName, setDisplayName] = useState(getUserDisplayName(user));
   const [color, setColor] = useState<MemberColor>(MEMBER_COLORS[0]);
   const [photoURL, setPhotoURL] = useState<string | null>(null);
+  const [presence, setPresence] = useState<string[] | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
 
@@ -109,12 +112,17 @@ export default function JoinTripScreen() {
     void lookUpTrip(tripId);
   }
 
-  async function handleJoin() {
-    if (!user || !trip) return;
+  function handleProfileContinue() {
     if (!displayName.trim()) {
       setErrorKey('missingDisplayName');
       return;
     }
+    setErrorKey(null);
+    setStep('presence');
+  }
+
+  async function handleJoin() {
+    if (!user || !trip) return;
     setErrorKey(null);
     setIsLoading(true);
     try {
@@ -123,6 +131,7 @@ export default function JoinTripScreen() {
         color,
         photoURL,
         initials: getInitials(displayName),
+        presence: normalizePresence(presence, getTripDays(trip.startDate, trip.endDate)),
       });
       navigation.replace('TripDetail', { tripId: trip.id });
     } catch {
@@ -132,9 +141,9 @@ export default function JoinTripScreen() {
   }
 
   function handleBack() {
-    if (step === 'profile') {
+    if (step !== 'link') {
       setErrorKey(null);
-      setStep('link');
+      setStep(step === 'presence' ? 'profile' : 'link');
       return;
     }
     navigation.goBack();
@@ -206,7 +215,7 @@ export default function JoinTripScreen() {
                 </Text>
               </Pressable>
             </>
-          ) : (
+          ) : step === 'profile' ? (
             <>
               <View style={styles.tripCard}>
                 <Text style={styles.eyebrow}>{t('joinTrip.youAreJoining')}</Text>
@@ -244,6 +253,30 @@ export default function JoinTripScreen() {
                   onError={setErrorKey}
                 />
               )}
+
+              <Pressable
+                onPress={handleProfileContinue}
+                style={({ pressed }) => [styles.primaryButton, pressed && styles.primaryButtonPressed]}
+                accessibilityRole="button"
+              >
+                <Text style={styles.primaryButtonText}>{t('common.continue')}</Text>
+              </Pressable>
+            </>
+          ) : (
+            <>
+              <View style={styles.header}>
+                <Text style={styles.title}>{t('presence.stepTitle')}</Text>
+                <Text style={styles.subtitle}>{t('presence.stepSubtitle')}</Text>
+              </View>
+
+              {errorMessage && <FormErrorBanner message={errorMessage} />}
+
+              <PresencePicker
+                tripStartDate={trip.startDate}
+                tripEndDate={trip.endDate}
+                value={presence}
+                onChange={setPresence}
+              />
 
               <Pressable
                 onPress={() => void handleJoin()}

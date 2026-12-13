@@ -24,11 +24,13 @@ import { MEMBER_COLORS, type MemberColor, type TripDestination } from '../../../
 import DateField from '../components/DateField';
 import DestinationPicker from '../components/DestinationPicker';
 import MemberProfileFields from '../components/MemberProfileFields';
-import { formatDateRange, getInitials, getUserDisplayName } from '../utils';
+import PresencePicker from '../components/PresencePicker';
+import { normalizePresence } from '../presence';
+import { formatDateRange, getInitials, getTripDays, getUserDisplayName } from '../utils';
 
 type CreateTripNavigationProp = NativeStackNavigationProp<AppStackParamList, 'CreateTrip'>;
 
-type Step = 'details' | 'profile';
+type Step = 'details' | 'profile' | 'presence';
 
 export default function CreateTripScreen() {
   const { t, i18n } = useTranslation();
@@ -43,6 +45,7 @@ export default function CreateTripScreen() {
   const [displayName, setDisplayName] = useState(getUserDisplayName(user));
   const [color, setColor] = useState<MemberColor>(MEMBER_COLORS[0]);
   const [photoURL, setPhotoURL] = useState<string | null>(null);
+  const [presence, setPresence] = useState<string[] | null>(null);
   const [createdTripId, setCreatedTripId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
@@ -69,12 +72,17 @@ export default function CreateTripScreen() {
     setStep('profile');
   }, [name, startDate, endDate]);
 
-  const handleSubmit = useCallback(async () => {
-    if (!user || !startDate || !endDate) return;
+  const handleProfileContinue = useCallback(() => {
     if (!displayName.trim()) {
       setErrorKey('missingDisplayName');
       return;
     }
+    setErrorKey(null);
+    setStep('presence');
+  }, [displayName]);
+
+  const handleSubmit = useCallback(async () => {
+    if (!user || !startDate || !endDate) return;
     setErrorKey(null);
     setIsSubmitting(true);
     try {
@@ -90,6 +98,7 @@ export default function CreateTripScreen() {
         color,
         photoURL,
         initials: getInitials(displayName),
+        presence: normalizePresence(presence, getTripDays(startDate, endDate)),
       });
       // navigate (pas replace) : garde CreateTripScreen (étape profil) dans la
       // pile, pour que le bouton retour d'InviteScreen y ramène correctement.
@@ -99,12 +108,12 @@ export default function CreateTripScreen() {
     } finally {
       setIsSubmitting(false);
     }
-  }, [user, displayName, startDate, endDate, destinations, createdTripId, name, color, photoURL, navigation]);
+  }, [user, displayName, startDate, endDate, destinations, createdTripId, name, color, photoURL, presence, navigation]);
 
   const handleBack = useCallback(() => {
-    if (step === 'profile') {
+    if (step !== 'details') {
       setErrorKey(null);
-      setStep('details');
+      setStep(step === 'presence' ? 'profile' : 'details');
       return;
     }
     navigation.goBack();
@@ -182,7 +191,7 @@ export default function CreateTripScreen() {
                 <Text style={styles.primaryButtonText}>{t('common.continue')}</Text>
               </Pressable>
             </>
-          ) : (
+          ) : step === 'profile' ? (
             <>
               <View style={styles.welcomeHeader}>
                 <Text style={styles.eyebrow}>{t('createTrip.welcomeEyebrow')}</Text>
@@ -208,6 +217,28 @@ export default function CreateTripScreen() {
                   onPhotoURLChange={setPhotoURL}
                   onError={setErrorKey}
                 />
+              )}
+
+              <Pressable
+                onPress={handleProfileContinue}
+                style={({ pressed }) => [styles.primaryButton, pressed && styles.primaryButtonPressed]}
+                accessibilityRole="button"
+                accessibilityLabel={t('common.continue')}
+              >
+                <Text style={styles.primaryButtonText}>{t('common.continue')}</Text>
+              </Pressable>
+            </>
+          ) : (
+            <>
+              <View style={styles.header}>
+                <Text style={styles.title}>{t('presence.stepTitle')}</Text>
+                <Text style={styles.subtitle}>{t('presence.stepSubtitle')}</Text>
+              </View>
+
+              {errorKey && <FormErrorBanner message={t(`createTrip.errors.${errorKey}`)} />}
+
+              {startDate && endDate && (
+                <PresencePicker tripStartDate={startDate} tripEndDate={endDate} value={presence} onChange={setPresence} />
               )}
 
               <Pressable

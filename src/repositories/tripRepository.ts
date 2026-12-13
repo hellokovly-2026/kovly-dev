@@ -5,6 +5,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  onSnapshot,
   query,
   serverTimestamp,
   setDoc,
@@ -39,6 +40,7 @@ function tripFromFirestore(id: string, data: Record<string, unknown>): Trip {
     status: data.status as Trip['status'],
     createdBy: data.createdBy as string,
     createdAt: timestampToDate(data.createdAt),
+    expensesLink: (data.expensesLink as string | null | undefined) ?? null,
   };
 }
 
@@ -51,6 +53,7 @@ function memberFromFirestore(uid: string, data: Record<string, unknown>): Member
     initials: data.initials as string,
     joinedAt: timestampToDate(data.joinedAt),
     activitiesSeenAt: (data.activitiesSeenAt as Timestamp | null | undefined)?.toDate() ?? null,
+    presence: (data.presence as string[] | null | undefined) ?? null,
   };
 }
 
@@ -85,7 +88,36 @@ export async function joinTrip(
     color: input.color,
     photoURL: input.photoURL ?? null,
     initials: input.initials,
+    presence: input.presence,
     joinedAt: serverTimestamp(),
+  });
+}
+
+export function subscribeToTripMembers(tripId: string, onChange: (members: Member[]) => void): () => void {
+  return onSnapshot(collection(db, 'trips', tripId, 'members'), (snap) => {
+    onChange(snap.docs.map((d) => memberFromFirestore(d.id, d.data())));
+  });
+}
+
+export function subscribeToMember(tripId: string, uid: string, onChange: (member: Member | null) => void): () => void {
+  return onSnapshot(doc(db, 'trips', tripId, 'members', uid), (snap) => {
+    onChange(snap.exists() ? memberFromFirestore(snap.id, snap.data()) : null);
+  });
+}
+
+// Profil d'un participant pour ce voyage (écran "Mon profil") — uniquement
+// le sien, voir firestore.rules.
+export async function updateMemberProfile(
+  tripId: string,
+  uid: string,
+  input: Pick<Member, 'displayName' | 'color' | 'photoURL' | 'initials' | 'presence'>
+): Promise<void> {
+  await updateDoc(doc(db, 'trips', tripId, 'members', uid), {
+    displayName: input.displayName,
+    color: input.color,
+    photoURL: input.photoURL,
+    initials: input.initials,
+    presence: input.presence,
   });
 }
 
@@ -112,6 +144,18 @@ export async function getUserTrips(uid: string): Promise<Trip[]> {
   );
 
   return trips.filter((trip): trip is Trip => trip !== null);
+}
+
+// Écoute en direct : le lien des dépenses peut être ajouté par n'importe quel
+// membre pendant que les autres ont l'onglet ouvert.
+export function subscribeToTrip(tripId: string, onChange: (trip: Trip | null) => void): () => void {
+  return onSnapshot(doc(db, 'trips', tripId), (snap) => {
+    onChange(snap.exists() ? tripFromFirestore(snap.id, snap.data()) : null);
+  });
+}
+
+export async function setTripExpensesLink(tripId: string, link: string | null): Promise<void> {
+  await updateDoc(doc(db, 'trips', tripId), { expensesLink: link });
 }
 
 export async function setTripStatus(tripId: string, status: TripStatus): Promise<void> {

@@ -34,6 +34,11 @@ Tout le code est sur GitHub (`hellokovly-2026/kovly-dev`, branche `main`). Ce qu
 - Onglets dans l'ordre Activités, Repas, Planning, Dépenses
 - **Rejoindre un voyage** : coller le lien d'invitation → aperçu du voyage (nom, dates, participants) → profil pour ce voyage (formulaire partagé `MemberProfileFields`). Couleur libre proposée par défaut ; si on est déjà membre, ouverture directe du voyage
 - Courses : l'ajout manuel d'un article permet de choisir le rayon ; si ce rayon est déjà confié à une personne, l'app propose (coché par défaut) de lui confier aussi l'article
+- **Dépenses** : pas de gestion des dépenses dans Kovly, l'onglet garde le lien du Tricount du voyage (ajouter, ouvrir, copier, modifier, retirer — par n'importe quel participant)
+- Courses : tous les rayons repliés à l'arrivée
+- **Jours de présence** : étape « Tu es là… » à la création et pour rejoindre (tout le séjour par défaut, ou certains jours au grain Midi / Soir). Les participants inscrits avant sont considérés présents tout le séjour
+- **Écran « Mon profil »** pour le voyage (avatar en haut à droite des onglets) : surnom, couleur, photo, jours de présence. Accueillera les allergies
+- Formulaire de repas : nombre de présents au créneau choisi, couverts préremplis, bouton « Ajuster les couverts » si on s'en écarte
 
 ### Onboarding / découverte (avant connexion)
 - 3-4 slides de présentation au premier lancement de l'app (après téléchargement, AVANT la connexion), pour expliquer l'objectif et les fonctionnalités clés de Kovly
