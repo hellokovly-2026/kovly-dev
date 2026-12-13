@@ -8,7 +8,8 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.anais.kovlydev"
+      "bundleIdentifier": "com.anais.kovlydev",
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "com.anais.kovlydev",
@@ -24,7 +25,18 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-localization",
+      "expo-web-browser",
+      "@react-native-community/datetimepicker",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Kovly a besoin d'accéder à tes photos pour que tu puisses choisir ton avatar.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ]
     ]
   }
 }

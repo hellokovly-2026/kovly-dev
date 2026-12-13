@@ -1,6 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import { type FirebaseApp, getApp, getApps, initializeApp } from 'firebase/app';
-import { type Auth, getAuth, initializeAuth } from 'firebase/auth';
+import { type Auth, getAuth, initializeAuth, signOut as firebaseSignOut } from 'firebase/auth';
 // getReactNativePersistence existe à l'exécution (résolu via la condition d'export
 // "react-native" de @firebase/auth) mais n'est pas déclaré dans les types que TS résout
 // pour "firebase/auth" — lacune connue du SDK, pas une erreur de notre côté.
@@ -29,10 +29,20 @@ export const firebaseApp: FirebaseApp = getApps().length ? getApp() : initialize
 // règle CLAUDE.md : tokens sensibles via expo-secure-store, jamais AsyncStorage brut.
 // Note : le Keychain iOS limite chaque valeur à ~2048 octets ; si un token Firebase venait
 // à dépasser cette taille (claims custom volumineux), il faudrait revoir ce stockage.
+//
+// SecureStore n'accepte que des clés [A-Za-z0-9._-] ; Firebase utilise en interne des clés
+// du type "firebase:authUser:<apiKey>:[DEFAULT]" (":", "[", "]") qui violent ce format et
+// font échouer la lecture dès le démarrage — sans que l'erreur remonte, ce qui bloque
+// indéfiniment onAuthStateChanged (l'app reste sur son indicateur de chargement). On
+// normalise donc la clé avant de la transmettre à SecureStore.
+function toSecureStoreKey(key: string): string {
+  return key.replace(/[^a-zA-Z0-9._-]/g, '_');
+}
+
 const secureStorePersistenceAdapter = {
-  getItem: (key: string) => SecureStore.getItemAsync(key),
-  setItem: (key: string, value: string) => SecureStore.setItemAsync(key, value),
-  removeItem: (key: string) => SecureStore.deleteItemAsync(key),
+  getItem: (key: string) => SecureStore.getItemAsync(toSecureStoreKey(key)),
+  setItem: (key: string, value: string) => SecureStore.setItemAsync(toSecureStoreKey(key), value),
+  removeItem: (key: string) => SecureStore.deleteItemAsync(toSecureStoreKey(key)),
 };
 
 let auth: Auth;
@@ -49,3 +59,7 @@ export { auth };
 
 export const db: Firestore = getFirestore(firebaseApp);
 export const storage: FirebaseStorage = getStorage(firebaseApp);
+
+export function signOut(): Promise<void> {
+  return firebaseSignOut(auth);
+}

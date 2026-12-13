@@ -53,5 +53,9 @@ src/
 ```
 Jamais d'accès Firestore direct dispersé dans les composants UI — toujours passer par la couche `repositories/`.
 
+## Points en attente (à ne pas oublier)
+- **Google et Apple Sign-In** : fonctionnels seulement en "development build", pas dans Expo Go (limitation native). Email/Password sert de méthode de test en attendant. À finaliser (Web/iOS/Android Client IDs Google Cloud Console + config Apple Developer) au moment du passage à un development build.
+- **Lien de partage/invitation** : format placeholder actuel (`https://kovly-2026a.web.app/join/{tripId}`), pas encore un vrai Universal Link (iOS) / App Link (Android) fonctionnel. Reste à faire avant publication : configuration `apple-app-site-association` et `assetlinks.json`, page web de fallback hébergée (Firebase Hosting) pour les cas où l'app n'est pas installée. Pas testable proprement dans Expo Go de toute façon — à traiter au moment du development build.
+
 ## Nom du projet
 Nom de code provisoire en attendant le choix définitif du nom de marque (voir base de connaissances du Projet claude.ai pour l'historique des noms testés/écartés). Ne pas figer le bundle identifier (`com.xxx.xxx`) avant d'être proche de la publication.

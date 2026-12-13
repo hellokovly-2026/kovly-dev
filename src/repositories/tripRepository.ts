@@ -1,11 +1,15 @@
 import {
   Timestamp,
   collection,
+  collectionGroup,
   doc,
   getDoc,
   getDocs,
+  query,
   serverTimestamp,
   setDoc,
+  updateDoc,
+  where,
 } from 'firebase/firestore';
 
 import { db } from '../services/firebase/config';
@@ -14,7 +18,16 @@ import type {
   JoinTripInput,
   Member,
   Trip,
+  TripStatus,
 } from '../types/trip';
+
+// serverTimestamp() résout côté serveur : le tout premier snapshot local
+// livré juste après une écriture (avant l'aller-retour serveur) contient
+// encore `null` pour ce champ. new Date() sert de valeur temporaire le temps
+// de cette résolution, jamais persistée.
+function timestampToDate(value: unknown): Date {
+  return (value as Timestamp | null)?.toDate() ?? new Date();
+}
 
 function tripFromFirestore(id: string, data: Record<string, unknown>): Trip {
   return {
@@ -22,10 +35,10 @@ function tripFromFirestore(id: string, data: Record<string, unknown>): Trip {
     name: data.name as string,
     startDate: (data.startDate as Timestamp).toDate(),
     endDate: (data.endDate as Timestamp).toDate(),
-    destination: (data.destination as Trip['destination']) ?? null,
+    destinations: (data.destinations as Trip['destinations']) ?? [],
     status: data.status as Trip['status'],
     createdBy: data.createdBy as string,
-    createdAt: (data.createdAt as Timestamp).toDate(),
+    createdAt: timestampToDate(data.createdAt),
   };
 }
 
@@ -36,7 +49,8 @@ function memberFromFirestore(uid: string, data: Record<string, unknown>): Member
     color: data.color as Member['color'],
     photoURL: (data.photoURL as string | null) ?? null,
     initials: data.initials as string,
-    joinedAt: (data.joinedAt as Timestamp).toDate(),
+    joinedAt: timestampToDate(data.joinedAt),
+    activitiesSeenAt: (data.activitiesSeenAt as Timestamp | null | undefined)?.toDate() ?? null,
   };
 }
 
@@ -46,7 +60,7 @@ export async function createTrip(uid: string, input: CreateTripInput): Promise<s
     name: input.name,
     startDate: Timestamp.fromDate(input.startDate),
     endDate: Timestamp.fromDate(input.endDate),
-    destination: input.destination ?? null,
+    destinations: input.destinations ?? [],
     status: 'active',
     createdBy: uid,
     createdAt: serverTimestamp(),
@@ -66,6 +80,7 @@ export async function joinTrip(
   input: JoinTripInput
 ): Promise<void> {
   await setDoc(doc(db, 'trips', tripId, 'members', uid), {
+    uid,
     displayName: input.displayName,
     color: input.color,
     photoURL: input.photoURL ?? null,
@@ -77,4 +92,37 @@ export async function joinTrip(
 export async function getTripMembers(tripId: string): Promise<Member[]> {
   const snap = await getDocs(collection(db, 'trips', tripId, 'members'));
   return snap.docs.map((d) => memberFromFirestore(d.id, d.data()));
+}
+
+// Voyages où l'utilisateur a un document dans members/, tous voyages
+// confondus. Nécessite le champ `uid` stocké sur chaque document membre
+// (l'ID du document seul ne suffit pas pour une requête collectionGroup) et
+// l'index Firestore défini dans firestore.indexes.json.
+export async function getUserTrips(uid: string): Promise<Trip[]> {
+  const membershipsQuery = query(collectionGroup(db, 'members'), where('uid', '==', uid));
+  const membershipDocs = await getDocs(membershipsQuery);
+
+  const trips = await Promise.all(
+    membershipDocs.docs.map(async (memberDoc) => {
+      const tripRef = memberDoc.ref.parent.parent;
+      if (!tripRef) return null;
+      const tripSnap = await getDoc(tripRef);
+      return tripSnap.exists() ? tripFromFirestore(tripSnap.id, tripSnap.data()) : null;
+    })
+  );
+
+  return trips.filter((trip): trip is Trip => trip !== null);
+}
+
+export async function setTripStatus(tripId: string, status: TripStatus): Promise<void> {
+  await updateDoc(doc(db, 'trips', tripId), { status });
+}
+
+// Marque l'instant présent comme "vu" pour l'écran Activités de ce membre —
+// à appeler après avoir lu la valeur précédente (utilisée pour calculer quelles
+// propositions sont "nouvelles depuis la dernière visite").
+export async function markActivitiesSeen(tripId: string, uid: string): Promise<void> {
+  await updateDoc(doc(db, 'trips', tripId, 'members', uid), {
+    activitiesSeenAt: serverTimestamp(),
+  });
 }

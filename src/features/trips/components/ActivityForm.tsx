@@ -1,0 +1,303 @@
+import { ChevronLeft } from 'lucide-react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import FormErrorBanner from '../../../components/FormErrorBanner';
+import TextField from '../../../components/TextField';
+import { colors, radii, spacing, typography } from '../../../theme';
+import {
+  ACTIVITY_CATEGORIES,
+  type Activity,
+  type ActivityCategoryId,
+  type ActivityMomentId,
+  type CreateActivityInput,
+  type VoteValue,
+} from '../../../types/activity';
+import type { Member } from '../../../types/trip';
+import { formatDayLabel, getTripDays, toDayKey } from '../utils';
+import ActivityParticipants from './ActivityParticipants';
+import ActivityVotes from './ActivityVotes';
+import CategoryChipPicker from './CategoryChipPicker';
+import MomentChipPicker from './MomentChipPicker';
+import SlotFields from './SlotFields';
+
+interface ActivityFormProps {
+  tripStartDate: Date;
+  tripEndDate: Date;
+  // Présent = édition d'une activité existante (préremplit le formulaire) ;
+  // absent = proposition d'une nouvelle activité.
+  initial?: Activity;
+  onCancel: () => void;
+  onSubmit: (input: CreateActivityInput) => Promise<void>;
+  // Appelé à chaque changement de champ avec l'état courant du formulaire et
+  // s'il diffère de `initial` — permet au parent (ActivityDetailScreen)
+  // d'intercepter une sortie d'écran sans enregistrement.
+  onDirtyChange?: (isDirty: boolean, values: CreateActivityInput) => void;
+  // Optionnels : présents seulement en édition (via ActivityDetailScreen),
+  // pour afficher qui a voté quoi et forcer les participants directement sur
+  // la fiche — jusqu'ici seule la carte dans la liste montrait les votes.
+  tripId?: string;
+  members?: Record<string, Member>;
+  currentUid?: string;
+  onVote?: (activityId: string, value: VoteValue) => void;
+  onParticipantsChange?: (activityId: string, participants: string[]) => void;
+}
+
+// Créneau par défaut proposé dès qu'un jour est choisi sans qu'aucun
+// créneau rapide n'ait encore été tapé (matches ACTIVITY_PLAN_PARTS "matin").
+const DEFAULT_START_MINUTES = 9 * 60;
+const DEFAULT_END_MINUTES = 12 * 60;
+
+// Remplace tout l'écran le temps de la saisie (pas une modale en overlay) —
+// reprend le principe de la référence vacances-copains, réutilisé aussi bien
+// pour proposer une activité que pour en modifier une (via `initial`).
+export default function ActivityForm({
+  tripStartDate,
+  tripEndDate,
+  initial,
+  onCancel,
+  onSubmit,
+  onDirtyChange,
+  tripId,
+  members,
+  currentUid,
+  onVote,
+  onParticipantsChange,
+}: ActivityFormProps) {
+  const { t, i18n } = useTranslation();
+  const [name, setName] = useState(initial?.name ?? '');
+  const [description, setDescription] = useState(initial?.description ?? '');
+  const [category, setCategory] = useState<ActivityCategoryId>(initial?.category ?? ACTIVITY_CATEGORIES[0].id);
+  const [moment, setMoment] = useState<ActivityMomentId>(initial?.moment ?? 'any');
+  const [slotDay, setSlotDay] = useState<string>(initial?.slot?.day ?? '');
+  const [slotStartMinutes, setSlotStartMinutes] = useState(initial?.slot?.startMinutes ?? DEFAULT_START_MINUTES);
+  const [slotEndMinutes, setSlotEndMinutes] = useState(initial?.slot?.endMinutes ?? DEFAULT_END_MINUTES);
+  const [comment, setComment] = useState(initial?.comment ?? '');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const tripDays = useMemo(() => getTripDays(tripStartDate, tripEndDate), [tripStartDate, tripEndDate]);
+
+  function buildInput(): CreateActivityInput {
+    return {
+      name: name.trim(),
+      description: description.trim() || null,
+      category,
+      moment,
+      slot: slotDay ? { day: slotDay, startMinutes: slotStartMinutes, endMinutes: slotEndMinutes } : null,
+      comment: comment.trim() || null,
+    };
+  }
+
+  useEffect(() => {
+    if (!onDirtyChange) return;
+    const isDirty =
+      name.trim() !== (initial?.name ?? '') ||
+      (description.trim() || null) !== (initial?.description ?? null) ||
+      category !== (initial?.category ?? ACTIVITY_CATEGORIES[0].id) ||
+      moment !== (initial?.moment ?? 'any') ||
+      slotDay !== (initial?.slot?.day ?? '') ||
+      (slotDay !== '' &&
+        (slotStartMinutes !== (initial?.slot?.startMinutes ?? DEFAULT_START_MINUTES) ||
+          slotEndMinutes !== (initial?.slot?.endMinutes ?? DEFAULT_END_MINUTES))) ||
+      (comment.trim() || null) !== (initial?.comment ?? null);
+    onDirtyChange(isDirty, buildInput());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [name, description, category, moment, slotDay, slotStartMinutes, slotEndMinutes, comment]);
+
+  async function handleSubmit() {
+    if (!name.trim()) {
+      setErrorMessage(t('activities.errors.missingName'));
+      return;
+    }
+    setErrorMessage(null);
+    setIsSubmitting(true);
+    try {
+      await onSubmit(buildInput());
+    } catch {
+      setErrorMessage(t('common.errorGeneric'));
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <Pressable
+        onPress={onCancel}
+        style={styles.backButton}
+        hitSlop={6}
+        accessibilityRole="button"
+        accessibilityLabel={t('common.back')}
+      >
+        <ChevronLeft size={20} color={colors.textPrimary} />
+        <Text style={styles.backLabel}>{t('common.back')}</Text>
+      </Pressable>
+
+      <KeyboardAwareScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        enableOnAndroid
+        extraScrollHeight={24}
+        keyboardOpeningTime={0}>
+          <Text style={styles.title}>
+            {initial ? t('activities.editModalTitle') : t('activities.createModalTitle')}
+          </Text>
+
+          {initial && tripId && members && currentUid && onVote && (
+            <View style={styles.votesSection}>
+              <Text style={styles.votesSectionLabel}>{t('activities.votesSectionLabel')}</Text>
+              <ActivityVotes
+                tripId={tripId}
+                activity={initial}
+                members={members}
+                currentUid={currentUid}
+                onVote={onVote}
+              />
+            </View>
+          )}
+
+          {initial && tripId && members && onParticipantsChange && (
+            <ActivityParticipants
+              tripId={tripId}
+              activity={initial}
+              members={Object.values(members)}
+              onChange={(participants) => onParticipantsChange(initial.id, participants)}
+            />
+          )}
+
+          {errorMessage && <FormErrorBanner message={errorMessage} />}
+
+          <TextField
+            label={t('activities.nameLabel')}
+            placeholder={t('activities.namePlaceholder')}
+            value={name}
+            onChangeText={setName}
+          />
+
+          <CategoryChipPicker label={t('activities.categoryLabel')} value={category} onChange={setCategory} />
+
+          <MomentChipPicker label={t('activities.momentLabel')} value={moment} onChange={setMoment} />
+
+          <View style={styles.slotSection}>
+            <Text style={styles.slotLabel}>{t('activities.slotLabel')}</Text>
+            <View style={styles.chipRow}>
+              <Pressable
+                onPress={() => setSlotDay('')}
+                style={[styles.chip, !slotDay && styles.chipSelected]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: !slotDay }}
+              >
+                <Text style={[styles.chipText, !slotDay && styles.chipTextSelected]}>
+                  {t('activities.slotUnplanned')}
+                </Text>
+              </Pressable>
+              {tripDays.map((day) => {
+                const dayKey = toDayKey(day);
+                const isSelected = slotDay === dayKey;
+                return (
+                  <Pressable
+                    key={dayKey}
+                    onPress={() => setSlotDay(dayKey)}
+                    style={[styles.chip, isSelected && styles.chipSelected]}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isSelected }}
+                  >
+                    <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
+                      {formatDayLabel(day, i18n.language)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {slotDay && (
+              <SlotFields
+                startMinutes={slotStartMinutes}
+                endMinutes={slotEndMinutes}
+                onStartChange={setSlotStartMinutes}
+                onEndChange={setSlotEndMinutes}
+              />
+            )}
+          </View>
+
+          <TextField
+            label={t('activities.descriptionLabel')}
+            placeholder={t('activities.descriptionPlaceholder')}
+            value={description}
+            onChangeText={setDescription}
+            multiline
+            numberOfLines={3}
+          />
+
+          <TextField
+            label={t('activities.commentLabel')}
+            placeholder={t('activities.commentPlaceholder')}
+            value={comment}
+            onChangeText={setComment}
+            multiline
+            numberOfLines={2}
+          />
+
+          <Pressable
+            onPress={() => void handleSubmit()}
+            disabled={isSubmitting}
+            style={({ pressed }) => [styles.submitButton, (pressed || isSubmitting) && styles.submitButtonPressed]}
+            accessibilityRole="button"
+          >
+            <Text style={styles.submitButtonText}>
+              {isSubmitting
+                ? initial
+                  ? t('activities.saveLoading')
+                  : t('activities.submitLoading')
+                : initial
+                  ? t('activities.saveButton')
+                  : t('activities.submitButton')}
+            </Text>
+          </Pressable>
+      </KeyboardAwareScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
+  backButton: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, marginLeft: spacing.sm },
+  backLabel: { ...typography.bodyMedium, color: colors.textPrimary },
+  scrollContent: { padding: spacing.lg, paddingBottom: spacing.xl },
+  title: { ...typography.h1, color: colors.textPrimary, marginBottom: spacing.lg },
+  votesSection: {
+    marginBottom: spacing.lg,
+    paddingBottom: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  votesSectionLabel: { ...typography.caption, color: colors.textSecondary, marginBottom: spacing.xs },
+  slotSection: { marginBottom: spacing.md },
+  slotLabel: { ...typography.caption, color: colors.textSecondary, marginBottom: spacing.xs },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.sm },
+  chip: {
+    minHeight: 36,
+    paddingHorizontal: spacing.sm,
+    justifyContent: 'center',
+    borderRadius: radii.full,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipText: { ...typography.caption, color: colors.textPrimary, fontWeight: '600' },
+  chipTextSelected: { color: colors.surface },
+  submitButton: {
+    minHeight: 52,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primary,
+    borderRadius: radii.full,
+    marginTop: spacing.sm,
+  },
+  submitButtonPressed: { opacity: 0.85 },
+  submitButtonText: { ...typography.bodyMedium, color: colors.surface, fontSize: 16 },
+});

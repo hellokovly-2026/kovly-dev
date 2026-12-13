@@ -1,0 +1,204 @@
+import { Trash2 } from 'lucide-react-native';
+import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { colors, radii, spacing, typography } from '../../../theme';
+import { SHOPPING_UNITS, type MealIngredient, type ShoppingUnit } from '../../../types/meal';
+import { SHOPPING_CATEGORIES, type ShoppingCategoryId } from '../../../types/shopping';
+import { findSimilarIngredientName } from '../shoppingUtils';
+
+interface IngredientRowProps {
+  ingredient: MealIngredient;
+  existingNames: string[];
+  onChange: (ingredient: MealIngredient) => void;
+  onRemove: () => void;
+}
+
+// Une ligne d'ingrédient (nom / quantité / unité) avec suggestion de nom
+// proche pour éviter de doubler une ligne de courses existante par une
+// simple faute de frappe ou variation ("Mozza" vs "Mozzarella") — jamais
+// automatique, un tap explicite pour l'accepter.
+export default function IngredientRow({ ingredient, existingNames, onChange, onRemove }: IngredientRowProps) {
+  const { t } = useTranslation();
+
+  const suggestion = useMemo(
+    () => findSimilarIngredientName(ingredient.name, existingNames),
+    [ingredient.name, existingNames]
+  );
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.topRow}>
+        <TextInput
+          style={styles.nameInput}
+          value={ingredient.name}
+          onChangeText={(name) => onChange({ ...ingredient, name })}
+          placeholder={t('meals.ingredientNamePlaceholder')}
+          placeholderTextColor={colors.textSecondary}
+        />
+        <Pressable
+          onPress={onRemove}
+          hitSlop={8}
+          style={styles.removeButton}
+          accessibilityRole="button"
+          accessibilityLabel={t('meals.removeIngredient')}
+        >
+          <Trash2 size={16} color={colors.danger} />
+        </Pressable>
+      </View>
+
+      {suggestion && (
+        <Pressable
+          onPress={() => onChange({ ...ingredient, name: suggestion })}
+          style={styles.suggestionRow}
+          accessibilityRole="button"
+        >
+          <Text style={styles.suggestionText}>
+            {t('meals.similarNameSuggestion', { name: suggestion })}
+          </Text>
+        </Pressable>
+      )}
+
+      <View style={styles.bottomRow}>
+        <TextInput
+          style={styles.qtyInput}
+          value={ingredient.qty ? String(ingredient.qty) : ''}
+          onChangeText={(text) => onChange({ ...ingredient, qty: Number(text.replace(',', '.')) || 0 })}
+          placeholder={t('meals.ingredientQtyPlaceholder')}
+          placeholderTextColor={colors.textSecondary}
+          keyboardType="numeric"
+        />
+        <View style={styles.unitRow}>
+          {SHOPPING_UNITS.map((unit) => (
+            <UnitChip key={unit} unit={unit} isSelected={ingredient.unit === unit} onPress={onChange} ingredient={ingredient} />
+          ))}
+        </View>
+      </View>
+
+      <View style={styles.categoryRow}>
+        {SHOPPING_CATEGORIES.map((category) => (
+          <CategoryChip
+            key={category.id}
+            category={category.id}
+            emoji={category.emoji}
+            isSelected={ingredient.category === category.id}
+            ingredient={ingredient}
+            onPress={onChange}
+          />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+interface UnitChipProps {
+  unit: ShoppingUnit;
+  isSelected: boolean;
+  ingredient: MealIngredient;
+  onPress: (ingredient: MealIngredient) => void;
+}
+
+function UnitChip({ unit, isSelected, ingredient, onPress }: UnitChipProps) {
+  const { t } = useTranslation();
+  return (
+    <Pressable
+      onPress={() => onPress({ ...ingredient, unit })}
+      style={[styles.unitChip, isSelected && styles.unitChipSelected]}
+      accessibilityRole="button"
+      accessibilityState={{ selected: isSelected }}
+    >
+      <Text style={[styles.unitChipText, isSelected && styles.unitChipTextSelected]}>
+        {t(`meals.units.${unit}`)}
+      </Text>
+    </Pressable>
+  );
+}
+
+interface CategoryChipProps {
+  category: ShoppingCategoryId;
+  emoji: string;
+  isSelected: boolean;
+  ingredient: MealIngredient;
+  onPress: (ingredient: MealIngredient) => void;
+}
+
+// Un tap sur la catégorie déjà sélectionnée la retire (redevient "à
+// catégoriser") — pas de choix par défaut imposé.
+function CategoryChip({ category, emoji, isSelected, ingredient, onPress }: CategoryChipProps) {
+  const { t } = useTranslation();
+  return (
+    <Pressable
+      onPress={() => onPress({ ...ingredient, category: isSelected ? null : category })}
+      style={[styles.categoryChip, isSelected && styles.categoryChipSelected]}
+      accessibilityRole="button"
+      accessibilityState={{ selected: isSelected }}
+      accessibilityLabel={t(`shopping.categories.${category}`)}
+    >
+      <Text style={styles.categoryEmoji}>{emoji}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: radii.md,
+    padding: spacing.sm,
+    marginBottom: spacing.xs,
+    gap: spacing.xs,
+  },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  nameInput: {
+    flex: 1,
+    ...typography.body,
+    color: colors.textPrimary,
+    minHeight: 40,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  removeButton: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  suggestionRow: { paddingHorizontal: spacing.xs },
+  suggestionText: { ...typography.caption, color: colors.primary, fontWeight: '600' },
+  bottomRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexWrap: 'wrap' },
+  qtyInput: {
+    width: 72,
+    ...typography.body,
+    color: colors.textPrimary,
+    minHeight: 40,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  unitRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, flexShrink: 1 },
+  unitChip: {
+    minHeight: 32,
+    paddingHorizontal: spacing.sm,
+    justifyContent: 'center',
+    borderRadius: radii.full,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  unitChipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
+  unitChipText: { ...typography.caption, fontSize: 11, color: colors.textPrimary, fontWeight: '600' },
+  unitChipTextSelected: { color: colors.surface },
+  categoryRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+  categoryChip: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  categoryChipSelected: { borderColor: colors.primary, borderWidth: 2, backgroundColor: `${colors.primary}1A` },
+  categoryEmoji: { fontSize: 15 },
+});

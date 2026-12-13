@@ -17,11 +17,16 @@ import {
 import {
   Timestamp,
   collection,
+  collectionGroup,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
+  query,
   serverTimestamp,
   setDoc,
+  updateDoc,
+  where,
 } from 'firebase/firestore';
 
 const TRIP_ID = 'trip-alpha';
@@ -32,13 +37,14 @@ const validTripData = {
   name: 'Road trip au Portugal',
   startDate: Timestamp.fromDate(new Date('2026-08-01')),
   endDate: Timestamp.fromDate(new Date('2026-08-10')),
-  destination: null,
+  destinations: [],
   status: 'active',
 };
 
 const validMemberData = {
+  uid: OWNER_UID,
   displayName: 'Alice',
-  color: '#F94144',
+  color: '#E4572E',
   photoURL: null,
   initials: 'AL',
 };
@@ -90,6 +96,53 @@ async function seedTripWithOwnerMember(): Promise<void> {
   });
 }
 
+async function seedTripWithTwoMembers(): Promise<void> {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'trips', TRIP_ID), {
+      ...validTripData,
+      createdBy: OWNER_UID,
+      createdAt: Timestamp.now(),
+    });
+    await setDoc(doc(ctx.firestore(), 'trips', TRIP_ID, 'members', OWNER_UID), {
+      ...validMemberData,
+      joinedAt: Timestamp.now(),
+    });
+    await setDoc(doc(ctx.firestore(), 'trips', TRIP_ID, 'members', OTHER_UID), {
+      uid: OTHER_UID,
+      displayName: 'Bob',
+      color: '#2FA69A',
+      photoURL: null,
+      initials: 'BO',
+      joinedAt: Timestamp.now(),
+    });
+  });
+}
+
+const ACTIVITY_ID = 'activity-1';
+const PROPOSED_AT = Timestamp.fromDate(new Date('2026-08-01T10:00:00Z'));
+
+const validActivityData = {
+  name: 'Randonnée dans les calanques',
+  description: null,
+  category: 'sportif',
+  moment: 'any',
+  slot: null,
+  comment: null,
+  proposedBy: OWNER_UID,
+  proposedByName: 'Alice',
+  proposedAt: PROPOSED_AT,
+  yesCount: 0,
+  noCount: 0,
+  maybeCount: 0,
+  participants: null,
+};
+
+async function seedActivity(): Promise<void> {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'trips', TRIP_ID, 'activities', ACTIVITY_ID), validActivityData);
+  });
+}
+
 describe('trips/{tripId}', () => {
   it("un utilisateur non authentifié ne peut rien lire ni écrire", async () => {
     await seedTrip();
@@ -130,6 +183,35 @@ describe('trips/{tripId}', () => {
 
     await assertFails(getDocs(collection(alice.firestore(), 'trips')));
   });
+
+  it('un utilisateur peut créer un trip avec plusieurs destinations valides', async () => {
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+
+    await assertSucceeds(
+      setDoc(doc(alice.firestore(), 'trips', TRIP_ID), {
+        ...validTripData,
+        destinations: [
+          { name: 'Lisbonne', lat: 38.7223, lng: -9.1393, country: 'Portugal' },
+          { name: 'Porto', lat: 41.1579, lng: -8.6291, country: 'Portugal' },
+        ],
+        createdBy: OWNER_UID,
+        createdAt: serverTimestamp(),
+      })
+    );
+  });
+
+  it('un utilisateur ne peut pas créer un trip avec une destination mal formée', async () => {
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+
+    await assertFails(
+      setDoc(doc(alice.firestore(), 'trips', TRIP_ID), {
+        ...validTripData,
+        destinations: [{ name: 'Lisbonne' }], // lat/lng/country manquants
+        createdBy: OWNER_UID,
+        createdAt: serverTimestamp(),
+      })
+    );
+  });
 });
 
 describe('trips/{tripId}/members/{uid}', () => {
@@ -155,6 +237,551 @@ describe('trips/{tripId}/members/{uid}', () => {
         displayName: 'Piraté par Bob',
         joinedAt: Timestamp.now(),
       })
+    );
+  });
+
+  it('un membre peut mettre à jour activitiesSeenAt sur son propre document (markActivitiesSeen)', async () => {
+    await seedTripWithOwnerMember();
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+
+    await assertSucceeds(
+      updateDoc(doc(alice.firestore(), 'trips', TRIP_ID, 'members', OWNER_UID), {
+        activitiesSeenAt: serverTimestamp(),
+      })
+    );
+  });
+});
+
+describe('trips/{tripId}/activities/{activityId}', () => {
+  it('un membre du voyage peut créer une activité', async () => {
+    await seedTripWithOwnerMember();
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+
+    await assertSucceeds(
+      setDoc(doc(alice.firestore(), 'trips', TRIP_ID, 'activities', ACTIVITY_ID), {
+        ...validActivityData,
+        proposedAt: serverTimestamp(),
+      })
+    );
+  });
+
+  it("un utilisateur qui n'est pas membre du voyage ne peut pas créer d'activité", async () => {
+    await seedTripWithOwnerMember();
+    const bob = testEnv.authenticatedContext(OTHER_UID);
+
+    await assertFails(
+      setDoc(doc(bob.firestore(), 'trips', TRIP_ID, 'activities', ACTIVITY_ID), {
+        ...validActivityData,
+        proposedBy: OTHER_UID,
+        proposedByName: 'Bob',
+        proposedAt: serverTimestamp(),
+      })
+    );
+  });
+
+  it("un membre différent du créateur peut modifier le commentaire (modifiable par tous)", async () => {
+    await seedTripWithTwoMembers();
+    await seedActivity();
+    const bob = testEnv.authenticatedContext(OTHER_UID);
+
+    await assertSucceeds(
+      setDoc(doc(bob.firestore(), 'trips', TRIP_ID, 'activities', ACTIVITY_ID), {
+        ...validActivityData,
+        comment: 'Prévoir de bonnes chaussures de marche',
+      })
+    );
+  });
+
+  it("un membre différent du créateur peut modifier le nom, la description et la catégorie (pas de rôle organisateur)", async () => {
+    await seedTripWithTwoMembers();
+    await seedActivity();
+    const bob = testEnv.authenticatedContext(OTHER_UID);
+
+    await assertSucceeds(
+      setDoc(doc(bob.firestore(), 'trips', TRIP_ID, 'activities', ACTIVITY_ID), {
+        ...validActivityData,
+        name: 'Randonnée modifiée',
+        description: 'Départ plus tôt finalement',
+        category: 'detente',
+      })
+    );
+  });
+
+  it("un membre ne peut pas modifier la provenance (proposedBy/proposedByName/proposedAt) d'une activité", async () => {
+    await seedTripWithTwoMembers();
+    await seedActivity();
+    const bob = testEnv.authenticatedContext(OTHER_UID);
+
+    await assertFails(
+      setDoc(doc(bob.firestore(), 'trips', TRIP_ID, 'activities', ACTIVITY_ID), {
+        ...validActivityData,
+        proposedBy: OTHER_UID,
+        proposedByName: 'Bob',
+      })
+    );
+  });
+
+  it("un membre ne peut pas créer une activité avec une catégorie qui n'existe pas", async () => {
+    await seedTripWithOwnerMember();
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+
+    await assertFails(
+      setDoc(doc(alice.firestore(), 'trips', TRIP_ID, 'activities', ACTIVITY_ID), {
+        ...validActivityData,
+        category: 'inventee',
+        proposedAt: serverTimestamp(),
+      })
+    );
+  });
+
+  it("un membre ne peut pas créer une activité avec un moment qui n'existe pas", async () => {
+    await seedTripWithOwnerMember();
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+
+    await assertFails(
+      setDoc(doc(alice.firestore(), 'trips', TRIP_ID, 'activities', ACTIVITY_ID), {
+        ...validActivityData,
+        moment: 'nuit',
+        proposedAt: serverTimestamp(),
+      })
+    );
+  });
+
+  it('un membre peut créer une activité avec un créneau planifié valide (jour + début/fin)', async () => {
+    await seedTripWithOwnerMember();
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+
+    await assertSucceeds(
+      setDoc(doc(alice.firestore(), 'trips', TRIP_ID, 'activities', ACTIVITY_ID), {
+        ...validActivityData,
+        slot: { day: '2026-08-03', startMinutes: 840, endMinutes: 960 },
+        proposedAt: serverTimestamp(),
+      })
+    );
+  });
+
+  it("un membre ne peut pas créer une activité avec un créneau mal formé (jour manquant)", async () => {
+    await seedTripWithOwnerMember();
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+
+    await assertFails(
+      setDoc(doc(alice.firestore(), 'trips', TRIP_ID, 'activities', ACTIVITY_ID), {
+        ...validActivityData,
+        slot: { startMinutes: 840, endMinutes: 960 },
+        proposedAt: serverTimestamp(),
+      })
+    );
+  });
+
+  it("un membre ne peut pas créer une activité avec un créneau où la fin précède le début", async () => {
+    await seedTripWithOwnerMember();
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+
+    await assertFails(
+      setDoc(doc(alice.firestore(), 'trips', TRIP_ID, 'activities', ACTIVITY_ID), {
+        ...validActivityData,
+        slot: { day: '2026-08-03', startMinutes: 960, endMinutes: 840 },
+        proposedAt: serverTimestamp(),
+      })
+    );
+  });
+
+  it("un membre différent du créateur peut planifier un créneau sur une activité existante", async () => {
+    await seedTripWithTwoMembers();
+    await seedActivity();
+    const bob = testEnv.authenticatedContext(OTHER_UID);
+
+    await assertSucceeds(
+      setDoc(doc(bob.firestore(), 'trips', TRIP_ID, 'activities', ACTIVITY_ID), {
+        ...validActivityData,
+        slot: { day: '2026-08-03', startMinutes: 840, endMinutes: 960 },
+      })
+    );
+  });
+
+  it("un membre différent du créateur peut supprimer une activité (pas de rôle organisateur)", async () => {
+    await seedTripWithTwoMembers();
+    await seedActivity();
+    const bob = testEnv.authenticatedContext(OTHER_UID);
+
+    await assertSucceeds(deleteDoc(doc(bob.firestore(), 'trips', TRIP_ID, 'activities', ACTIVITY_ID)));
+  });
+
+  it("un utilisateur qui n'est pas membre du voyage ne peut pas supprimer une activité", async () => {
+    await seedTripWithOwnerMember();
+    await seedActivity();
+    const bob = testEnv.authenticatedContext(OTHER_UID);
+
+    await assertFails(deleteDoc(doc(bob.firestore(), 'trips', TRIP_ID, 'activities', ACTIVITY_ID)));
+  });
+
+  it("un membre différent du créateur peut forcer la liste des participants (distincte du vote)", async () => {
+    await seedTripWithTwoMembers();
+    await seedActivity();
+    const bob = testEnv.authenticatedContext(OTHER_UID);
+
+    await assertSucceeds(
+      setDoc(doc(bob.firestore(), 'trips', TRIP_ID, 'activities', ACTIVITY_ID), {
+        ...validActivityData,
+        participants: [OWNER_UID, OTHER_UID],
+      })
+    );
+  });
+
+  it("un membre ne peut pas créer une activité avec des participants mal formés (pas une liste)", async () => {
+    await seedTripWithOwnerMember();
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+
+    await assertFails(
+      setDoc(doc(alice.firestore(), 'trips', TRIP_ID, 'activities', ACTIVITY_ID), {
+        ...validActivityData,
+        participants: OWNER_UID,
+        proposedAt: serverTimestamp(),
+      })
+    );
+  });
+});
+
+describe('trips/{tripId}/activities/{activityId}/votes/{uid}', () => {
+  it('un membre peut créer son propre vote', async () => {
+    await seedTripWithOwnerMember();
+    await seedActivity();
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+
+    await assertSucceeds(
+      setDoc(doc(alice.firestore(), 'trips', TRIP_ID, 'activities', ACTIVITY_ID, 'votes', OWNER_UID), {
+        value: 'yes',
+        votedAt: serverTimestamp(),
+      })
+    );
+  });
+
+  it("un membre ne peut pas créer le vote d'un autre membre", async () => {
+    await seedTripWithTwoMembers();
+    await seedActivity();
+    const bob = testEnv.authenticatedContext(OTHER_UID);
+
+    await assertFails(
+      setDoc(doc(bob.firestore(), 'trips', TRIP_ID, 'activities', ACTIVITY_ID, 'votes', OWNER_UID), {
+        value: 'yes',
+        votedAt: serverTimestamp(),
+      })
+    );
+  });
+});
+
+const MEAL_ID = 'meal-1';
+
+const validMealData = {
+  title: 'Pâtes pesto',
+  course: 'plat',
+  servings: 4,
+  recipeServings: 4,
+  recipeUrl: null,
+  cooks: [],
+  ingredients: [{ id: 'ing-1', name: 'Pâtes', qty: 400, unit: 'grammes', category: 'epicerie' }],
+  slot: null,
+  proposedBy: OWNER_UID,
+  proposedByName: 'Alice',
+  proposedAt: PROPOSED_AT,
+  yesCount: 0,
+  noCount: 0,
+};
+
+async function seedMeal(): Promise<void> {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'trips', TRIP_ID, 'meals', MEAL_ID), validMealData);
+  });
+}
+
+describe('trips/{tripId}/meals/{mealId}', () => {
+  it('un membre du voyage peut proposer un repas', async () => {
+    await seedTripWithOwnerMember();
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+
+    await assertSucceeds(
+      setDoc(doc(alice.firestore(), 'trips', TRIP_ID, 'meals', MEAL_ID), {
+        ...validMealData,
+        proposedAt: serverTimestamp(),
+      })
+    );
+  });
+
+  it("un utilisateur qui n'est pas membre du voyage ne peut pas proposer de repas", async () => {
+    await seedTripWithOwnerMember();
+    const bob = testEnv.authenticatedContext(OTHER_UID);
+
+    await assertFails(
+      setDoc(doc(bob.firestore(), 'trips', TRIP_ID, 'meals', MEAL_ID), {
+        ...validMealData,
+        proposedBy: OTHER_UID,
+        proposedByName: 'Bob',
+        proposedAt: serverTimestamp(),
+      })
+    );
+  });
+
+  it("un membre différent du créateur peut modifier le repas (pas de rôle organisateur)", async () => {
+    await seedTripWithTwoMembers();
+    await seedMeal();
+    const bob = testEnv.authenticatedContext(OTHER_UID);
+
+    await assertSucceeds(
+      setDoc(doc(bob.firestore(), 'trips', TRIP_ID, 'meals', MEAL_ID), {
+        ...validMealData,
+        title: 'Pâtes carbonara',
+        ingredients: [
+          { id: 'ing-1', name: 'Pâtes', qty: 400, unit: 'grammes' },
+          { id: 'ing-2', name: 'Lardons', qty: 200, unit: 'grammes' },
+        ],
+      })
+    );
+  });
+
+  it("un membre ne peut pas modifier la provenance d'un repas", async () => {
+    await seedTripWithTwoMembers();
+    await seedMeal();
+    const bob = testEnv.authenticatedContext(OTHER_UID);
+
+    await assertFails(
+      setDoc(doc(bob.firestore(), 'trips', TRIP_ID, 'meals', MEAL_ID), {
+        ...validMealData,
+        proposedBy: OTHER_UID,
+        proposedByName: 'Bob',
+      })
+    );
+  });
+
+  it("un membre ne peut pas proposer un repas avec un type de plat qui n'existe pas", async () => {
+    await seedTripWithOwnerMember();
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+
+    await assertFails(
+      setDoc(doc(alice.firestore(), 'trips', TRIP_ID, 'meals', MEAL_ID), {
+        ...validMealData,
+        course: 'apero',
+        proposedAt: serverTimestamp(),
+      })
+    );
+  });
+
+  it('un membre peut planifier un repas sur un jour et un créneau valides', async () => {
+    await seedTripWithOwnerMember();
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+
+    await assertSucceeds(
+      setDoc(doc(alice.firestore(), 'trips', TRIP_ID, 'meals', MEAL_ID), {
+        ...validMealData,
+        slot: { day: '2026-08-03', period: 'soir' },
+        proposedAt: serverTimestamp(),
+      })
+    );
+  });
+
+  it("un membre ne peut pas planifier un repas sur un créneau qui n'existe pas", async () => {
+    await seedTripWithOwnerMember();
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+
+    await assertFails(
+      setDoc(doc(alice.firestore(), 'trips', TRIP_ID, 'meals', MEAL_ID), {
+        ...validMealData,
+        slot: { day: '2026-08-03', period: 'gouter' },
+        proposedAt: serverTimestamp(),
+      })
+    );
+  });
+
+  it("un membre différent du créateur peut supprimer un repas", async () => {
+    await seedTripWithTwoMembers();
+    await seedMeal();
+    const bob = testEnv.authenticatedContext(OTHER_UID);
+
+    await assertSucceeds(deleteDoc(doc(bob.firestore(), 'trips', TRIP_ID, 'meals', MEAL_ID)));
+  });
+});
+
+describe('trips/{tripId}/meals/{mealId}/votes/{uid}', () => {
+  it('un membre peut créer son propre vote (oui/non seulement)', async () => {
+    await seedTripWithOwnerMember();
+    await seedMeal();
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+
+    await assertSucceeds(
+      setDoc(doc(alice.firestore(), 'trips', TRIP_ID, 'meals', MEAL_ID, 'votes', OWNER_UID), {
+        value: 'yes',
+        votedAt: serverTimestamp(),
+      })
+    );
+  });
+
+  it("un membre ne peut pas créer le vote d'un autre membre", async () => {
+    await seedTripWithTwoMembers();
+    await seedMeal();
+    const bob = testEnv.authenticatedContext(OTHER_UID);
+
+    await assertFails(
+      setDoc(doc(bob.firestore(), 'trips', TRIP_ID, 'meals', MEAL_ID, 'votes', OWNER_UID), {
+        value: 'yes',
+        votedAt: serverTimestamp(),
+      })
+    );
+  });
+
+  it("un vote sur un repas ne peut pas valoir 'maybe' (pas de Pourquoi pas pour les repas)", async () => {
+    await seedTripWithOwnerMember();
+    await seedMeal();
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+
+    await assertFails(
+      setDoc(doc(alice.firestore(), 'trips', TRIP_ID, 'meals', MEAL_ID, 'votes', OWNER_UID), {
+        value: 'maybe',
+        votedAt: serverTimestamp(),
+      })
+    );
+  });
+});
+
+describe('trips/{tripId}/shoppingItems/{itemId}', () => {
+  it('un membre peut créer un article manuel valide', async () => {
+    await seedTripWithOwnerMember();
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+
+    await assertSucceeds(
+      setDoc(doc(alice.firestore(), 'trips', TRIP_ID, 'shoppingItems', 'manual-1'), {
+        manual: true,
+        done: false,
+        assignedTo: null,
+        category: null,
+        name: 'Papier toilette',
+        qty: 2,
+        unit: 'pieces',
+      })
+    );
+  });
+
+  it("un membre peut créer/mettre à jour l'état d'un article dérivé d'un ingrédient (sans nom/qté/unité)", async () => {
+    await seedTripWithOwnerMember();
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+
+    await assertSucceeds(
+      setDoc(doc(alice.firestore(), 'trips', TRIP_ID, 'shoppingItems', 'pates||grammes'), {
+        manual: false,
+        done: true,
+        assignedTo: OWNER_UID,
+        category: 'epicerie',
+      })
+    );
+  });
+
+  it("un utilisateur qui n'est pas membre du voyage ne peut pas créer d'article de courses", async () => {
+    await seedTripWithOwnerMember();
+    const bob = testEnv.authenticatedContext(OTHER_UID);
+
+    await assertFails(
+      setDoc(doc(bob.firestore(), 'trips', TRIP_ID, 'shoppingItems', 'manual-1'), {
+        manual: true,
+        done: false,
+        assignedTo: null,
+        category: null,
+        name: 'Papier toilette',
+        qty: 2,
+        unit: 'pieces',
+      })
+    );
+  });
+
+  it('un membre ne peut pas créer un article manuel sans nom', async () => {
+    await seedTripWithOwnerMember();
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+
+    await assertFails(
+      setDoc(doc(alice.firestore(), 'trips', TRIP_ID, 'shoppingItems', 'manual-1'), {
+        manual: true,
+        done: false,
+        assignedTo: null,
+        category: null,
+        name: '',
+        qty: 2,
+        unit: 'pieces',
+      })
+    );
+  });
+
+  it('un membre ne peut pas créer un article dérivé qui porte un nom (réservé au manuel)', async () => {
+    await seedTripWithOwnerMember();
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+
+    await assertFails(
+      setDoc(doc(alice.firestore(), 'trips', TRIP_ID, 'shoppingItems', 'pates||grammes'), {
+        manual: false,
+        done: true,
+        assignedTo: null,
+        category: null,
+        name: 'Pâtes',
+      })
+    );
+  });
+
+  it("un membre ne peut pas transformer un article manuel en article dérivé (manual immuable)", async () => {
+    await seedTripWithOwnerMember();
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'trips', TRIP_ID, 'shoppingItems', 'manual-1'), {
+        manual: true,
+        done: false,
+        assignedTo: null,
+        category: null,
+        name: 'Papier toilette',
+        qty: 2,
+        unit: 'pieces',
+      });
+    });
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+
+    await assertFails(
+      updateDoc(doc(alice.firestore(), 'trips', TRIP_ID, 'shoppingItems', 'manual-1'), {
+        manual: false,
+      })
+    );
+  });
+
+  it('un membre peut supprimer un article manuel', async () => {
+    await seedTripWithOwnerMember();
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'trips', TRIP_ID, 'shoppingItems', 'manual-1'), {
+        manual: true,
+        done: false,
+        assignedTo: null,
+        category: null,
+        name: 'Papier toilette',
+        qty: 2,
+        unit: 'pieces',
+      });
+    });
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+
+    await assertSucceeds(deleteDoc(doc(alice.firestore(), 'trips', TRIP_ID, 'shoppingItems', 'manual-1')));
+  });
+});
+
+// getUserTrips repose sur une requête collectionGroup('members') filtrée par
+// uid == request.auth.uid — distincte des règles nested ci-dessus (voir le
+// commentaire dans firestore.rules sur le wildcard récursif {path=**}).
+describe("collectionGroup('members') — utilisé par getUserTrips", () => {
+  it('un utilisateur peut lister ses propres appartenances via collectionGroup', async () => {
+    await seedTripWithOwnerMember();
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+
+    await assertSucceeds(
+      getDocs(query(collectionGroup(alice.firestore(), 'members'), where('uid', '==', OWNER_UID)))
+    );
+  });
+
+  it("un utilisateur ne peut pas lister les appartenances d'un autre utilisateur via collectionGroup", async () => {
+    await seedTripWithOwnerMember();
+    const bob = testEnv.authenticatedContext(OTHER_UID);
+
+    await assertFails(
+      getDocs(query(collectionGroup(bob.firestore(), 'members'), where('uid', '==', OWNER_UID)))
     );
   });
 });

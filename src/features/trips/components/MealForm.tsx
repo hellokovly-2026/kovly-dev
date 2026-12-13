@@ -1,0 +1,464 @@
+import { ChevronLeft, Plus } from 'lucide-react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import FormErrorBanner from '../../../components/FormErrorBanner';
+import TextField from '../../../components/TextField';
+import { colors, radii, spacing, typography } from '../../../theme';
+import {
+  MEAL_PERIODS,
+  type CreateMealInput,
+  type Meal,
+  type MealCourseId,
+  type MealIngredient,
+  type MealPeriodId,
+  type MealVoteValue,
+} from '../../../types/meal';
+import type { Member } from '../../../types/trip';
+import { formatDayLabel, getTripDays, toDayKey } from '../utils';
+import IngredientRow from './IngredientRow';
+import MealCourseChipPicker from './MealCourseChipPicker';
+import MealVotes from './MealVotes';
+import MemberAvatar from './MemberAvatar';
+
+interface MealFormProps {
+  tripStartDate: Date;
+  tripEndDate: Date;
+  members: Member[];
+  // Noms d'ingrédients déjà utilisés ailleurs dans le voyage — sert à la
+  // suggestion de nom proche (voir IngredientRow).
+  existingIngredientNames: string[];
+  // Présent = édition d'un repas existant (préremplit le formulaire) ;
+  // absent = proposition d'un nouveau repas.
+  initial?: Meal;
+  onCancel: () => void;
+  onSubmit: (input: CreateMealInput) => Promise<void>;
+  onDirtyChange?: (isDirty: boolean, values: CreateMealInput) => void;
+  // Optionnels : présents seulement en édition (via MealDetailScreen), pour
+  // afficher qui a voté quoi directement sur la fiche.
+  tripId?: string;
+  currentUid?: string;
+  onVote?: (mealId: string, value: MealVoteValue) => void;
+}
+
+function createEmptyIngredient(): MealIngredient {
+  return {
+    id: `ing-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    name: '',
+    qty: 0,
+    unit: 'pieces',
+    category: null,
+  };
+}
+
+// Compare le contenu des ingrédients (pas leur `id`, généré localement et
+// donc jamais stable entre deux rendus).
+function ingredientsEqual(a: MealIngredient[], b: MealIngredient[]): boolean {
+  if (a.length !== b.length) return false;
+  return a.every(
+    (ing, index) =>
+      ing.name === b[index].name &&
+      ing.qty === b[index].qty &&
+      ing.unit === b[index].unit &&
+      ing.category === b[index].category
+  );
+}
+
+function sameMembers(a: string[], b: string[]): boolean {
+  if (a.length !== b.length) return false;
+  const setB = new Set(b);
+  return a.every((uid) => setB.has(uid));
+}
+
+// Remplace tout l'écran le temps de la saisie, comme ActivityForm — reprend
+// le même principe (proposer/éditer via `initial`, dirty-check pour
+// MealDetailScreen).
+export default function MealForm({
+  tripStartDate,
+  tripEndDate,
+  members,
+  existingIngredientNames,
+  initial,
+  onCancel,
+  onSubmit,
+  onDirtyChange,
+  tripId,
+  currentUid,
+  onVote,
+}: MealFormProps) {
+  const { t, i18n } = useTranslation();
+  const membersByUid = useMemo(() => Object.fromEntries(members.map((m) => [m.uid, m])), [members]);
+  // Par défaut, on prévoit un repas pour tous les inscrits — modifiable à la
+  // main si tout le monde n'est pas présent ce jour-là (voir BACKLOG.md pour
+  // l'idée d'adapter ça automatiquement selon les jours de présence).
+  const defaultServings = members.length || 1;
+  const [title, setTitle] = useState(initial?.title ?? '');
+  const [course, setCourse] = useState<MealCourseId>(initial?.course ?? 'plat');
+  const [servings, setServings] = useState(String(initial?.servings ?? defaultServings));
+  const [recipeServings, setRecipeServings] = useState(String(initial?.recipeServings ?? defaultServings));
+  const [recipeUrl, setRecipeUrl] = useState(initial?.recipeUrl ?? '');
+  const [cooks, setCooks] = useState<string[]>(initial?.cooks ?? []);
+  const [ingredients, setIngredients] = useState<MealIngredient[]>(
+    initial?.ingredients && initial.ingredients.length > 0 ? initial.ingredients : [createEmptyIngredient()]
+  );
+  const [slotDay, setSlotDay] = useState(initial?.slot?.day ?? '');
+  const [slotPeriod, setSlotPeriod] = useState<MealPeriodId>(initial?.slot?.period ?? 'midi');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const tripDays = useMemo(() => getTripDays(tripStartDate, tripEndDate), [tripStartDate, tripEndDate]);
+
+  const servingsNum = Number(servings) || 0;
+  const recipeServingsNum = Number(recipeServings) || 0;
+  const scaleRatio = recipeServingsNum > 0 ? servingsNum / recipeServingsNum : 1;
+
+  function buildInput(): CreateMealInput {
+    return {
+      title: title.trim(),
+      course,
+      servings: servingsNum || 1,
+      recipeServings: recipeServingsNum || 1,
+      recipeUrl: recipeUrl.trim() || null,
+      cooks,
+      ingredients: ingredients
+        .filter((ingredient) => ingredient.name.trim().length > 0)
+        .map((ingredient) => ({ ...ingredient, name: ingredient.name.trim() })),
+      slot: slotDay ? { day: slotDay, period: slotPeriod } : null,
+    };
+  }
+
+  useEffect(() => {
+    if (!onDirtyChange) return;
+    const initialIngredients = initial?.ingredients ?? [];
+    const isDirty =
+      title.trim() !== (initial?.title ?? '') ||
+      course !== (initial?.course ?? 'plat') ||
+      (servingsNum || 1) !== (initial?.servings ?? defaultServings) ||
+      (recipeServingsNum || 1) !== (initial?.recipeServings ?? defaultServings) ||
+      (recipeUrl.trim() || null) !== (initial?.recipeUrl ?? null) ||
+      !sameMembers(cooks, initial?.cooks ?? []) ||
+      !ingredientsEqual(
+        ingredients.filter((ingredient) => ingredient.name.trim().length > 0),
+        initialIngredients
+      ) ||
+      slotDay !== (initial?.slot?.day ?? '') ||
+      (slotDay !== '' && slotPeriod !== (initial?.slot?.period ?? 'midi'));
+    onDirtyChange(isDirty, buildInput());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [title, course, servings, recipeServings, recipeUrl, cooks, ingredients, slotDay, slotPeriod]);
+
+  async function handleSubmit() {
+    if (!title.trim()) {
+      setErrorMessage(t('meals.errors.missingTitle'));
+      return;
+    }
+    // Une ligne d'ingrédient sans nom est juste une ligne vide non utilisée
+    // (ignorée silencieusement par buildInput) ; en revanche un nom renseigné
+    // sans quantité valide doit bloquer l'enregistrement, sinon il finit en
+    // ligne "0 [unité]" dans Courses.
+    const incompleteIngredient = ingredients.find(
+      (ingredient) => ingredient.name.trim().length > 0 && !(ingredient.qty > 0)
+    );
+    if (incompleteIngredient) {
+      setErrorMessage(t('meals.errors.incompleteIngredient', { name: incompleteIngredient.name.trim() }));
+      return;
+    }
+    setErrorMessage(null);
+    setIsSubmitting(true);
+    try {
+      await onSubmit(buildInput());
+    } catch {
+      setErrorMessage(t('common.errorGeneric'));
+      setIsSubmitting(false);
+    }
+  }
+
+  function updateIngredient(index: number, updated: MealIngredient) {
+    setIngredients((current) => current.map((ingredient, i) => (i === index ? updated : ingredient)));
+  }
+
+  function removeIngredient(index: number) {
+    setIngredients((current) => (current.length > 1 ? current.filter((_, i) => i !== index) : current));
+  }
+
+  return (
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <Pressable
+        onPress={onCancel}
+        style={styles.backButton}
+        hitSlop={6}
+        accessibilityRole="button"
+        accessibilityLabel={t('common.back')}
+      >
+        <ChevronLeft size={20} color={colors.textPrimary} />
+        <Text style={styles.backLabel}>{t('common.back')}</Text>
+      </Pressable>
+
+      <KeyboardAwareScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        enableOnAndroid
+        extraScrollHeight={24}
+        keyboardOpeningTime={0}>
+          <Text style={styles.title}>{initial ? t('meals.editModalTitle') : t('meals.createModalTitle')}</Text>
+
+          {initial && tripId && currentUid && onVote && (
+            <View style={styles.votesSection}>
+              <Text style={styles.votesSectionLabel}>{t('activities.votesSectionLabel')}</Text>
+              <MealVotes tripId={tripId} meal={initial} members={membersByUid} currentUid={currentUid} onVote={onVote} />
+            </View>
+          )}
+
+          {errorMessage && <FormErrorBanner message={errorMessage} />}
+
+          <TextField
+            label={t('meals.titleLabel')}
+            placeholder={t('meals.titlePlaceholder')}
+            value={title}
+            onChangeText={setTitle}
+          />
+
+          <MealCourseChipPicker label={t('meals.courseLabel')} value={course} onChange={setCourse} />
+
+          <View style={styles.servingsRow}>
+            <View style={styles.servingsField}>
+              <TextField
+                label={t('meals.servingsLabel')}
+                placeholder="4"
+                value={servings}
+                onChangeText={setServings}
+                keyboardType="numeric"
+              />
+            </View>
+            <View style={styles.servingsField}>
+              <TextField
+                label={t('meals.recipeServingsLabel')}
+                placeholder="4"
+                value={recipeServings}
+                onChangeText={setRecipeServings}
+                keyboardType="numeric"
+              />
+            </View>
+          </View>
+          {recipeServingsNum > 0 && scaleRatio !== 1 && (
+            <Text style={styles.scaleHint}>{t('meals.scaleHint', { ratio: scaleRatio.toFixed(2) })}</Text>
+          )}
+
+          <TextField
+            label={t('meals.recipeUrlLabel')}
+            placeholder={t('meals.recipeUrlPlaceholder')}
+            value={recipeUrl}
+            onChangeText={setRecipeUrl}
+            autoCapitalize="none"
+            keyboardType="url"
+          />
+
+          <View style={styles.cookSection}>
+            <Text style={styles.sectionLabel}>{t('meals.cooksLabel')}</Text>
+            <View style={styles.cookRow}>
+              {members.map((member) => {
+                const isSelected = cooks.includes(member.uid);
+                return (
+                  <Pressable
+                    key={member.uid}
+                    onPress={() =>
+                      setCooks((current) =>
+                        isSelected ? current.filter((uid) => uid !== member.uid) : [...current, member.uid]
+                      )
+                    }
+                    style={[styles.cookChip, isSelected && styles.cookChipSelected]}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isSelected }}
+                  >
+                    <MemberAvatar member={member} size={24} />
+                    <Text style={[styles.cookChipText, isSelected && styles.cookChipTextSelected]}>
+                      {member.displayName}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          <View style={styles.slotSection}>
+            <Text style={styles.sectionLabel}>{t('activities.slotLabel')}</Text>
+            <View style={styles.chipRow}>
+              <Pressable
+                onPress={() => setSlotDay('')}
+                style={[styles.chip, !slotDay && styles.chipSelected]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: !slotDay }}
+              >
+                <Text style={[styles.chipText, !slotDay && styles.chipTextSelected]}>
+                  {t('activities.slotUnplanned')}
+                </Text>
+              </Pressable>
+              {tripDays.map((day) => {
+                const dayKey = toDayKey(day);
+                const isSelected = slotDay === dayKey;
+                return (
+                  <Pressable
+                    key={dayKey}
+                    onPress={() => setSlotDay(dayKey)}
+                    style={[styles.chip, isSelected && styles.chipSelected]}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isSelected }}
+                  >
+                    <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
+                      {formatDayLabel(day, i18n.language)}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {slotDay && (
+              <View style={[styles.chipRow, styles.periodRow]}>
+                {MEAL_PERIODS.map((period) => {
+                  const isSelected = slotPeriod === period;
+                  return (
+                    <Pressable
+                      key={period}
+                      onPress={() => setSlotPeriod(period)}
+                      style={[styles.periodChip, isSelected && styles.chipSelected]}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: isSelected }}
+                    >
+                      <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
+                        {t(`meals.periods.${period}`)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            )}
+          </View>
+
+          <View style={styles.ingredientsSection}>
+            <Text style={styles.sectionLabel}>{t('meals.ingredientsLabel')}</Text>
+            {ingredients.map((ingredient, index) => (
+              <IngredientRow
+                key={ingredient.id}
+                ingredient={ingredient}
+                existingNames={existingIngredientNames}
+                onChange={(updated) => updateIngredient(index, updated)}
+                onRemove={() => removeIngredient(index)}
+              />
+            ))}
+            <Pressable
+              onPress={() => setIngredients((current) => [...current, createEmptyIngredient()])}
+              style={styles.addIngredientButton}
+              accessibilityRole="button"
+            >
+              <Plus size={16} color={colors.primary} />
+              <Text style={styles.addIngredientText}>{t('meals.addIngredient')}</Text>
+            </Pressable>
+          </View>
+
+          <Pressable
+            onPress={() => void handleSubmit()}
+            disabled={isSubmitting}
+            style={({ pressed }) => [styles.submitButton, (pressed || isSubmitting) && styles.submitButtonPressed]}
+            accessibilityRole="button"
+          >
+            <Text style={styles.submitButtonText}>
+              {isSubmitting
+                ? initial
+                  ? t('meals.saveLoading')
+                  : t('meals.submitLoading')
+                : initial
+                  ? t('meals.saveButton')
+                  : t('meals.submitButton')}
+            </Text>
+          </Pressable>
+      </KeyboardAwareScrollView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.background },
+  backButton: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, marginLeft: spacing.sm },
+  backLabel: { ...typography.bodyMedium, color: colors.textPrimary },
+  scrollContent: { padding: spacing.lg, paddingBottom: spacing.xl },
+  title: { ...typography.h1, color: colors.textPrimary, marginBottom: spacing.lg },
+  votesSection: {
+    marginBottom: spacing.lg,
+    paddingBottom: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  votesSectionLabel: { ...typography.caption, color: colors.textSecondary, marginBottom: spacing.xs },
+  servingsRow: { flexDirection: 'row', gap: spacing.sm },
+  servingsField: { flex: 1 },
+  scaleHint: { ...typography.caption, color: colors.primary, marginTop: -spacing.sm, marginBottom: spacing.md },
+  sectionLabel: { ...typography.caption, color: colors.textSecondary, marginBottom: spacing.xs },
+  cookSection: { marginBottom: spacing.md },
+  cookRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  cookChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 40,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radii.full,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  cookChipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
+  cookChipText: { ...typography.caption, color: colors.textPrimary, fontWeight: '600' },
+  cookChipTextSelected: { color: colors.surface },
+  slotSection: { marginBottom: spacing.md },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  periodRow: { marginTop: spacing.sm },
+  chip: {
+    minHeight: 36,
+    paddingHorizontal: spacing.sm,
+    justifyContent: 'center',
+    borderRadius: radii.full,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  periodChip: {
+    flex: 1,
+    minHeight: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.full,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipText: { ...typography.caption, color: colors.textPrimary, fontWeight: '600' },
+  chipTextSelected: { color: colors.surface },
+  ingredientsSection: { marginBottom: spacing.md },
+  addIngredientButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    minHeight: 44,
+    borderRadius: radii.md,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    borderStyle: 'dashed',
+    marginTop: spacing.xs,
+  },
+  addIngredientText: { ...typography.bodyMedium, color: colors.primary },
+  submitButton: {
+    minHeight: 52,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primary,
+    borderRadius: radii.full,
+    marginTop: spacing.sm,
+  },
+  submitButtonPressed: { opacity: 0.85 },
+  submitButtonText: { ...typography.bodyMedium, color: colors.surface, fontSize: 16 },
+});

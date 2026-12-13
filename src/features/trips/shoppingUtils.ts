@@ -1,0 +1,118 @@
+import type { Meal, MealIngredient } from '../../types/meal';
+import type { AggregatedShoppingLine, ShoppingCategoryId, ShoppingItem } from '../../types/shopping';
+
+// Identifiant stable d'un ingrédient = nom+unité normalisés — c'est aussi
+// l'id du document Firestore trips/{tripId}/shoppingItems/{key} qui porte
+// son état coché/assigné/catégorie. Neutralise les caractères invalides
+// dans un id de document Firestore ('/', etc.), quel que soit le nom tapé.
+// Porté de references/vacances-copains/App.jsx (const ingKey).
+export function ingredientKey(name: string, unit: string): string {
+  return `${name.trim().toLowerCase()}||${unit}`.replace(/[/#[\]]/g, '-');
+}
+
+// Quantité d'un ingrédient mise à l'échelle des couverts réellement prévus
+// pour ce repas (la quantité brute stockée est toujours écrite pour
+// recipeServings personnes).
+export function scaledIngredientQty(meal: Meal, ingredient: MealIngredient): number {
+  const base = meal.recipeServings || meal.servings;
+  return ingredient.qty * (meal.servings / base);
+}
+
+// Agrège les ingrédients de tous les repas planifiés ou non, sous forme de
+// lignes de courses (une par nom+unité), en additionnant les quantités à
+// l'échelle et en listant les plats contributeurs. Recalculée en direct à
+// chaque changement des repas — jamais persistée elle-même (seul l'état
+// coché/assigné/catégorie de chaque ligne vit dans shoppingItems). Porté de
+// la fonction `shopping` (useMemo) de la référence.
+export function computeShoppingLines(meals: Meal[], itemStates: ShoppingItem[]): AggregatedShoppingLine[] {
+  const stateByKey = new Map(itemStates.filter((item) => !item.manual).map((item) => [item.id, item]));
+  const lines = new Map<string, AggregatedShoppingLine>();
+  // Catégorie choisie sur l'ingrédient à la création d'un repas — sert de
+  // suggestion tant que personne ne l'a explicitement (re)catégorisée dans
+  // Courses (state.category, qui prend le dessus s'il est renseigné).
+  const suggestedCategoryByKey = new Map<string, ShoppingCategoryId>();
+
+  meals.forEach((meal) => {
+    meal.ingredients.forEach((ingredient) => {
+      const key = ingredientKey(ingredient.name, ingredient.unit);
+      const existing = lines.get(key);
+      const dish = { mealId: meal.id, title: meal.title, day: meal.slot?.day ?? null, period: meal.slot?.period ?? null };
+
+      if (ingredient.category && !suggestedCategoryByKey.has(key)) {
+        suggestedCategoryByKey.set(key, ingredient.category);
+      }
+
+      if (existing) {
+        existing.qty += scaledIngredientQty(meal, ingredient);
+        if (!existing.dishes.some((d) => d.mealId === meal.id)) existing.dishes.push(dish);
+      } else {
+        lines.set(key, {
+          key,
+          name: ingredient.name,
+          unit: ingredient.unit,
+          qty: scaledIngredientQty(meal, ingredient),
+          dishes: [dish],
+          state: stateByKey.get(key) ?? null,
+        });
+      }
+    });
+  });
+
+  lines.forEach((line, key) => {
+    if (line.state?.category) return;
+    const suggested = suggestedCategoryByKey.get(key);
+    if (!suggested) return;
+    line.state = { ...(line.state ?? emptyShoppingState(key)), category: suggested };
+  });
+
+  return [...lines.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function emptyShoppingState(id: string): ShoppingItem {
+  return { id, manual: false, done: false, assignedTo: null, category: null, name: null, qty: null, unit: null };
+}
+
+// Suggestion de nom d'ingrédient proche (faute de frappe, abréviation,
+// pluriel) — jamais une fusion automatique, juste une proposition qu'on
+// confirme ou ignore. Porté tel quel de la référence (normalizeIngName /
+// levenshtein / findSimilarName).
+const DIACRITICS_PATTERN = /[̀-ͯ]/g;
+
+function normalizeIngredientName(value: string): string {
+  return value.trim().toLowerCase().normalize('NFD').replace(DIACRITICS_PATTERN, '');
+}
+
+function levenshteinDistance(a: string, b: string): number {
+  const m = a.length;
+  const n = b.length;
+  const dp: number[][] = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(0));
+  for (let i = 0; i <= m; i++) dp[i][0] = i;
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      dp[i][j] = a[i - 1] === b[j - 1] ? dp[i - 1][j - 1] : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+    }
+  }
+  return dp[m][n];
+}
+
+// Retourne le nom existant proche du nom saisi, ou null si aucun ne l'est
+// (ou si le nom saisi est trop court pour que la comparaison ait du sens).
+export function findSimilarIngredientName(name: string, existingNames: string[]): string | null {
+  const normalized = normalizeIngredientName(name);
+  if (normalized.length < 3) return null;
+
+  for (const candidate of existingNames) {
+    const normalizedCandidate = normalizeIngredientName(candidate);
+    if (normalizedCandidate === normalized || normalizedCandidate.length < 3) continue;
+
+    const shorterLength = Math.min(normalizedCandidate.length, normalized.length);
+    const isPrefix =
+      (normalizedCandidate.startsWith(normalized) || normalized.startsWith(normalizedCandidate)) &&
+      shorterLength >= 4;
+    const isTypo = shorterLength >= 5 && levenshteinDistance(normalized, normalizedCandidate) <= 2;
+
+    if (isPrefix || isTypo) return candidate;
+  }
+  return null;
+}

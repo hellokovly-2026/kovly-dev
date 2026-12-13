@@ -42,5 +42,8 @@ yarn-error.*
 # typescript
 *.tsbuildinfo
 
+# cloud functions (sortie compilée, jamais committée)
+functions/lib/
+
 # fichiers de référence perso (contiennent des données personnelles) — jamais committés
 references/

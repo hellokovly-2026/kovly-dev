@@ -1,17 +1,18 @@
-// Palette des 10 couleurs standards attribuables à un membre. Dupliquée dans
-// firestore.rules (les règles ne peuvent pas importer de code TS) — garder les
-// deux listes synchronisées si la palette change.
+// Palette des 10 couleurs standards attribuables à un membre — identité
+// visuelle "vacances/jaune" reprise de references/vacances-copains/App.jsx
+// (const PALETTE). Dupliquée dans firestore.rules (les règles ne peuvent pas
+// importer de code TS) — garder les deux listes synchronisées si elle change.
 export const MEMBER_COLORS = [
-  '#F94144',
-  '#F3722C',
-  '#F8961E',
-  '#F9C74F',
-  '#90BE6D',
-  '#43AA8B',
-  '#4D908E',
-  '#577590',
-  '#277DA1',
-  '#9C6ADE',
+  '#E4572E',
+  '#2FA69A',
+  '#3B6EA5',
+  '#C9A227',
+  '#8E5AA8',
+  '#D6336C',
+  '#1E8A73',
+  '#E8833A',
+  '#5C6BC0',
+  '#B0413E',
 ] as const;
 
 export type MemberColor = (typeof MEMBER_COLORS)[number];
@@ -30,7 +31,7 @@ export interface Trip {
   name: string;
   startDate: Date;
   endDate: Date;
-  destination: TripDestination | null;
+  destinations: TripDestination[];
   status: TripStatus;
   createdBy: string;
   createdAt: Date;
@@ -43,13 +44,17 @@ export interface Member {
   photoURL: string | null;
   initials: string;
   joinedAt: Date;
+  // Dernière visite de l'écran Activités par ce membre — sert à distinguer
+  // les propositions "nouvelles depuis la dernière connexion". null tant que
+  // le membre n'a jamais ouvert l'écran.
+  activitiesSeenAt: Date | null;
 }
 
 export interface CreateTripInput {
   name: string;
   startDate: Date;
   endDate: Date;
-  destination?: TripDestination | null;
+  destinations?: TripDestination[];
 }
 
 export interface JoinTripInput {

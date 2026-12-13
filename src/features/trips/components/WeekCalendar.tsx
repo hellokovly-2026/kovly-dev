@@ -1,0 +1,227 @@
+import { useState } from 'react';
+import { type LayoutChangeEvent, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { colors, radii, spacing, typography } from '../../../theme';
+import { ACTIVITY_CATEGORIES, type Activity } from '../../../types/activity';
+import { formatDayNumber, formatTimeOfDay, formatWeekdayShort, toDayKey } from '../utils';
+
+interface WeekCalendarProps {
+  days: Date[];
+  activitiesByDay: Record<string, Activity[]>;
+  onOpen: (activity: Activity) => void;
+  locale: string;
+}
+
+const ROW_HEIGHT = 50;
+const HOUR_COLUMN_WIDTH = 32;
+const DEFAULT_START_HOUR = 8;
+const DEFAULT_END_HOUR = 24;
+// Assez grand pour montrer 8h-20h sans avoir à défiler (13 lignes) sur la
+// plupart des écrans, tout en restant borné sur les petits appareils.
+const GRID_MAX_HEIGHT = 650;
+// "Semaine glissante" : jusqu'à 7 jours tiennent directement dans la
+// largeur de l'écran (comme la référence) ; au-delà, la largeur de colonne
+// reste celle d'une semaine de 7 et on défile horizontalement pour voir la
+// suite, plutôt que de rétrécir indéfiniment les colonnes.
+const MAX_VISIBLE_COLUMNS = 7;
+const FALLBACK_CONTAINER_WIDTH = 320;
+
+interface PositionedEvent {
+  activity: Activity;
+  start: number;
+  end: number;
+  col: number;
+  ncols: number;
+}
+
+// Portage direct de layoutDay() de references/vacances-copains/App.jsx :
+// regroupe les activités qui se chevauchent en "clusters" et leur attribue
+// une colonne chacune (col/ncols) pour un affichage côte à côte plutôt qu'un
+// empilement illisible.
+function layoutDayEvents(activities: Activity[]): PositionedEvent[] {
+  const events: PositionedEvent[] = activities
+    .filter((a) => a.slot)
+    .map((a) => ({ activity: a, start: a.slot!.startMinutes, end: a.slot!.endMinutes, col: 0, ncols: 1 }))
+    .sort((x, y) => x.start - y.start || x.end - y.end);
+
+  const out: PositionedEvent[] = [];
+  let cluster: PositionedEvent[] = [];
+  let clusterEnd = -1;
+
+  function flush() {
+    const colsEnd: number[] = [];
+    cluster.forEach((ev) => {
+      let placed = -1;
+      for (let c = 0; c < colsEnd.length; c++) {
+        if (colsEnd[c] <= ev.start) {
+          placed = c;
+          break;
+        }
+      }
+      if (placed < 0) {
+        placed = colsEnd.length;
+        colsEnd.push(ev.end);
+      } else {
+        colsEnd[placed] = ev.end;
+      }
+      ev.col = placed;
+    });
+    cluster.forEach((ev) => {
+      ev.ncols = colsEnd.length;
+      out.push(ev);
+    });
+    cluster = [];
+    clusterEnd = -1;
+  }
+
+  events.forEach((ev) => {
+    if (cluster.length && ev.start >= clusterEnd) flush();
+    cluster.push(ev);
+    clusterEnd = Math.max(clusterEnd, ev.end);
+  });
+  if (cluster.length) flush();
+
+  return out;
+}
+
+export default function WeekCalendar({ days, activitiesByDay, onOpen, locale }: WeekCalendarProps) {
+  const [containerWidth, setContainerWidth] = useState(FALLBACK_CONTAINER_WIDTH);
+
+  function handleLayout(event: LayoutChangeEvent) {
+    setContainerWidth(event.nativeEvent.layout.width);
+  }
+
+  const dayColumnWidth = Math.max((containerWidth - HOUR_COLUMN_WIDTH) / Math.min(days.length, MAX_VISIBLE_COLUMNS), 64);
+
+  const allPlanned = Object.values(activitiesByDay).flat();
+  // La plage d'heures s'élargit si une activité déborde de la journée
+  // "classique" 8h-24h, pour ne jamais couper un évènement.
+  const startHour = Math.min(DEFAULT_START_HOUR, ...allPlanned.map((a) => Math.floor(a.slot!.startMinutes / 60)));
+  const endHourRaw = Math.max(DEFAULT_END_HOUR, ...allPlanned.map((a) => Math.ceil(a.slot!.endMinutes / 60)));
+  const endHour = Math.min(endHourRaw, 24);
+  const hours = Array.from({ length: endHour - startHour }, (_, i) => startHour + i);
+  const gridHeight = hours.length * ROW_HEIGHT;
+
+  return (
+    // La mesure se fait sur cette View (dont la largeur suit fidèlement le
+    // parent via flexbox), pas sur le ScrollView horizontal juste en dessous
+    // — un ScrollView sans style explicite se dimensionne sur son contenu,
+    // qui dépendait lui-même de containerWidth : une boucle qui bloquait la
+    // grille sur la largeur de repli (trop étroite) dès le premier rendu.
+    <View style={styles.card} onLayout={handleLayout}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={days.length > MAX_VISIBLE_COLUMNS}>
+        <View>
+          <View style={styles.headerRow}>
+            <View style={styles.corner} />
+            {days.map((day) => (
+              <View key={toDayKey(day)} style={[styles.dayHeaderCell, { width: dayColumnWidth }]}>
+                <Text style={styles.dayHeaderDow}>{formatWeekdayShort(day, locale)}</Text>
+                <Text style={styles.dayHeaderNum}>{formatDayNumber(day, locale)}</Text>
+              </View>
+            ))}
+          </View>
+
+          <ScrollView style={styles.verticalScroll} nestedScrollEnabled>
+            <View style={styles.gridRow}>
+              <View style={styles.hourColumn}>
+                {hours.map((hour) => (
+                  <View key={hour} style={[styles.hourCell, { height: ROW_HEIGHT }]}>
+                    <Text style={styles.hourLabel}>{hour}h</Text>
+                  </View>
+                ))}
+              </View>
+
+              {days.map((day) => {
+                const dayKey = toDayKey(day);
+                const events = layoutDayEvents(activitiesByDay[dayKey] ?? []);
+                return (
+                  <View key={dayKey} style={[styles.dayColumn, { width: dayColumnWidth, height: gridHeight }]}>
+                    {hours.map((hour, index) => (
+                      <View key={hour} style={[styles.gridLine, { top: index * ROW_HEIGHT }]} />
+                    ))}
+                    {events.map(({ activity, start, end, col, ncols }) => {
+                      const category =
+                        ACTIVITY_CATEGORIES.find((c) => c.id === activity.category) ?? ACTIVITY_CATEGORIES[0];
+                      const top = (start / 60 - startHour) * ROW_HEIGHT;
+                      const height = Math.max(((end - start) / 60) * ROW_HEIGHT - 2, 22);
+                      return (
+                        <Pressable
+                          key={activity.id}
+                          onPress={() => onOpen(activity)}
+                          style={[
+                            styles.event,
+                            {
+                              top,
+                              height,
+                              left: `${(col / ncols) * 100}%`,
+                              width: `${100 / ncols}%`,
+                              backgroundColor: category.color,
+                            },
+                          ]}
+                        >
+                          <Text style={styles.eventTime} numberOfLines={1}>
+                            {formatTimeOfDay(start, locale)}
+                          </Text>
+                          <Text style={styles.eventName} numberOfLines={2}>
+                            {activity.name}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                );
+              })}
+            </View>
+          </ScrollView>
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: 'hidden',
+    shadowColor: '#22304A',
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
+  },
+  headerRow: { flexDirection: 'row', backgroundColor: colors.textPrimary },
+  corner: { width: HOUR_COLUMN_WIDTH },
+  dayHeaderCell: {
+    paddingVertical: spacing.xs,
+    alignItems: 'center',
+    borderLeftWidth: 1,
+    borderColor: 'rgba(255,255,255,0.12)',
+  },
+  dayHeaderDow: {
+    ...typography.caption,
+    fontSize: 9,
+    fontWeight: '700',
+    color: colors.primary,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  dayHeaderNum: { ...typography.bodyMedium, color: colors.surface, fontSize: 14 },
+  verticalScroll: { maxHeight: GRID_MAX_HEIGHT },
+  gridRow: { flexDirection: 'row' },
+  hourColumn: { width: HOUR_COLUMN_WIDTH },
+  hourCell: { justifyContent: 'flex-start', alignItems: 'flex-end', paddingRight: 4 },
+  hourLabel: { ...typography.caption, fontSize: 9, color: colors.textSecondary, marginTop: -6 },
+  dayColumn: { borderLeftWidth: 1, borderColor: colors.border, position: 'relative' },
+  gridLine: { position: 'absolute', left: 0, right: 0, borderTopWidth: 1, borderColor: colors.border },
+  event: {
+    position: 'absolute',
+    borderRadius: radii.sm,
+    padding: 4,
+    overflow: 'hidden',
+  },
+  eventTime: { ...typography.caption, fontSize: 9, fontWeight: '700', color: colors.surface },
+  eventName: { ...typography.caption, fontSize: 10, fontWeight: '600', color: colors.surface },
+});

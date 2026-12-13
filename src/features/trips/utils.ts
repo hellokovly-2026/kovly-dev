@@ -1,0 +1,117 @@
+import type { User } from 'firebase/auth';
+
+// Prénom Firebase (Google/Apple le renseignent) sinon partie locale de l'email
+// (cas du compte email/mot de passe, où displayName reste null par défaut).
+export function getUserDisplayName(user: User | null): string {
+  if (!user) return '';
+  return user.displayName?.split(' ')[0] ?? user.email?.split('@')[0] ?? '';
+}
+
+export function getInitials(name: string): string {
+  return name.trim().slice(0, 2).toUpperCase() || '?';
+}
+
+export function formatDateRange(start: Date, end: Date, locale: string): string {
+  const sameMonth = start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear();
+  if (sameMonth) {
+    const day = new Intl.DateTimeFormat(locale, { day: 'numeric' });
+    const monthYear = new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric' });
+    return `${day.format(start)} – ${day.format(end)} ${monthYear.format(end)}`;
+  }
+  const full = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' });
+  return `${full.format(start)} – ${full.format(end)}`;
+}
+
+// Liste des jours du voyage (bornes incluses) — sert à proposer un créneau
+// planifié directement depuis la création d'une activité.
+export function getTripDays(start: Date, end: Date): Date[] {
+  const days: Date[] = [];
+  const cursor = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  const last = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+  while (cursor <= last) {
+    days.push(new Date(cursor));
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return days;
+}
+
+// Clé stable et triable pour un jour de voyage, stockée sur ActivitySlot.day
+// (indépendante du fuseau/de la locale, contrairement à toISOString()).
+export function toDayKey(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function parseDayKey(key: string): Date {
+  const [year, month, day] = key.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+export function formatDayLabel(date: Date, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short' }).format(date);
+}
+
+// Version compacte (sans le mois) pour les badges à espace réduit, ex :
+// "lun. 13" plutôt que "lun. 13 août" — le voyage donne déjà le contexte du
+// mois.
+export function formatDayShort(date: Date, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric' }).format(date);
+}
+
+// Jour de la semaine seul et numéro du jour seul — utilisés séparément (sur
+// deux lignes) dans DayStrip et l'en-tête de WeekCalendar, façon
+// references/vacances-copains/App.jsx (vc-dow / vc-dnum).
+export function formatWeekdayShort(date: Date, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(date);
+}
+
+export function formatDayNumber(date: Date, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { day: 'numeric' }).format(date);
+}
+
+// Formate des minutes depuis minuit (ActivitySlot.startMinutes/endMinutes)
+// en heure lisible, ex : 14:00 (fr) ou 2:00 PM (en).
+export function formatTimeOfDay(minutes: number, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(minutesToTimeDate(minutes));
+}
+
+// Conversions entre minutes-depuis-minuit (stockage) et Date (attendu par
+// @react-native-community/datetimepicker en mode "time") — partagées entre
+// SlotFields, ActivityForm et PlanActivityModal.
+export function minutesToTimeDate(minutes: number): Date {
+  const date = new Date();
+  date.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0);
+  return date;
+}
+
+export function timeDateToMinutes(date: Date): number {
+  return date.getHours() * 60 + date.getMinutes();
+}
+
+// Map id -> liste des items en conflit d'horaire avec lui : deux créneaux
+// planifiés le même jour se chevauchent dès qu'ils se recoupent strictement
+// (des créneaux qui se touchent bord à bord, ex. 12:00-14:00 et 14:00-17:00,
+// ne comptent pas comme un conflit). O(n²) mais n reste petit (activités
+// d'un seul voyage). Retourne les items eux-mêmes (pas juste leurs ids) pour
+// que l'appelant puisse afficher leur nom sur le badge de conflit.
+export function findConflicts<T extends { id: string; slot: { day: string; startMinutes: number; endMinutes: number } | null }>(
+  items: T[]
+): Map<string, T[]> {
+  const conflicts = new Map<string, T[]>();
+  const planned = items.filter((item): item is T & { slot: NonNullable<T['slot']> } => item.slot !== null);
+  for (let i = 0; i < planned.length; i++) {
+    for (let j = i + 1; j < planned.length; j++) {
+      const a = planned[i];
+      const b = planned[j];
+      if (a.slot.day === b.slot.day && a.slot.startMinutes < b.slot.endMinutes && b.slot.startMinutes < a.slot.endMinutes) {
+        if (!conflicts.has(a.id)) conflicts.set(a.id, []);
+        if (!conflicts.has(b.id)) conflicts.set(b.id, []);
+        conflicts.get(a.id)!.push(b);
+        conflicts.get(b.id)!.push(a);
+      }
+    }
+  }
+  return conflicts;
+}

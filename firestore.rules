@@ -24,28 +24,120 @@ service cloud.firestore {
     // les règles ne peuvent pas importer de code TS.
     function isValidMemberColor(color) {
       return color in [
-        '#F94144', '#F3722C', '#F8961E', '#F9C74F', '#90BE6D',
-        '#43AA8B', '#4D908E', '#577590', '#277DA1', '#9C6ADE'
+        '#E4572E', '#2FA69A', '#3B6EA5', '#C9A227', '#8E5AA8',
+        '#D6336C', '#1E8A73', '#E8833A', '#5C6BC0', '#B0413E'
       ];
     }
 
-    function isValidDestination(dest) {
-      return dest == null ||
-        (
-          dest is map &&
-          dest.keys().hasAll(['name', 'lat', 'lng', 'country']) &&
-          dest.name is string &&
-          dest.lat is number &&
-          dest.lng is number &&
-          dest.country is string
-        );
+    // Doit rester synchronisée avec ACTIVITY_CATEGORIES dans src/types/activity.ts.
+    function isValidActivityCategory(category) {
+      return category in ['loisirs', 'culturel', 'sportif', 'detente', 'gastro', 'sortie'];
+    }
+
+    // Doit rester synchronisée avec ACTIVITY_MOMENTS dans src/types/activity.ts.
+    function isValidActivityMoment(moment) {
+      return moment in ['journee', 'matin', 'apresmidi', 'soir', 'any'];
+    }
+
+    // Participants réels (distinct du vote) : null = pas encore forcé (la
+    // liste par défaut est calculée côté client à partir des votants "Oui"),
+    // sinon une liste explicite d'uids plafonnée comme `cooks`/`ingredients`
+    // côté repas (pas de déroulé élément par élément, cf. isValidShoppingItemShape).
+    function isValidParticipants(participants) {
+      return participants == null || (participants is list && participants.size() <= 30);
+    }
+
+    // null = non planifié (valeur par défaut). Sinon, un jour du voyage
+    // ('YYYY-MM-DD') + une heure de début/fin en minutes depuis minuit.
+    function isValidActivitySlot(slot) {
+      return slot == null ||
+        (slot is map &&
+          slot.keys().hasAll(['day', 'startMinutes', 'endMinutes']) &&
+          slot.day is string && slot.day.size() > 0 &&
+          slot.startMinutes is number && slot.startMinutes >= 0 && slot.startMinutes < 1440 &&
+          slot.endMinutes is number && slot.endMinutes > slot.startMinutes && slot.endMinutes <= 1440);
+    }
+
+    // Doit rester synchronisée avec MEAL_COURSES dans src/types/meal.ts.
+    function isValidMealCourse(course) {
+      return course in ['entree', 'plat', 'dessert'];
+    }
+
+    // Doit rester synchronisée avec MEAL_PERIODS dans src/types/meal.ts.
+    function isValidMealPeriod(period) {
+      return period in ['midi', 'soir'];
+    }
+
+    // null = proposition non planifiée (comme les activités). Sinon, un jour
+    // du voyage ('YYYY-MM-DD') + Midi ou Soir — pas d'horaire précis pour
+    // un repas, contrairement aux activités.
+    function isValidMealSlot(slot) {
+      return slot == null ||
+        (slot is map &&
+          slot.keys().hasAll(['day', 'period']) &&
+          slot.day is string && slot.day.size() > 0 &&
+          isValidMealPeriod(slot.period));
+    }
+
+    // Doit rester synchronisée avec SHOPPING_UNITS dans src/types/meal.ts.
+    function isValidShoppingUnit(unit) {
+      return unit in ['pieces', 'sachet', 'boite', 'grammes', 'litre', 'kg'];
+    }
+
+    // Doit rester synchronisée avec SHOPPING_CATEGORIES dans src/types/shopping.ts.
+    function isValidShoppingCategory(category) {
+      return category in
+        ['fruits_legumes', 'viande_poisson', 'frais', 'surgeles', 'epicerie', 'boissons', 'autres'];
+    }
+
+    // Une même sous-collection porte deux natures d'article (voir
+    // src/types/shopping.ts) : un article manuel doit avoir nom/quantité/
+    // unité valides ; un article dérivé (état d'un ingrédient identifié par
+    // sa clé nom+unité) ne doit PAS porter ces champs — son nom/quantité
+    // viennent de l'agrégation en direct des repas côté client, jamais de
+    // ce document.
+    function isValidShoppingItemShape(data) {
+      return data.manual is bool &&
+        data.done is bool &&
+        (data.assignedTo == null || data.assignedTo is string) &&
+        (data.category == null || isValidShoppingCategory(data.category)) &&
+        (data.manual == true
+          ? (data.name is string && data.name.size() > 0 &&
+             data.qty is number && data.qty > 0 &&
+             isValidShoppingUnit(data.unit))
+          : ((!('name' in data) || data.name == null) &&
+             (!('qty' in data) || data.qty == null) &&
+             (!('unit' in data) || data.unit == null)));
+    }
+
+    function isValidDestinationShape(dest) {
+      return dest is map &&
+        dest.keys().hasAll(['name', 'lat', 'lng', 'country']) &&
+        dest.name is string &&
+        dest.lat is number &&
+        dest.lng is number &&
+        dest.country is string;
+    }
+
+    // Le langage des règles Firestore n'a pas de boucle : on déroule
+    // manuellement la validation par élément jusqu'à un maximum de 5
+    // destinations (largement suffisant pour un voyage), plutôt que de se
+    // contenter d'une vérification de forme globale sur la liste.
+    function isValidDestinationsList(list) {
+      return list is list &&
+        list.size() <= 5 &&
+        (list.size() < 1 || isValidDestinationShape(list[0])) &&
+        (list.size() < 2 || isValidDestinationShape(list[1])) &&
+        (list.size() < 3 || isValidDestinationShape(list[2])) &&
+        (list.size() < 4 || isValidDestinationShape(list[3])) &&
+        (list.size() < 5 || isValidDestinationShape(list[4]));
     }
 
     function hasValidTripShape(data) {
       return data.name is string && data.name.size() > 0 &&
         data.startDate is timestamp &&
         data.endDate is timestamp &&
-        isValidDestination(data.destination);
+        isValidDestinationsList(data.destinations);
     }
 
     match /trips/{tripId} {
@@ -76,9 +168,12 @@ service cloud.firestore {
         allow read: if isSignedIn();
 
         // Un utilisateur ne peut créer que son propre document membre
-        // ("rejoindre"), et seulement sur un voyage qui existe déjà.
+        // ("rejoindre"), et seulement sur un voyage qui existe déjà. Le champ
+        // `uid` (redondant avec l'ID du document) est requis pour permettre à
+        // getUserTrips de retrouver ses voyages via une requête collectionGroup.
         allow create: if isSignedIn() &&
           request.auth.uid == memberId &&
+          request.resource.data.uid == memberId &&
           exists(/databases/$(database)/documents/trips/$(tripId)) &&
           request.resource.data.displayName is string &&
           request.resource.data.displayName.size() > 0 &&
@@ -86,22 +181,180 @@ service cloud.firestore {
           (request.resource.data.photoURL == null || request.resource.data.photoURL is string) &&
           request.resource.data.initials is string &&
           request.resource.data.initials.size() > 0 &&
-          request.resource.data.joinedAt == request.time;
+          request.resource.data.joinedAt == request.time &&
+          (!('activitiesSeenAt' in request.resource.data) ||
+            request.resource.data.activitiesSeenAt == null ||
+            request.resource.data.activitiesSeenAt is timestamp);
 
         // Un utilisateur ne peut modifier que son propre document membre.
+        // activitiesSeenAt n'est volontairement pas figé : il change à
+        // chaque visite de l'écran Activités (voir markActivitiesSeen).
         allow update: if isSignedIn() &&
           request.auth.uid == memberId &&
+          request.resource.data.uid == resource.data.uid &&
           request.resource.data.displayName is string &&
           request.resource.data.displayName.size() > 0 &&
           isValidMemberColor(request.resource.data.color) &&
           (request.resource.data.photoURL == null || request.resource.data.photoURL is string) &&
           request.resource.data.initials is string &&
           request.resource.data.initials.size() > 0 &&
-          request.resource.data.joinedAt == resource.data.joinedAt;
+          request.resource.data.joinedAt == resource.data.joinedAt &&
+          (!('activitiesSeenAt' in request.resource.data) ||
+            request.resource.data.activitiesSeenAt == null ||
+            request.resource.data.activitiesSeenAt is timestamp);
 
         // Quitter un voyage n'est pas dans le périmètre de cette étape.
         allow delete: if false;
       }
+
+      match /activities/{activityId} {
+        // Comme pour le trip lui-même : connaître l'ID du voyage donne accès
+        // en lecture à ses activités. Seule l'écriture (proposer, voter)
+        // exige une réelle appartenance au voyage.
+        allow get: if isSignedIn();
+        allow list: if isSignedIn();
+
+        allow create: if isTripMember(tripId) &&
+          request.resource.data.name is string && request.resource.data.name.size() > 0 &&
+          (request.resource.data.description == null || request.resource.data.description is string) &&
+          isValidActivityCategory(request.resource.data.category) &&
+          isValidActivityMoment(request.resource.data.moment) &&
+          isValidActivitySlot(request.resource.data.slot) &&
+          (request.resource.data.comment == null || request.resource.data.comment is string) &&
+          request.resource.data.proposedBy == request.auth.uid &&
+          request.resource.data.proposedByName is string &&
+          request.resource.data.proposedAt == request.time &&
+          request.resource.data.yesCount == 0 &&
+          request.resource.data.noCount == 0 &&
+          request.resource.data.maybeCount == 0 &&
+          isValidParticipants(request.resource.data.participants);
+
+        // Contrairement à la première version, nom/description/catégorie/
+        // moment/créneau sont désormais modifiables par tout membre (pas
+        // seulement le créateur) — cohérent avec le principe "pas de rôle
+        // organisateur" de CLAUDE.md, et revalidés comme à la création.
+        // Seules la provenance (auteur, date de proposition) restent
+        // immuables : c'est un historique, pas un champ éditable.
+        allow update: if isTripMember(tripId) &&
+          request.resource.data.name is string && request.resource.data.name.size() > 0 &&
+          (request.resource.data.description == null || request.resource.data.description is string) &&
+          isValidActivityCategory(request.resource.data.category) &&
+          isValidActivityMoment(request.resource.data.moment) &&
+          isValidActivitySlot(request.resource.data.slot) &&
+          request.resource.data.proposedBy == resource.data.proposedBy &&
+          request.resource.data.proposedByName == resource.data.proposedByName &&
+          request.resource.data.proposedAt == resource.data.proposedAt &&
+          (request.resource.data.comment == null || request.resource.data.comment is string) &&
+          request.resource.data.yesCount is number && request.resource.data.yesCount >= 0 &&
+          request.resource.data.noCount is number && request.resource.data.noCount >= 0 &&
+          request.resource.data.maybeCount is number && request.resource.data.maybeCount >= 0 &&
+          isValidParticipants(request.resource.data.participants);
+
+        // Tout membre peut supprimer une activité (pas de rôle organisateur,
+        // cf. CLAUDE.md). Les votes associés ne sont pas supprimés en
+        // cascade (Firestore ne le fait pas nativement) mais restent
+        // inaccessibles depuis l'app une fois l'activité disparue.
+        allow delete: if isTripMember(tripId);
+
+        match /votes/{uid} {
+          // Transparence totale des votes pour qui connaît le voyage.
+          allow read: if isSignedIn();
+
+          // Un utilisateur ne peut créer/modifier que son propre vote.
+          allow create, update: if isTripMember(tripId) &&
+            request.auth.uid == uid &&
+            request.resource.data.value in ['yes', 'no', 'maybe'] &&
+            request.resource.data.votedAt == request.time;
+
+          // Retirer son vote n'est pas dans le périmètre de cette étape.
+          allow delete: if false;
+        }
+      }
+
+      match /meals/{mealId} {
+        // Même principe que activities : connaître l'ID du voyage donne
+        // accès en lecture, seule l'écriture exige une réelle appartenance.
+        allow get: if isSignedIn();
+        allow list: if isSignedIn();
+
+        // Pas de validation profonde de chaque ingrédient (liste de taille
+        // variable, dérouler à la main comme pour les destinations serait
+        // disproportionné) — juste sa forme globale et une taille plafonnée.
+        // Le modèle "pas de rôle organisateur" fait qu'on fait confiance aux
+        // membres du voyage pour le contenu, comme partout ailleurs ici.
+        allow create: if isTripMember(tripId) &&
+          request.resource.data.title is string && request.resource.data.title.size() > 0 &&
+          isValidMealCourse(request.resource.data.course) &&
+          request.resource.data.servings is number && request.resource.data.servings > 0 &&
+          request.resource.data.recipeServings is number && request.resource.data.recipeServings > 0 &&
+          (request.resource.data.recipeUrl == null || request.resource.data.recipeUrl is string) &&
+          request.resource.data.cooks is list && request.resource.data.cooks.size() <= 30 &&
+          request.resource.data.ingredients is list && request.resource.data.ingredients.size() <= 40 &&
+          isValidMealSlot(request.resource.data.slot) &&
+          request.resource.data.proposedBy == request.auth.uid &&
+          request.resource.data.proposedByName is string &&
+          request.resource.data.proposedAt == request.time &&
+          request.resource.data.yesCount == 0 &&
+          request.resource.data.noCount == 0;
+
+        // Comme pour les activités : tout est modifiable par tout membre
+        // sauf la provenance (auteur, date de proposition).
+        allow update: if isTripMember(tripId) &&
+          request.resource.data.title is string && request.resource.data.title.size() > 0 &&
+          isValidMealCourse(request.resource.data.course) &&
+          request.resource.data.servings is number && request.resource.data.servings > 0 &&
+          request.resource.data.recipeServings is number && request.resource.data.recipeServings > 0 &&
+          (request.resource.data.recipeUrl == null || request.resource.data.recipeUrl is string) &&
+          request.resource.data.cooks is list && request.resource.data.cooks.size() <= 30 &&
+          request.resource.data.ingredients is list && request.resource.data.ingredients.size() <= 40 &&
+          isValidMealSlot(request.resource.data.slot) &&
+          request.resource.data.proposedBy == resource.data.proposedBy &&
+          request.resource.data.proposedByName == resource.data.proposedByName &&
+          request.resource.data.proposedAt == resource.data.proposedAt &&
+          request.resource.data.yesCount is number && request.resource.data.yesCount >= 0 &&
+          request.resource.data.noCount is number && request.resource.data.noCount >= 0;
+
+        allow delete: if isTripMember(tripId);
+
+        match /votes/{uid} {
+          allow read: if isSignedIn();
+
+          // Vote à deux sens seulement (Oui/Non) — "Pourquoi pas" n'a pas de
+          // sens pour un repas.
+          allow create, update: if isTripMember(tripId) &&
+            request.auth.uid == uid &&
+            request.resource.data.value in ['yes', 'no'] &&
+            request.resource.data.votedAt == request.time;
+
+          allow delete: if false;
+        }
+      }
+
+      match /shoppingItems/{itemId} {
+        allow get: if isSignedIn();
+        allow list: if isSignedIn();
+
+        allow create: if isTripMember(tripId) && isValidShoppingItemShape(request.resource.data);
+
+        // `manual` ne peut pas changer après création : ça corromprait le
+        // sens du document (dérivé <-> manuel).
+        allow update: if isTripMember(tripId) &&
+          request.resource.data.manual == resource.data.manual &&
+          isValidShoppingItemShape(request.resource.data);
+
+        allow delete: if isTripMember(tripId);
+      }
+    }
+
+    // Requêtes collectionGroup('members') (utilisées par getUserTrips) : une
+    // règle nested (match /trips/{tripId}/members/{memberId}) ne s'applique
+    // PAS aux requêtes collectionGroup, il faut ce bloc séparé avec le
+    // wildcard récursif. Un utilisateur ne peut lister QUE ses propres
+    // documents membre, jamais ceux d'un tiers — sinon on recrée une façon
+    // d'énumérer les voyages de quelqu'un d'autre, ce qui casserait le
+    // modèle "accès par ID" du reste de ces règles.
+    match /{path=**}/members/{memberId} {
+      allow list: if isSignedIn() && resource.data.uid == request.auth.uid;
     }
   }
 }
