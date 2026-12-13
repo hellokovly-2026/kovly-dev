@@ -115,6 +115,14 @@ Tout le code est sur GitHub (`hellokovly-2026/kovly-dev`, branche `main`). Ce qu
 
 ## À explorer — V2 et au-delà
 
+### Logement et « qui apporte quoi » (demande du 2026-12-13)
+- **Lien vers l'annonce** du logement (Airbnb, Abritel, Gîtes de France…) : un ou plusieurs liens sur la fiche du voyage, avec un aperçu (titre, photo) si possible
+- **Consignes d'arrivée** : un texte libre partagé (adresse, code de la boîte à clés, wifi, heure d'arrivée, parking, règles de la maison), modifiable par tous les membres, visible en un geste depuis l'en-tête du voyage
+- **Ce qu'il faut apporter** : une liste d'objets (draps, serviettes, jeux, enceinte, barbecue…) proposés par n'importe quel membre
+- **Qui apporte quoi** : chaque membre peut dire « je m'en occupe » sur un objet, comme l'assignation des articles de courses
+- À cadrer : réutiliser la mécanique de la liste de courses (articles manuels + assignation) dans une liste « À apporter » séparée, plutôt que de mélanger avec les courses alimentaires ; les consignes d'arrivée peuvent contenir des infos sensibles (codes) → lisibles par les membres du voyage uniquement, comme le reste
+- Impact modèle de données : champs `listingUrls` et `arrivalInfo` sur le document trip (ou un document `trips/{id}/info/lodging`), sous-collection `trips/{id}/bringItems/{id}` avec `assignedTo`
+
 ### Type de séjour (déclenche des vues/fonctionnalités adaptées)
 - Une fois le séjour créé, permettre de sélectionner un "type de séjour"
 - Selon le type coché, déclencher des vues ou fonctionnalités différentes/adaptées (ex: un séjour "van/road trip" n'a pas les mêmes besoins qu'un "week-end ville" ou un "séjour à la mer")
