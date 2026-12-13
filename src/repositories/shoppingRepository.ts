@@ -73,14 +73,20 @@ export async function setShoppingItemCategory(
 
 export async function addManualShoppingItem(
   tripId: string,
-  input: { name: string; qty: number; unit: ShoppingUnit }
+  input: {
+    name: string;
+    qty: number;
+    unit: ShoppingUnit;
+    category?: ShoppingCategoryId | null;
+    assignedTo?: string | null;
+  }
 ): Promise<string> {
   const itemRef = doc(collection(db, 'trips', tripId, 'shoppingItems'));
   await setDoc(itemRef, {
     manual: true,
     done: false,
-    assignedTo: null,
-    category: null,
+    assignedTo: input.assignedTo ?? null,
+    category: input.category ?? null,
     name: input.name,
     qty: input.qty,
     unit: input.unit,

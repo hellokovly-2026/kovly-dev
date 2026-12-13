@@ -36,7 +36,7 @@ import {
 } from '../../../types/meal';
 import { SHOPPING_CATEGORIES, type ShoppingCategoryId, type ShoppingItem } from '../../../types/shopping';
 import type { Member, Trip } from '../../../types/trip';
-import ManualItemFormModal from '../components/ManualItemFormModal';
+import ManualItemFormModal, { type ManualItemInput } from '../components/ManualItemFormModal';
 import MealCard from '../components/MealCard';
 import MealForm from '../components/MealForm';
 import MemberAvatar from '../components/MemberAvatar';
@@ -251,6 +251,24 @@ export default function MealsScreen() {
 
   const remainingCount = filteredRows.filter((row) => !row.done).length;
 
+  // Rayon "confié" à quelqu'un : tous ses articles assignés le sont à la
+  // même personne. Sert à proposer de lui confier aussi un nouvel article.
+  const categoryAssignees = useMemo(() => {
+    const assigneesByCategory = new Map<ShoppingCategoryId, Set<string>>();
+    allRows.forEach((row) => {
+      if (!row.category || !row.assignedTo) return;
+      const set = assigneesByCategory.get(row.category) ?? new Set<string>();
+      set.add(row.assignedTo);
+      assigneesByCategory.set(row.category, set);
+    });
+    const result: Partial<Record<ShoppingCategoryId, Member>> = {};
+    assigneesByCategory.forEach((uids, categoryId) => {
+      const member = uids.size === 1 ? membersByUid[[...uids][0]] : undefined;
+      if (member) result[categoryId] = member;
+    });
+    return result;
+  }, [allRows, membersByUid]);
+
   const rowsByCategory = useMemo(() => {
     const groups = new Map<string, DisplayRow[]>();
     filteredRows.forEach((row) => {
@@ -337,11 +355,15 @@ export default function MealsScreen() {
     setCollapsedCategories(allExpanded ? new Set(visibleCategoryIds) : new Set());
   }
 
-  async function handleManualItemSubmit(input: { name: string; qty: number; unit: ShoppingUnit }) {
+  async function handleManualItemSubmit({ assignTo, ...fields }: ManualItemInput) {
     if (manualItemTarget === 'add') {
-      await addManualShoppingItem(tripId, input);
+      await addManualShoppingItem(tripId, { ...fields, assignedTo: assignTo ?? null });
     } else if (manualItemTarget) {
-      await updateManualShoppingItem(tripId, manualItemTarget.id, { ...manualItemTarget, ...input });
+      await updateManualShoppingItem(tripId, manualItemTarget.id, {
+        ...manualItemTarget,
+        ...fields,
+        assignedTo: assignTo ?? manualItemTarget.assignedTo,
+      });
     }
   }
 
@@ -614,9 +636,16 @@ export default function MealsScreen() {
         visible={manualItemTarget !== null}
         initial={
           manualItemTarget && manualItemTarget !== 'add'
-            ? { name: manualItemTarget.name ?? '', qty: manualItemTarget.qty ?? 1, unit: manualItemTarget.unit ?? 'pieces' }
+            ? {
+                name: manualItemTarget.name ?? '',
+                qty: manualItemTarget.qty ?? 1,
+                unit: manualItemTarget.unit ?? 'pieces',
+                category: manualItemTarget.category,
+                assignedTo: manualItemTarget.assignedTo,
+              }
             : undefined
         }
+        categoryAssignees={categoryAssignees}
         onClose={() => setManualItemTarget(null)}
         onSubmit={handleManualItemSubmit}
       />

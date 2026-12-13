@@ -1,11 +1,9 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import * as ImagePicker from 'expo-image-picker';
-import { Camera, CalendarDays, ChevronLeft, X } from 'lucide-react-native';
+import { CalendarDays, ChevronLeft } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -21,13 +19,11 @@ import TextField from '../../../components/TextField';
 import { useAuth } from '../../../hooks/useAuth';
 import type { AppStackParamList } from '../../../navigation/types';
 import { createTrip, joinTrip } from '../../../repositories/tripRepository';
-import { uploadAvatar } from '../../../services/firebase/storageService';
 import { colors, radii, spacing, typography } from '../../../theme';
 import { MEMBER_COLORS, type MemberColor, type TripDestination } from '../../../types/trip';
-import ColorSwatchPicker from '../components/ColorSwatchPicker';
 import DateField from '../components/DateField';
 import DestinationPicker from '../components/DestinationPicker';
-import MemberAvatar from '../components/MemberAvatar';
+import MemberProfileFields from '../components/MemberProfileFields';
 import { formatDateRange, getInitials, getUserDisplayName } from '../utils';
 
 type CreateTripNavigationProp = NativeStackNavigationProp<AppStackParamList, 'CreateTrip'>;
@@ -47,7 +43,6 @@ export default function CreateTripScreen() {
   const [displayName, setDisplayName] = useState(getUserDisplayName(user));
   const [color, setColor] = useState<MemberColor>(MEMBER_COLORS[0]);
   const [photoURL, setPhotoURL] = useState<string | null>(null);
-  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [createdTripId, setCreatedTripId] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorKey, setErrorKey] = useState<string | null>(null);
@@ -73,33 +68,6 @@ export default function CreateTripScreen() {
     setErrorKey(null);
     setStep('profile');
   }, [name, startDate, endDate]);
-
-  const handlePickPhoto = useCallback(async () => {
-    if (!user) return;
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      setErrorKey('photoPermissionDenied');
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.7,
-    });
-    if (result.canceled) return;
-
-    setErrorKey(null);
-    setIsUploadingPhoto(true);
-    try {
-      const uploadedUrl = await uploadAvatar(user.uid, result.assets[0].uri);
-      setPhotoURL(uploadedUrl);
-    } catch {
-      setErrorKey('photoUploadFailed');
-    } finally {
-      setIsUploadingPhoto(false);
-    }
-  }, [user]);
 
   const handleSubmit = useCallback(async () => {
     if (!user || !startDate || !endDate) return;
@@ -141,13 +109,6 @@ export default function CreateTripScreen() {
     }
     navigation.goBack();
   }, [step, navigation]);
-
-  const previewMember = {
-    displayName: displayName || t('createTrip.displayNamePlaceholder'),
-    color,
-    photoURL,
-    initials: getInitials(displayName),
-  };
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
@@ -234,57 +195,20 @@ export default function CreateTripScreen() {
                 )}
               </View>
 
-              <View style={styles.avatarPreview}>
-                <View style={styles.avatarWrapper}>
-                  <MemberAvatar member={previewMember} size={72} />
-                  {isUploadingPhoto && (
-                    <View style={styles.avatarLoadingOverlay}>
-                      <ActivityIndicator color={colors.surface} size="small" />
-                    </View>
-                  )}
-                </View>
-                <Text style={styles.previewName}>{displayName || t('createTrip.displayNamePlaceholder')}</Text>
-              </View>
-
               {errorKey && <FormErrorBanner message={t(`createTrip.errors.${errorKey}`)} />}
 
-              <TextField
-                label={t('createTrip.displayNameLabel')}
-                placeholder={t('createTrip.displayNamePlaceholder')}
-                value={displayName}
-                onChangeText={setDisplayName}
-                returnKeyType="done"
-              />
-
-              <ColorSwatchPicker label={t('createTrip.colorLabel')} value={color} onChange={setColor} />
-
-              <View style={styles.photoRow}>
-                <Pressable
-                  onPress={() => void handlePickPhoto()}
-                  disabled={isUploadingPhoto}
-                  style={styles.photoButton}
-                  accessibilityRole="button"
-                  accessibilityLabel={photoURL ? t('createTrip.changePhoto') : t('createTrip.addPhoto')}
-                >
-                  <Camera size={15} color={colors.textPrimary} />
-                  <Text style={styles.photoButtonText}>
-                    {photoURL ? t('createTrip.changePhoto') : t('createTrip.addPhoto')}
-                  </Text>
-                </Pressable>
-                {photoURL && (
-                  <Pressable
-                    onPress={() => setPhotoURL(null)}
-                    style={styles.photoClearButton}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('createTrip.removePhoto')}
-                  >
-                    <X size={13} color={colors.danger} />
-                    <Text style={styles.photoClearText}>{t('createTrip.removePhoto')}</Text>
-                  </Pressable>
-                )}
-              </View>
-
-              <Text style={styles.profileHint}>{t('createTrip.profileSubtitle')}</Text>
+              {user && (
+                <MemberProfileFields
+                  uid={user.uid}
+                  displayName={displayName}
+                  onDisplayNameChange={setDisplayName}
+                  color={color}
+                  onColorChange={setColor}
+                  photoURL={photoURL}
+                  onPhotoURLChange={setPhotoURL}
+                  onError={setErrorKey}
+                />
+              )}
 
               <Pressable
                 onPress={() => void handleSubmit()}
@@ -326,32 +250,6 @@ const styles = StyleSheet.create({
   tripName: { ...typography.h1, color: colors.textPrimary, textAlign: 'center', marginTop: 2 },
   datesRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.xs },
   datesText: { ...typography.caption, color: colors.textSecondary },
-  avatarPreview: { alignItems: 'center', marginBottom: spacing.md },
-  avatarWrapper: { position: 'relative' },
-  avatarLoadingOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    borderRadius: radii.full,
-    backgroundColor: 'rgba(34, 48, 74, 0.45)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  previewName: { ...typography.bodyMedium, color: colors.textPrimary, marginTop: spacing.xs },
-  photoRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
-  photoButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minHeight: 40,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radii.full,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  photoButtonText: { ...typography.caption, color: colors.textPrimary },
-  photoClearButton: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 40, paddingHorizontal: spacing.xs },
-  photoClearText: { ...typography.caption, color: colors.danger },
-  profileHint: { ...typography.caption, color: colors.textSecondary, marginTop: spacing.sm },
   primaryButton: {
     minHeight: 52,
     alignItems: 'center',

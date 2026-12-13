@@ -7,7 +7,8 @@ export type AuthStackParamList = {
 export type AppStackParamList = {
   Home: undefined;
   CreateTrip: undefined;
-  JoinTrip: undefined;
+  // tripId : prérempli quand le lien d'invitation ouvrira l'app directement.
+  JoinTrip: { tripId?: string } | undefined;
   // Héberge TripTabsNavigator (voir TripTabsParamList) — Activités/Planning/
   // Repas/Dépenses vivent désormais dans une barre d'onglets, pas comme
   // écrans de pile séparés.

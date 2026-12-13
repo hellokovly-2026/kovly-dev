@@ -122,6 +122,25 @@
     "copiedToast": "Link copied",
     "enterTrip": "Enter the trip"
   },
+  "joinTrip": {
+    "title": "Join a trip",
+    "subtitle": "Paste the invitation link you received from a participant.",
+    "linkLabel": "Invitation link",
+    "linkPlaceholder": "https://…/join/…",
+    "pasteButton": "Paste link",
+    "searching": "Searching…",
+    "youAreJoining": "You're joining",
+    "membersCount_one": "{{count}} participant",
+    "membersCount_other": "{{count}} participants",
+    "profileTitle": "Your profile for this trip",
+    "joinButton": "Join the trip",
+    "joining": "Joining…",
+    "errors": {
+      "invalidLink": "This doesn't look like a Kovly invitation link.",
+      "notFound": "No trip matches this link. Check that it is complete.",
+      "joinFailed": "Couldn't join the trip. Try again."
+    }
+  },
   "activities": {
     "title": "Activities",
     "sectionTitle": "Proposals",
@@ -306,6 +325,7 @@
     "manualItemNameLabel": "Item name",
     "manualItemNamePlaceholder": "e.g. Toilet paper",
     "unitLabel": "Unit",
+    "assignToCategoryOwner": "{{name}} is handling the {{category}} aisle: give them this item too",
     "deleteConfirmTitle": "Delete this item?",
     "deleteConfirmMessage": "This can't be undone."
   }

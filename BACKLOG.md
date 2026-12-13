@@ -29,6 +29,11 @@ Tout le code est sur GitHub (`hellokovly-2026/kovly-dev`, branche `main`). Ce qu
 - Ton des textes : moins "entre copains" (tutoiement conservé) — plus de "copains", "Salut", "On part où ?", ni de points d'exclamation
 - Version web (`expo start --web`) : champs date/heure utilisables via le sélecteur natif du navigateur (`WebPickerInput`)
 - Correctif : une activité sans description faisait planter la carte sur téléphone (texte vide hors `<Text>`)
+- Planning : les repas apparaissent à côté des activités (blocs ambre, bascules Activités / Repas)
+- Formulaire d'activité : le moment privilégié et le créneau se répondent (choisir un jour reprend le moment, choisir un créneau met à jour le moment)
+- Onglets dans l'ordre Activités, Repas, Planning, Dépenses
+- **Rejoindre un voyage** : coller le lien d'invitation → aperçu du voyage (nom, dates, participants) → profil pour ce voyage (formulaire partagé `MemberProfileFields`). Couleur libre proposée par défaut ; si on est déjà membre, ouverture directe du voyage
+- Courses : l'ajout manuel d'un article permet de choisir le rayon ; si ce rayon est déjà confié à une personne, l'app propose (coché par défaut) de lui confier aussi l'article
 
 ### Onboarding / découverte (avant connexion)
 - 3-4 slides de présentation au premier lancement de l'app (après téléchargement, AVANT la connexion), pour expliquer l'objectif et les fonctionnalités clés de Kovly
