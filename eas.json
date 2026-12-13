@@ -19,6 +19,13 @@
   },
   "submit": {
     "preview": {},
-    "testflight": {}
+    "testflight": {
+      "ios": {
+        "ascAppId": "6846854539",
+        "ascApiKeyPath": "C:/Users/AnaïsJAUSSAUD/cles-apple/AuthKey_Z772M434RB.p8",
+        "ascApiKeyId": "Z772M434RB",
+        "ascApiKeyIssuerId": "67364a3e-74bd-47d9-acbe-8d778d17a094"
+      }
+    }
   }
 }

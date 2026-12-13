@@ -110,6 +110,15 @@ Tout le code est sur GitHub (`hellokovly-2026/kovly-dev`, branche `main`). Ce qu
 - In-app (iOS + Android) ET via le web (Android)
 - Cloud Function de suppression en cascade des données liées
 
+### Séparer la base de développement et la base de l'app publiée
+- Aujourd'hui un seul projet Firebase (`kovly-2026a`) sert à tout : aperçu web, Expo Go, versions de test Android/TestFlight (variables EAS de l'environnement `preview`). Les testeurs partagent donc la base de développement
+- Avant publication : créer un 2e projet Firebase pour l'app publiée (Auth, Firestore, Storage, Functions, App Check), y déployer règles et functions, et le brancher via l'environnement EAS `production` (nouveau profil de fabrication) ; garder `kovly-2026a` pour le développement et les tests
+- Prévoir : comment migrer (ou non) les données des testeurs, et adapter le lien d'invitation (`https://<projet>.web.app/join/...`)
+
+### Version iPhone : SDK iOS 27 obligatoire à partir d'avril 2027
+- Avertissement Apple 90725 sur la build 3 (TestFlight, 2026-12-13) : construite avec le SDK iOS 26 ; à partir d'avril 2027, App Store Connect refusera les envois qui ne sont pas construits avec Xcode 27 / SDK iOS 27
+- À faire avant : monter le SDK Expo (le projet est en SDK 54) et/ou choisir une image de fabrication EAS récente (`"ios": { "image": "latest" }` dans le profil testflight d'eas.json), puis refaire une version de test
+
 ### Licence Open-Meteo
 - Usage gratuit réservé au non-commercial — à régulariser (licence commerciale) avant publication
 
