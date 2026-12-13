@@ -53,6 +53,10 @@ src/
 ```
 Jamais d'accès Firestore direct dispersé dans les composants UI — toujours passer par la couche `repositories/`.
 
+## À chaque nouvelle version livrée aux testeurs
+- Monter `version` dans `app.json`, puis ajouter une entrée en tête de `src/features/whatsNew/releases.ts` avec ses textes fr/en (`whatsNew.releases.<version>`), rédigés à partir des commits et validés par Anaïs avant la fabrication : la fenêtre « Quoi de neuf ? » les montre une fois à ceux qui avaient la version précédente
+- Si une page change de fonctionnement, mettre à jour son astuce (`help.<page>.steps`) et, si besoin, le tutoriel (`onboarding.pages`)
+
 ## Points en attente (à ne pas oublier)
 - **Google et Apple Sign-In** : fonctionnels seulement en "development build", pas dans Expo Go (limitation native). Email/Password sert de méthode de test en attendant. À finaliser (Web/iOS/Android Client IDs Google Cloud Console + config Apple Developer) au moment du passage à un development build.
 - **Lien de partage/invitation** : format placeholder actuel (`https://kovly-2026a.web.app/join/{tripId}`), pas encore un vrai Universal Link (iOS) / App Link (Android) fonctionnel. Reste à faire avant publication : configuration `apple-app-site-association` et `assetlinks.json`, page web de fallback hébergée (Firebase Hosting) pour les cas où l'app n'est pas installée. Pas testable proprement dans Expo Go de toute façon — à traiter au moment du development build.

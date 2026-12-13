@@ -1,4 +1,5 @@
 export type AuthStackParamList = {
+  Onboarding: undefined;
   Login: undefined;
   SignUp: undefined;
   ForgotPassword: undefined;
@@ -18,6 +19,8 @@ export type AppStackParamList = {
   EditTrip: { tripId: string };
   ActivityDetail: { tripId: string; activityId: string };
   MealDetail: { tripId: string; mealId: string };
+  // Tutoriel revu depuis le menu d'aide de l'accueil.
+  Onboarding: undefined;
 };
 
 // Onglets affichés une fois "dans" un voyage. "Courses" ira dans l'onglet

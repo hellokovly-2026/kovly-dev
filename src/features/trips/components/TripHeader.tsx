@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
 import Tappable from '../../../components/Tappable';
+import type { TipId } from '../../help/tips';
+import TripTipButton from '../../help/TripTipButton';
 import type { AppStackParamList } from '../../../navigation/types';
 import { colors, spacing, TOUCH_TARGET, typography } from '../../../theme';
 import { useCurrentTrip } from '../TripContext';
@@ -16,12 +18,14 @@ interface TripHeaderProps {
   // Nom de l'onglet : n'est plus affiché (la barre d'onglets le montre
   // déjà), mais reste annoncé aux lecteurs d'écran.
   sectionTitle: string;
+  // Astuce de la page, ouverte par le "?" (et d'elle-même à la 1re visite).
+  tip?: TipId;
 }
 
 // En-tête commun aux onglets d'un voyage (revue UX 2026-12-13, point 4) :
 // on voit toujours dans quel voyage on est (nom + dates), là où l'ancien
 // en-tête ne répétait que le nom de l'onglet.
-export default function TripHeader({ tripId, sectionTitle }: TripHeaderProps) {
+export default function TripHeader({ tripId, sectionTitle, tip }: TripHeaderProps) {
   const { t, i18n } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<AppStackParamList>>();
   const trip = useCurrentTrip();
@@ -55,6 +59,7 @@ export default function TripHeader({ tripId, sectionTitle }: TripHeaderProps) {
           {trip ? formatDateRange(trip.startDate, trip.endDate, i18n.language) : ' '}
         </Text>
       </Tappable>
+      {tip && <TripTipButton tip={tip} />}
       <TripProfileButton tripId={tripId} />
     </View>
   );

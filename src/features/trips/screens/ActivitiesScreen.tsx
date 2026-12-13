@@ -231,7 +231,7 @@ export default function ActivitiesScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <TripHeader tripId={tripId} sectionTitle={t('activities.title')} />
+      <TripHeader tripId={tripId} sectionTitle={t('activities.title')} tip="activities" />
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {/* Filtrer une liste vide n'a pas de sens : filtres masqués. */}

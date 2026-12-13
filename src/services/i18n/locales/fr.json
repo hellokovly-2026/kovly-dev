@@ -15,9 +15,9 @@
     "required": "obligatoire"
   },
   "screens": {
-    "createTrip": "Créer un voyage",
-    "joinTrip": "Rejoindre un voyage",
-    "tripDetail": "Voyage",
+    "createTrip": "Créer un Moment",
+    "joinTrip": "Rejoindre un Moment",
+    "tripDetail": "Moment",
     "invite": "Inviter des participants",
     "planning": "Planning",
     "meals": "Repas",
@@ -27,21 +27,21 @@
     "greeting": "Bonjour {{name}}",
     "signOut": "Se déconnecter",
     "signOutConfirmTitle": "Se déconnecter ?",
-    "signOutConfirmMessage": "Tu devras te reconnecter pour retrouver tes voyages.",
-    "createTrip": "Créer un voyage",
-    "joinTrip": "Rejoindre un voyage existant",
-    "myTrips": "Mes voyages",
-    "myArchivedTrips": "Mes voyages archivés",
-    "emptyTrips": "Tu n'as pas encore de voyage. Crée-en un ou rejoins un voyage existant.",
-    "emptyArchivedTrips": "Aucun voyage archivé pour l'instant.",
+    "signOutConfirmMessage": "Tu devras te reconnecter pour retrouver tes Moments.",
+    "createTrip": "Créer un Moment",
+    "joinTrip": "Rejoindre un Moment existant",
+    "myTrips": "Mes Moments",
+    "myArchivedTrips": "Mes Moments archivés",
+    "emptyTrips": "Tu n'as pas encore de Moment. Crée-en un ou rejoins un Moment existant.",
+    "emptyArchivedTrips": "Aucun Moment archivé pour l'instant.",
     "open": "Ouvrir",
     "share": "Partager",
     "archive": "Archiver",
     "unarchive": "Réactiver",
     "membersCount_one": "{{count}} membre",
     "membersCount_other": "{{count}} membres",
-    "signedOut": "Connecte-toi pour voir tes voyages.",
-    "loadError": "Impossible de charger tes voyages. Tire vers le bas pour réessayer.",
+    "signedOut": "Connecte-toi pour voir tes Moments.",
+    "loadError": "Impossible de charger tes Moments. Tire vers le bas pour réessayer.",
     "greetingNoName": "Bonjour !",
     "more": "Plus d'actions pour {{name}}",
     "status": {
@@ -55,8 +55,8 @@
     }
   },
   "auth": {
-    "appName": "Kovly",
-    "tagline": "Le voyage en groupe, simplifié.",
+    "appName": "Moments",
+    "tagline": "Tes Moments en groupe, simplifiés.",
     "continueWithGoogle": "Continuer avec Google",
     "continueWithApple": "Continuer avec Apple",
     "orDivider": "ou",
@@ -75,7 +75,7 @@
     "alreadyHaveAccount": "Tu as déjà un compte ?",
     "backToLogin": "Retour à la connexion",
     "signUpTitle": "Créer un compte",
-    "signUpSubtitle": "Crée ton compte pour organiser tes voyages en groupe.",
+    "signUpSubtitle": "Crée ton compte pour organiser tes Moments en groupe.",
     "signUpButton": "Créer mon compte",
     "signUpLoading": "Création du compte…",
     "forgotPasswordTitle": "Mot de passe oublié",
@@ -96,9 +96,9 @@
     }
   },
   "createTrip": {
-    "detailsTitle": "Nouveau voyage",
-    "detailsSubtitle": "Choisis un nom de voyage et ses dates, puis partage l'invitation pour que les participants puissent rejoindre.",
-    "nameLabel": "Nom du voyage",
+    "detailsTitle": "Nouveau Moment",
+    "detailsSubtitle": "Choisis un nom de Moment et ses dates, puis partage l'invitation pour que les participants puissent rejoindre.",
+    "nameLabel": "Nom du Moment",
     "namePlaceholder": "ex : Weekend à Cassis",
     "startDateLabel": "Début",
     "endDateLabel": "Fin",
@@ -111,20 +111,20 @@
     "removeDestination": "Retirer",
     "noDestinationResults": "Aucun résultat.",
     "welcomeEyebrow": "Bienvenue sur",
-    "profileSubtitle": "Le surnom, la couleur et la photo sont propres à ce voyage ; tu pourras en choisir d'autres pour tes prochains voyages.",
+    "profileSubtitle": "Le surnom, la couleur et la photo sont propres à ce Moment ; tu pourras en choisir d'autres pour tes prochains Moments.",
     "displayNameLabel": "Ton surnom",
     "displayNamePlaceholder": "ex : Nono",
     "colorLabel": "Ta couleur",
     "addPhoto": "Ajouter une photo",
     "changePhoto": "Changer la photo",
     "removePhoto": "Retirer",
-    "submitButton": "Créer le voyage",
+    "submitButton": "Créer le Moment",
     "submitLoading": "Création…",
     "errors": {
-      "missingName": "Donne un nom à ton voyage.",
-      "missingDates": "Choisis les dates du voyage.",
+      "missingName": "Donne un nom à ton Moment.",
+      "missingDates": "Choisis les dates du Moment.",
       "invalidDates": "La date de fin doit être après le début.",
-      "missingDisplayName": "Choisis un surnom pour ce voyage.",
+      "missingDisplayName": "Choisis un surnom pour ce Moment.",
       "photoPermissionDenied": "Autorise l'accès à tes photos pour en choisir une.",
       "photoUploadFailed": "L'envoi de la photo a échoué. Réessaie.",
       "destinationSearchFailed": "La recherche a échoué. Réessaie."
@@ -132,14 +132,14 @@
   },
   "invite": {
     "title": "Inviter les participants",
-    "readyMessage": "« {{tripName}} » est créé. Partage ce lien pour que les participants puissent rejoindre le voyage.",
-    "linkLabel": "Lien du voyage",
+    "readyMessage": "« {{tripName}} » est créé. Partage ce lien pour que les participants puissent rejoindre le Moment.",
+    "linkLabel": "Lien du Moment",
     "copyButton": "Copier",
     "copiedToast": "Lien copié",
-    "enterTrip": "Entrer dans le voyage"
+    "enterTrip": "Entrer dans le Moment"
   },
   "joinTrip": {
-    "title": "Rejoindre un voyage",
+    "title": "Rejoindre un Moment",
     "subtitle": "Colle le lien d'invitation reçu d'un participant.",
     "linkLabel": "Lien d'invitation",
     "linkPlaceholder": "https://…/join/…",
@@ -148,13 +148,13 @@
     "youAreJoining": "Tu rejoins",
     "membersCount_one": "{{count}} participant",
     "membersCount_other": "{{count}} participants",
-    "profileTitle": "Ton profil pour ce voyage",
-    "joinButton": "Rejoindre le voyage",
+    "profileTitle": "Ton profil pour ce Moment",
+    "joinButton": "Rejoindre le Moment",
     "joining": "Inscription…",
     "errors": {
-      "invalidLink": "Ce lien ne ressemble pas à un lien d'invitation Kovly.",
-      "notFound": "Aucun voyage ne correspond à ce lien. Vérifie qu'il est complet.",
-      "joinFailed": "L'inscription au voyage a échoué. Réessaie."
+      "invalidLink": "Ce lien ne ressemble pas à un lien d'invitation Moments.",
+      "notFound": "Aucun Moment ne correspond à ce lien. Vérifie qu'il est complet.",
+      "joinFailed": "L'inscription au Moment a échoué. Réessaie."
     }
   },
   "activities": {
@@ -182,7 +182,7 @@
     "descriptionLabel": "Description",
     "descriptionPlaceholder": "Quelques détails sur l'activité…",
     "categoryLabel": "Catégorie",
-    "momentLabel": "Moment privilégié",
+    "momentLabel": "Quand ?",
     "momentHint": "pour guider les votants",
     "slotLabel": "Créneau planifié",
     "slotUnplanned": "Non planifié",
@@ -219,7 +219,7 @@
     },
     "filterAll": "Tous",
     "filterCategory": "Catégorie",
-    "filterMoment": "Moment",
+    "filterMoment": "Quand",
     "filterAllCategories": "Toutes les catégories",
     "filterAllMoments": "Tous les moments",
     "filterClear": "Effacer",
@@ -358,8 +358,8 @@
   },
   "expenses": {
     "emptyTitle": "Les dépenses, sur Tricount",
-    "emptySubtitle": "Ajoute le lien du Tricount du voyage : tous les participants le retrouveront ici.",
-    "linkedTitle": "Tricount du voyage",
+    "emptySubtitle": "Ajoute le lien du Tricount du Moment : tous les participants le retrouveront ici.",
+    "linkedTitle": "Tricount du Moment",
     "linkedSubtitle": "Les dépenses du groupe sont suivies dans Tricount.",
     "linkLabel": "Lien du Tricount",
     "linkPlaceholder": "https://tricount.com/…",
@@ -376,7 +376,7 @@
       "invalidLink": "Colle un lien web complet, par exemple https://tricount.com/…",
       "saveFailed": "Le lien n'a pas pu être enregistré. Réessaie."
     },
-    "creatorOnlyHint": "Seul le créateur du voyage peut modifier ou retirer ce lien.",
+    "creatorOnlyHint": "Seul le créateur du Moment peut modifier ou retirer ce lien.",
     "removeConfirmTitle": "Retirer le lien Tricount ?",
     "removeConfirmMessage": "Les participants ne le verront plus ici. Le Tricount lui-même n'est pas supprimé."
   },
@@ -399,7 +399,7 @@
     "adjustServingsTo_other": "Prévoir {{count}} couverts (au lieu de {{current}})"
   },
   "tripProfile": {
-    "open": "Mon profil pour ce voyage",
+    "open": "Mon profil pour ce Moment",
     "title": "Mon profil",
     "saveButton": "Enregistrer",
     "saving": "Enregistrement…",
@@ -420,18 +420,18 @@
     "itemAdded": "Article ajouté",
     "itemSaved": "Article enregistré",
     "itemDeleted": "Article supprimé",
-    "tripArchived": "Voyage archivé",
-    "tripRestored": "Voyage réactivé",
-    "tripCreated": "Voyage créé",
+    "tripArchived": "Moment archivé",
+    "tripRestored": "Moment réactivé",
+    "tripCreated": "Moment créé",
     "tripJoined": "Bienvenue dans « {{name}} »",
     "error": "Ça n'a pas marché. Réessaie.",
-    "tripSaved": "Voyage enregistré"
+    "tripSaved": "Moment enregistré"
   },
   "editTrip": {
-    "open": "Ouvre la fiche du voyage pour la modifier",
-    "title": "Fiche du voyage",
+    "open": "Ouvre la fiche du Moment pour la modifier",
+    "title": "Fiche du Moment",
     "saving": "Enregistrement…",
-    "saveFailed": "Le voyage n'a pas pu être enregistré. Réessaie."
+    "saveFailed": "Le Moment n'a pas pu être enregistré. Réessaie."
   },
   "mealBounds": {
     "title": "Repas comptés le premier et le dernier jour",
@@ -447,5 +447,111 @@
     },
     "summary": "Les repas proposés vont donc du {{firstMeal}} du {{firstDay}} au {{lastMeal}} du {{lastDay}} inclus.",
     "summarySingle": "Le seul repas proposé est le {{meal}} du {{day}}."
+  },
+  "onboarding": {
+    "skip": "Passer",
+    "next": "Suivant",
+    "start": "C'est parti",
+    "progress": "Page {{current}} sur {{total}}",
+    "pages": {
+      "trips": {
+        "title": "Vos Moments entre amis ou en famille, au même endroit",
+        "text": "Activités, repas, courses et planning : tout le groupe s'organise dans une seule app."
+      },
+      "votes": {
+        "title": "Activités et repas : chacun propose, le groupe vote",
+        "text": "Ajoute tes idées d'activités et de repas. Les plus populaires remontent, et vous décidez ensemble."
+      },
+      "shopping": {
+        "title": "Les courses, vite faites même à plusieurs",
+        "text": "Les ingrédients des repas planifiés arrivent dans la liste de courses, rangés par rayon. Si vous êtes plusieurs à faire les courses, chacun prend ses rayons ou ses articles."
+      },
+      "invite": {
+        "title": "Invite tes amis en un lien",
+        "text": "Crée le Moment et partage le lien. Tes amis le rejoignent en quelques secondes."
+      }
+    },
+    "preview": {
+      "trips": [
+        {
+          "name": "Week-end à Cassis",
+          "dates": "12–14 juin"
+        },
+        {
+          "name": "Noël en famille",
+          "dates": "23–27 déc."
+        },
+        {
+          "name": "Ski à Tignes",
+          "dates": "février"
+        }
+      ],
+      "votes": [
+        "Kayak dans les calanques",
+        "Lasagnes maison",
+        "Musée"
+      ],
+      "inviteLink": "Lien d'invitation",
+      "share": "Partager le lien"
+    }
+  },
+  "help": {
+    "open": "Aide",
+    "gotIt": "J'ai compris",
+    "menuTitle": "Aide",
+    "replayTutorial": "Revoir le tutoriel",
+    "activities": {
+      "title": "Les activités",
+      "steps": [
+        "Touche « Proposer une activité » pour ajouter une idée.",
+        "Chacun vote 👍 ou 👎 : les plus aimées remontent en haut.",
+        "Une fois d'accord, planifiez l'activité sur le jour souhaité pour la voir dans le Planning."
+      ]
+    },
+    "meals": {
+      "title": "Les repas",
+      "steps": [
+        "Touche « Proposer un repas » pour ajouter un plat avec ses ingrédients.",
+        "Le groupe vote 👍 ou 👎.",
+        "Une fois d'accord, planifiez le plat sur un déjeuner ou un dîner : ses ingrédients arrivent dans les Courses."
+      ]
+    },
+    "shopping": {
+      "title": "Les courses",
+      "steps": [
+        "Les ingrédients des repas planifiés arrivent ici, rangés par rayon.",
+        "Si besoin, ajoute tes propres articles avec « Ajouter un article ».",
+        "Touche l'icône à côté d'un rayon pour t'en charger : chacun voit qui fait quoi."
+      ]
+    },
+    "planning": {
+      "title": "Le planning",
+      "steps": [
+        "Retrouve ici tout ce qui est planifié, jour par jour.",
+        "Touche un repas ou une activité pour voir le détail."
+      ]
+    }
+  },
+  "whatsNew": {
+    "title": "Quoi de neuf ?",
+    "version": "Version {{version}}",
+    "ok": "C'est noté",
+    "menuItem": "Nouveautés",
+    "releases": {
+      "1_0": {
+        "mealBounds": {
+          "title": "Repas d'arrivée et de départ",
+          "text": "Choisis quels repas comptent le premier et le dernier jour."
+        },
+        "tripDetails": {
+          "title": "Fiche du Moment",
+          "text": "Touche le nom du Moment pour modifier ses dates ou ses destinations."
+        },
+        "aisleIcons": {
+          "title": "Nouvelles icônes de rayon",
+          "text": "Plus faciles à reconnaître dans les Courses."
+        }
+      }
+    }
   }
 }

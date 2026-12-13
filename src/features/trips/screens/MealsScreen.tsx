@@ -415,7 +415,7 @@ export default function MealsScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <TripHeader tripId={tripId} sectionTitle={headerTitle} />
+      <TripHeader tripId={tripId} sectionTitle={headerTitle} tip={view === 'repas' ? 'meals' : 'shopping'} />
 
       <View style={styles.segmentRow}>
         <Tappable

@@ -1,6 +1,6 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { LogOut, Plus } from 'lucide-react-native';
+import { CircleQuestionMark, LogOut, Plus } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -17,6 +17,7 @@ import { MEMBER_COLORS, type Member, type Trip, type TripStatus } from '../../..
 import MemberAvatar from '../components/MemberAvatar';
 import TripCard from '../components/TripCard';
 import { getInitials, getUserDisplayName } from '../utils';
+import WhatsNewSheet from '../../whatsNew/WhatsNewSheet';
 
 type HomeNavigationProp = NativeStackNavigationProp<AppStackParamList, 'Home'>;
 
@@ -25,6 +26,7 @@ export default function HomeScreen() {
   const navigation = useNavigation<HomeNavigationProp>();
   const { user, isLoading: isAuthLoading } = useAuth();
   const { ask, showToast } = useFeedback();
+  const [showAllNews, setShowAllNews] = useState(false);
 
   const [trips, setTrips] = useState<Trip[]>([]);
   const [membersByTrip, setMembersByTrip] = useState<Record<string, Member[]>>({});
@@ -120,6 +122,20 @@ export default function HomeScreen() {
     if (choice === 'signOut') void signOut();
   }, [ask, t]);
 
+  // Aide de l'accueil : revoir le tutoriel ou l'historique des nouveautés.
+  const handleHelpPress = useCallback(async () => {
+    const choice = await ask<'tutorial' | 'news'>({
+      title: t('help.menuTitle'),
+      actions: [
+        { label: t('help.replayTutorial'), value: 'tutorial', style: 'option' },
+        { label: t('whatsNew.menuItem'), value: 'news', style: 'option' },
+        { label: t('common.cancel'), value: null as never, style: 'cancel' },
+      ],
+    });
+    if (choice === 'tutorial') navigation.navigate('Onboarding');
+    if (choice === 'news') setShowAllNews(true);
+  }, [ask, t, navigation]);
+
   if (isAuthLoading) {
     return (
       <SafeAreaView style={styles.centeredContainer}>
@@ -168,6 +184,16 @@ export default function HomeScreen() {
               {isLoadingTrips ? ' ' : firstName ? t('home.greeting', { name: firstName }) : t('home.greetingNoName')}
             </Text>
           </View>
+          <View style={styles.headerActions}>
+          <Tappable
+            onPress={() => void handleHelpPress()}
+            style={styles.iconButton}
+            accessibilityRole="button"
+            accessibilityLabel={t('help.open')}
+            hitSlop={6}
+          >
+            <CircleQuestionMark size={19} color={colors.textPrimary} />
+          </Tappable>
           <Tappable
             onPress={() => void handleSignOutPress()}
             style={styles.iconButton}
@@ -177,6 +203,7 @@ export default function HomeScreen() {
           >
             <LogOut size={19} color={colors.textPrimary} />
           </Tappable>
+          </View>
         </View>
 
         <Tappable
@@ -238,6 +265,9 @@ export default function HomeScreen() {
           </>
         )}
       </ScrollView>
+      {/* Nouveautés non vues (une fois par version), ou tout l'historique
+          quand on le demande depuis le menu d'aide. */}
+      {showAllNews ? <WhatsNewSheet showAll onClosed={() => setShowAllNews(false)} /> : <WhatsNewSheet />}
     </SafeAreaView>
   );
 }
@@ -258,6 +288,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: spacing.lg,
   },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   headerUser: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 1 },
   greeting: { ...typography.h2, color: colors.textPrimary, flexShrink: 1 },
   iconButton: {

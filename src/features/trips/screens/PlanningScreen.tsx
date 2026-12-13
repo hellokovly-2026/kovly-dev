@@ -206,7 +206,7 @@ export default function PlanningScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <TripHeader tripId={tripId} sectionTitle={t('screens.planning')} />
+      <TripHeader tripId={tripId} sectionTitle={t('screens.planning')} tip="planning" />
 
       <View style={styles.segmentRow}>
         <Tappable

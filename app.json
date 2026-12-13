@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "kovly-dev",
+    "name": "Moments",
     "slug": "kovly-dev",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -32,11 +32,17 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Kovly a besoin d'accéder à tes photos pour que tu puisses choisir ton avatar.",
+          "photosPermission": "Moments a besoin d'accéder à tes photos pour que tu puisses choisir ton avatar.",
           "cameraPermission": false,
           "microphonePermission": false
         }
       ]
-    ]
+    ],
+    "owner": "anakovly",
+    "extra": {
+      "eas": {
+        "projectId": "d8d07087-79af-47c4-b2f5-5f3f511b4933"
+      }
+    }
   }
 }
