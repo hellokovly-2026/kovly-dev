@@ -49,6 +49,21 @@ export const ACTIVITY_PLAN_PARTS = [
 ] as const;
 export type ActivityPlanPartId = (typeof ACTIVITY_PLAN_PARTS)[number]['id'];
 
+// Lien entre le moment privilégié (information pour les votants) et le
+// créneau de planification : planifier une activité reprend directement le
+// créneau correspondant à son moment ('any' n'en a pas). Utilisé par
+// ActivityForm et PlanActivityModal.
+export function planPartForMoment(moment: ActivityMomentId) {
+  return ACTIVITY_PLAN_PARTS.find((part) => part.id === moment);
+}
+
+// Sens inverse : le moment qui correspond exactement à un créneau planifié
+// (aucun pour "Midi" ou des horaires personnalisés).
+export function momentForSlot(startMinutes: number, endMinutes: number): ActivityMomentId | null {
+  const part = ACTIVITY_PLAN_PARTS.find((p) => p.startMinutes === startMinutes && p.endMinutes === endMinutes);
+  return part && part.id !== 'midi' ? part.id : null;
+}
+
 export interface Activity {
   id: string;
   name: string;

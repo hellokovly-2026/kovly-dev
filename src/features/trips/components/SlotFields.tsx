@@ -11,13 +11,16 @@ interface SlotFieldsProps {
   endMinutes: number;
   onStartChange: (minutes: number) => void;
   onEndChange: (minutes: number) => void;
+  // Optionnel : appelé une seule fois avec début ET fin quand on touche un
+  // créneau rapide (évite deux mises à jour successives incohérentes).
+  onPartChange?: (startMinutes: number, endMinutes: number) => void;
 }
 
 // Partagé entre ActivityForm (édition complète) et PlanActivityModal
 // (planification rapide depuis la carte) : les chips Matin/Midi/Après-midi/
 // Soir/Journée entière préremplissent Début/Fin avec une plage par défaut,
 // que l'utilisateur peut ensuite affiner via les deux sélecteurs d'heure.
-export default function SlotFields({ startMinutes, endMinutes, onStartChange, onEndChange }: SlotFieldsProps) {
+export default function SlotFields({ startMinutes, endMinutes, onStartChange, onEndChange, onPartChange }: SlotFieldsProps) {
   const { t } = useTranslation();
 
   return (
@@ -28,6 +31,10 @@ export default function SlotFields({ startMinutes, endMinutes, onStartChange, on
           <Pressable
             key={part.id}
             onPress={() => {
+              if (onPartChange) {
+                onPartChange(part.startMinutes, part.endMinutes);
+                return;
+              }
               onStartChange(part.startMinutes);
               onEndChange(part.endMinutes);
             }}

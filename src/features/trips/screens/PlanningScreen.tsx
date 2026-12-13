@@ -1,6 +1,6 @@
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ChevronLeft } from 'lucide-react-native';
+import { Check, ChevronLeft } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -8,27 +8,38 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { AppStackParamList, TripTabsParamList } from '../../../navigation/types';
 import { subscribeToActivities } from '../../../repositories/activityRepository';
+import { subscribeToMeals } from '../../../repositories/mealRepository';
 import { getTrip } from '../../../repositories/tripRepository';
 import { colors, radii, spacing, typography } from '../../../theme';
-import { ACTIVITY_CATEGORIES, type Activity } from '../../../types/activity';
+import { ACTIVITY_CATEGORIES, type Activity, type ActivitySlot } from '../../../types/activity';
+import { MEAL_COLOR, MEAL_PERIOD_TIMES, type Meal, type MealPeriodId } from '../../../types/meal';
 import type { Trip } from '../../../types/trip';
 import DayStrip from '../components/DayStrip';
 import PlanningActivityCard from '../components/PlanningActivityCard';
-import WeekCalendar from '../components/WeekCalendar';
+import PlanningMealCard from '../components/PlanningMealCard';
+import WeekCalendar, { type CalendarEvent } from '../components/WeekCalendar';
 import { getTripDays, toDayKey } from '../utils';
 
 type PlanningRouteProp = RouteProp<TripTabsParamList, 'Planning'>;
 // Typée contre la pile racine (pas la liste des onglets) car cet écran doit
-// pouvoir naviguer vers ActivityDetail, qui vit dans la pile parente.
+// pouvoir naviguer vers ActivityDetail/MealDetail, qui vivent dans la pile
+// parente.
 type PlanningNavigationProp = NativeStackNavigationProp<AppStackParamList>;
 
 type ViewMode = 'day' | 'week';
+type PlannedActivity = Activity & { slot: ActivitySlot };
+
+// Un élément du planning d'un jour : une activité, ou un créneau de repas
+// (Midi/Soir) qui regroupe tous les plats planifiés sur ce créneau.
+type PlanningEntry =
+  | { kind: 'activity'; key: string; start: number; activity: PlannedActivity }
+  | { kind: 'meals'; key: string; start: number; period: MealPeriodId; meals: Meal[] };
 
 // Onglet Planning inspiré de references/vacances-copains/App.jsx (fonction
-// Planning) : bascule Jour/Semaine, alimentée par les activités planifiées
-// depuis l'onglet Activités (slot != null). Le filtre "+ repas" mentionné
-// pour plus tard n'a pas de sens tant que la fonctionnalité Repas n'existe
-// pas — à ajouter quand elle sera là.
+// Planning) : bascule Jour/Semaine. Contrairement à la référence, Planning
+// et Repas fusionnent (décision du BACKLOG) : les repas planifiés depuis
+// l'onglet Repas s'affichent ici avec les activités, et deux puces
+// "Activités" / "Repas" permettent de n'afficher que l'un ou l'autre.
 export default function PlanningScreen() {
   const { t, i18n } = useTranslation();
   const navigation = useNavigation<PlanningNavigationProp>();
@@ -38,18 +49,19 @@ export default function PlanningScreen() {
   const [mode, setMode] = useState<ViewMode>('day');
   const [trip, setTrip] = useState<Trip | null>(null);
   const [activities, setActivities] = useState<Activity[]>([]);
+  const [meals, setMeals] = useState<Meal[]>([]);
   const [selectedDay, setSelectedDay] = useState('');
+  const [showActivities, setShowActivities] = useState(true);
+  const [showMeals, setShowMeals] = useState(true);
 
   useEffect(() => {
     void getTrip(tripId).then(setTrip);
   }, [tripId]);
 
-  // Temps réel : une activité planifiée/déplanifiée ou modifiée depuis
-  // Activités ou depuis ce même écran doit se refléter immédiatement.
-  useEffect(() => {
-    const unsubscribe = subscribeToActivities(tripId, setActivities);
-    return unsubscribe;
-  }, [tripId]);
+  // Temps réel : une activité ou un repas planifié/déplanifié ou modifié
+  // depuis un autre onglet (ou par un autre membre) doit se refléter ici.
+  useEffect(() => subscribeToActivities(tripId, setActivities), [tripId]);
+  useEffect(() => subscribeToMeals(tripId, setMeals), [tripId]);
 
   const tripDays = useMemo(() => (trip ? getTripDays(trip.startDate, trip.endDate) : []), [trip]);
 
@@ -62,37 +74,120 @@ export default function PlanningScreen() {
     setSelectedDay(withinTrip ? todayKey : toDayKey(tripDays[0]));
   }, [tripDays, selectedDay]);
 
-  const plannedActivities = useMemo(() => activities.filter((activity) => activity.slot !== null), [activities]);
+  const entriesByDay = useMemo(() => {
+    const grouped: Record<string, PlanningEntry[]> = {};
 
-  const activitiesByDay = useMemo(() => {
-    const grouped: Record<string, Activity[]> = {};
-    plannedActivities.forEach((activity) => {
-      const dayKey = activity.slot!.day;
-      (grouped[dayKey] ??= []).push(activity);
-    });
+    if (showActivities) {
+      activities.forEach((activity) => {
+        if (!activity.slot) return;
+        (grouped[activity.slot.day] ??= []).push({
+          kind: 'activity',
+          key: `activity-${activity.id}`,
+          start: activity.slot.startMinutes,
+          activity: activity as PlannedActivity,
+        });
+      });
+    }
+
+    if (showMeals) {
+      const mealsBySlot = new Map<string, { day: string; period: MealPeriodId; meals: Meal[] }>();
+      meals.forEach((meal) => {
+        if (!meal.slot) return;
+        const slotKey = `${meal.slot.day}|${meal.slot.period}`;
+        const group = mealsBySlot.get(slotKey) ?? { day: meal.slot.day, period: meal.slot.period, meals: [] };
+        group.meals.push(meal);
+        mealsBySlot.set(slotKey, group);
+      });
+      mealsBySlot.forEach((group, slotKey) => {
+        (grouped[group.day] ??= []).push({
+          kind: 'meals',
+          key: `meals-${slotKey}`,
+          start: MEAL_PERIOD_TIMES[group.period].startMinutes,
+          period: group.period,
+          meals: group.meals,
+        });
+      });
+    }
+
+    Object.values(grouped).forEach((entries) => entries.sort((a, b) => a.start - b.start));
     return grouped;
-  }, [plannedActivities]);
+  }, [activities, meals, showActivities, showMeals]);
 
   const dotsByDay = useMemo(() => {
     const dots: Record<string, string[]> = {};
-    Object.entries(activitiesByDay).forEach(([dayKey, dayActivities]) => {
-      dots[dayKey] = dayActivities.map(
-        (activity) => (ACTIVITY_CATEGORIES.find((c) => c.id === activity.category) ?? ACTIVITY_CATEGORIES[0]).color
+    Object.entries(entriesByDay).forEach(([dayKey, entries]) => {
+      dots[dayKey] = entries.map((entry) =>
+        entry.kind === 'meals'
+          ? MEAL_COLOR
+          : (ACTIVITY_CATEGORIES.find((c) => c.id === entry.activity.category) ?? ACTIVITY_CATEGORIES[0]).color
       );
     });
     return dots;
-  }, [activitiesByDay]);
+  }, [entriesByDay]);
 
-  const selectedDayActivities = useMemo(() => {
-    return [...(activitiesByDay[selectedDay] ?? [])].sort((a, b) => a.slot!.startMinutes - b.slot!.startMinutes);
-  }, [activitiesByDay, selectedDay]);
-
-  function handleOpenActivity(activity: Activity) {
+  function openActivity(activity: Activity) {
     navigation.navigate('ActivityDetail', { tripId, activityId: activity.id });
   }
 
+  function openMeal(meal: Meal) {
+    navigation.navigate('MealDetail', { tripId, mealId: meal.id });
+  }
+
+  const eventsByDay = useMemo(() => {
+    const events: Record<string, CalendarEvent[]> = {};
+    Object.entries(entriesByDay).forEach(([dayKey, entries]) => {
+      events[dayKey] = entries.map((entry): CalendarEvent => {
+        if (entry.kind === 'activity') {
+          const category = ACTIVITY_CATEGORIES.find((c) => c.id === entry.activity.category) ?? ACTIVITY_CATEGORIES[0];
+          return {
+            id: entry.key,
+            start: entry.activity.slot.startMinutes,
+            end: entry.activity.slot.endMinutes,
+            color: category.color,
+            title: entry.activity.name,
+            onPress: () => openActivity(entry.activity),
+          };
+        }
+        const times = MEAL_PERIOD_TIMES[entry.period];
+        return {
+          id: entry.key,
+          start: times.startMinutes,
+          end: times.endMinutes,
+          color: MEAL_COLOR,
+          title: entry.meals.map((meal) => meal.title).join(', '),
+          // Un seul plat : on ouvre sa fiche. Plusieurs : on bascule sur la
+          // vue Jour de ce jour-là, où chaque plat est listé et ouvrable.
+          onPress: () => {
+            if (entry.meals.length === 1) {
+              openMeal(entry.meals[0]);
+            } else {
+              setSelectedDay(dayKey);
+              setMode('day');
+            }
+          },
+        };
+      });
+    });
+    return events;
+    // openActivity/openMeal ne dépendent que de tripId et navigation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entriesByDay]);
+
+  const selectedDayEntries = entriesByDay[selectedDay] ?? [];
+
+  // Au moins un des deux types reste affiché : désactiver le dernier n'aurait
+  // aucun sens (écran vide sans explication).
+  function toggleActivities() {
+    if (showActivities && !showMeals) return;
+    setShowActivities((value) => !value);
+  }
+  function toggleMeals() {
+    if (showMeals && !showActivities) return;
+    setShowMeals((value) => !value);
+  }
+
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
         <Pressable
           onPress={() => navigation.goBack()}
@@ -130,6 +225,16 @@ export default function PlanningScreen() {
         </Pressable>
       </View>
 
+      <View style={styles.toggleRow}>
+        <ToggleChip
+          label={t('planning.showActivities')}
+          color={colors.textPrimary}
+          isOn={showActivities}
+          onPress={toggleActivities}
+        />
+        <ToggleChip label={t('planning.showMeals')} color={MEAL_COLOR} isOn={showMeals} onPress={toggleMeals} />
+      </View>
+
       {mode === 'day' ? (
         <ScrollView contentContainerStyle={styles.dayScrollContent}>
           <DayStrip
@@ -140,31 +245,48 @@ export default function PlanningScreen() {
             dotsByDay={dotsByDay}
           />
 
-          {selectedDayActivities.length === 0 ? (
+          {selectedDayEntries.length === 0 ? (
             <Text style={styles.emptyText}>{t('planning.emptyDay')}</Text>
           ) : (
-            selectedDayActivities.map((activity) => (
-              <PlanningActivityCard
-                key={activity.id}
-                activity={activity as Activity & { slot: NonNullable<Activity['slot']> }}
-                onPress={handleOpenActivity}
-              />
-            ))
+            selectedDayEntries.map((entry) =>
+              entry.kind === 'activity' ? (
+                <PlanningActivityCard key={entry.key} activity={entry.activity} onPress={openActivity} />
+              ) : (
+                <PlanningMealCard key={entry.key} period={entry.period} meals={entry.meals} onOpenMeal={openMeal} />
+              )
+            )
           )}
         </ScrollView>
       ) : (
         <View style={styles.weekContainer}>
-          {tripDays.length > 0 && (
-            <WeekCalendar
-              days={tripDays}
-              activitiesByDay={activitiesByDay}
-              onOpen={handleOpenActivity}
-              locale={i18n.language}
-            />
-          )}
+          {tripDays.length > 0 && <WeekCalendar days={tripDays} eventsByDay={eventsByDay} locale={i18n.language} />}
         </View>
       )}
     </SafeAreaView>
+  );
+}
+
+interface ToggleChipProps {
+  label: string;
+  color: string;
+  isOn: boolean;
+  onPress: () => void;
+}
+
+// Puce à cocher (filter chip Material 3) : coche + fond teinté quand elle
+// est active, contour simple sinon.
+function ToggleChip({ label, color, isOn, onPress }: ToggleChipProps) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={[styles.toggleChip, isOn && { backgroundColor: `${color}1F`, borderColor: color }]}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: isOn }}
+      accessibilityLabel={label}
+    >
+      {isOn ? <Check size={14} color={color} strokeWidth={2.5} /> : <View style={[styles.toggleDot, { backgroundColor: color }]} />}
+      <Text style={[styles.toggleText, isOn && { color: colors.textPrimary }]}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -190,6 +312,20 @@ const styles = StyleSheet.create({
   segmentButtonSelected: { backgroundColor: colors.surface, shadowColor: '#22304A', shadowOpacity: 0.1, shadowRadius: 6 },
   segmentText: { ...typography.bodyMedium, color: colors.textSecondary },
   segmentTextSelected: { color: colors.textPrimary },
+  toggleRow: { flexDirection: 'row', gap: spacing.xs, marginHorizontal: spacing.lg, marginBottom: spacing.xs },
+  toggleChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 36,
+    paddingHorizontal: spacing.md,
+    borderRadius: radii.full,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  toggleDot: { width: 8, height: 8, borderRadius: 4 },
+  toggleText: { ...typography.caption, fontSize: 14, fontWeight: '600', color: colors.textSecondary },
   dayScrollContent: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xl },
   emptyText: { ...typography.body, color: colors.textSecondary, textAlign: 'center', marginTop: spacing.lg },
   weekContainer: { flex: 1, paddingHorizontal: spacing.lg },

@@ -2,13 +2,22 @@ import { useState } from 'react';
 import { type LayoutChangeEvent, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { colors, radii, spacing, typography } from '../../../theme';
-import { ACTIVITY_CATEGORIES, type Activity } from '../../../types/activity';
 import { formatDayNumber, formatTimeOfDay, formatWeekdayShort, toDayKey } from '../utils';
+
+// Un bloc du calendrier, quelle que soit sa nature (activité, créneau de
+// repas…) : l'écran appelant traduit ses données dans ce format.
+export interface CalendarEvent {
+  id: string;
+  start: number;
+  end: number;
+  color: string;
+  title: string;
+  onPress: () => void;
+}
 
 interface WeekCalendarProps {
   days: Date[];
-  activitiesByDay: Record<string, Activity[]>;
-  onOpen: (activity: Activity) => void;
+  eventsByDay: Record<string, CalendarEvent[]>;
   locale: string;
 }
 
@@ -27,7 +36,7 @@ const MAX_VISIBLE_COLUMNS = 7;
 const FALLBACK_CONTAINER_WIDTH = 320;
 
 interface PositionedEvent {
-  activity: Activity;
+  event: CalendarEvent;
   start: number;
   end: number;
   col: number;
@@ -38,10 +47,9 @@ interface PositionedEvent {
 // regroupe les activités qui se chevauchent en "clusters" et leur attribue
 // une colonne chacune (col/ncols) pour un affichage côte à côte plutôt qu'un
 // empilement illisible.
-function layoutDayEvents(activities: Activity[]): PositionedEvent[] {
-  const events: PositionedEvent[] = activities
-    .filter((a) => a.slot)
-    .map((a) => ({ activity: a, start: a.slot!.startMinutes, end: a.slot!.endMinutes, col: 0, ncols: 1 }))
+function layoutDayEvents(dayEvents: CalendarEvent[]): PositionedEvent[] {
+  const events: PositionedEvent[] = dayEvents
+    .map((e) => ({ event: e, start: e.start, end: e.end, col: 0, ncols: 1 }))
     .sort((x, y) => x.start - y.start || x.end - y.end);
 
   const out: PositionedEvent[] = [];
@@ -84,7 +92,7 @@ function layoutDayEvents(activities: Activity[]): PositionedEvent[] {
   return out;
 }
 
-export default function WeekCalendar({ days, activitiesByDay, onOpen, locale }: WeekCalendarProps) {
+export default function WeekCalendar({ days, eventsByDay, locale }: WeekCalendarProps) {
   const [containerWidth, setContainerWidth] = useState(FALLBACK_CONTAINER_WIDTH);
 
   function handleLayout(event: LayoutChangeEvent) {
@@ -93,11 +101,11 @@ export default function WeekCalendar({ days, activitiesByDay, onOpen, locale }: 
 
   const dayColumnWidth = Math.max((containerWidth - HOUR_COLUMN_WIDTH) / Math.min(days.length, MAX_VISIBLE_COLUMNS), 64);
 
-  const allPlanned = Object.values(activitiesByDay).flat();
-  // La plage d'heures s'élargit si une activité déborde de la journée
-  // "classique" 8h-24h, pour ne jamais couper un évènement.
-  const startHour = Math.min(DEFAULT_START_HOUR, ...allPlanned.map((a) => Math.floor(a.slot!.startMinutes / 60)));
-  const endHourRaw = Math.max(DEFAULT_END_HOUR, ...allPlanned.map((a) => Math.ceil(a.slot!.endMinutes / 60)));
+  const allPlanned = Object.values(eventsByDay).flat();
+  // La plage d'heures s'élargit si un évènement déborde de la journée
+  // "classique" 8h-24h, pour ne jamais le couper.
+  const startHour = Math.min(DEFAULT_START_HOUR, ...allPlanned.map((e) => Math.floor(e.start / 60)));
+  const endHourRaw = Math.max(DEFAULT_END_HOUR, ...allPlanned.map((e) => Math.ceil(e.end / 60)));
   const endHour = Math.min(endHourRaw, 24);
   const hours = Array.from({ length: endHour - startHour }, (_, i) => startHour + i);
   const gridHeight = hours.length * ROW_HEIGHT;
@@ -133,21 +141,21 @@ export default function WeekCalendar({ days, activitiesByDay, onOpen, locale }: 
 
               {days.map((day) => {
                 const dayKey = toDayKey(day);
-                const events = layoutDayEvents(activitiesByDay[dayKey] ?? []);
+                const events = layoutDayEvents(eventsByDay[dayKey] ?? []);
                 return (
                   <View key={dayKey} style={[styles.dayColumn, { width: dayColumnWidth, height: gridHeight }]}>
                     {hours.map((hour, index) => (
                       <View key={hour} style={[styles.gridLine, { top: index * ROW_HEIGHT }]} />
                     ))}
-                    {events.map(({ activity, start, end, col, ncols }) => {
-                      const category =
-                        ACTIVITY_CATEGORIES.find((c) => c.id === activity.category) ?? ACTIVITY_CATEGORIES[0];
+                    {events.map(({ event, start, end, col, ncols }) => {
                       const top = (start / 60 - startHour) * ROW_HEIGHT;
                       const height = Math.max(((end - start) / 60) * ROW_HEIGHT - 2, 22);
                       return (
                         <Pressable
-                          key={activity.id}
-                          onPress={() => onOpen(activity)}
+                          key={event.id}
+                          onPress={event.onPress}
+                          accessibilityRole="button"
+                          accessibilityLabel={event.title}
                           style={[
                             styles.event,
                             {
@@ -155,7 +163,7 @@ export default function WeekCalendar({ days, activitiesByDay, onOpen, locale }: 
                               height,
                               left: `${(col / ncols) * 100}%`,
                               width: `${100 / ncols}%`,
-                              backgroundColor: category.color,
+                              backgroundColor: event.color,
                             },
                           ]}
                         >
@@ -163,7 +171,7 @@ export default function WeekCalendar({ days, activitiesByDay, onOpen, locale }: 
                             {formatTimeOfDay(start, locale)}
                           </Text>
                           <Text style={styles.eventName} numberOfLines={2}>
-                            {activity.name}
+                            {event.title}
                           </Text>
                         </Pressable>
                       );

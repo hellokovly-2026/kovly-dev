@@ -148,6 +148,7 @@
     "descriptionPlaceholder": "Quelques détails sur l'activité…",
     "categoryLabel": "Catégorie",
     "momentLabel": "Moment privilégié",
+    "momentHint": "pour guider les votants",
     "slotLabel": "Créneau planifié",
     "slotUnplanned": "Non planifié",
     "slotStartLabel": "Début",
@@ -207,7 +208,11 @@
   "planning": {
     "dayView": "Jour",
     "weekView": "Semaine",
-    "emptyDay": "Aucune activité planifiée ce jour-là. Planifie-en une depuis l'onglet Activités."
+    "emptyDay": "Rien de planifié ce jour-là. Planifie une activité ou un repas depuis leur onglet.",
+    "showActivities": "Activités",
+    "showMeals": "Repas",
+    "servings_one": "{{count}} couvert",
+    "servings_other": "{{count}} couverts"
   },
   "meals": {
     "proposeButton": "Proposer un repas",

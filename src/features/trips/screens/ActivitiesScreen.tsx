@@ -206,7 +206,7 @@ export default function ActivitiesScreen() {
   const tripEndDate = trip?.endDate ?? new Date();
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
         <Pressable
           onPress={() => navigation.goBack()}

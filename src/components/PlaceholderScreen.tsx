@@ -15,7 +15,7 @@ export default function PlaceholderScreen({ title }: PlaceholderScreenProps) {
   const navigation = useNavigation();
 
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       <Pressable
         onPress={() => navigation.goBack()}
         style={styles.backButton}

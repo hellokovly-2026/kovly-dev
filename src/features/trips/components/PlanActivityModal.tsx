@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, radii, spacing, typography } from '../../../theme';
-import { ACTIVITY_PLAN_PARTS, type Activity, type ActivitySlot } from '../../../types/activity';
+import { ACTIVITY_PLAN_PARTS, planPartForMoment, type Activity, type ActivitySlot } from '../../../types/activity';
 import { getTripDays, toDayKey } from '../utils';
 import SlotFields from './SlotFields';
 import DayPicker from './DayPicker';
@@ -39,8 +39,10 @@ export default function PlanActivityModal({
   useEffect(() => {
     if (!activity) return;
     setSelectedDay(activity.slot?.day ?? toDayKey(tripDays[0] ?? tripStartDate));
-    setStartMinutes(activity.slot?.startMinutes ?? ACTIVITY_PLAN_PARTS[0].startMinutes);
-    setEndMinutes(activity.slot?.endMinutes ?? ACTIVITY_PLAN_PARTS[0].endMinutes);
+    // Sans créneau existant, on part du moment privilégié de l'activité.
+    const defaultPart = planPartForMoment(activity.moment) ?? ACTIVITY_PLAN_PARTS[0];
+    setStartMinutes(activity.slot?.startMinutes ?? defaultPart.startMinutes);
+    setEndMinutes(activity.slot?.endMinutes ?? defaultPart.endMinutes);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activity]);
 

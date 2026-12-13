@@ -15,7 +15,10 @@ export default function FloatingTabBar({ state, descriptors, navigation }: Botto
   const insets = useSafeAreaInsets();
 
   return (
-    <View style={[styles.wrapper, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
+    // Sur iPhone, la barre flottante descend dans la zone de l'indicateur
+    // d'accueil (comme les barres iOS 26) au lieu de s'arrêter au-dessus :
+    // on ne garde qu'une partie de la marge de sécurité.
+    <View style={[styles.wrapper, { paddingBottom: Math.max(insets.bottom - 18, spacing.xs) }]}>
       <View style={styles.bar} accessibilityRole="tablist">
         {state.routes.map((route, index) => {
           const { options } = descriptors[route.key];
@@ -103,7 +106,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     backgroundColor: colors.surface,
     borderRadius: radii.lg,
-    paddingVertical: spacing.xs,
+    paddingVertical: 2,
     paddingHorizontal: spacing.xs,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border,
@@ -117,12 +120,12 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 56,
+    minHeight: 50,
     gap: 2,
     borderRadius: radii.md,
   },
   itemPressed: { opacity: 0.7 },
-  iconSlot: { width: 60, height: 32, alignItems: 'center', justifyContent: 'center' },
+  iconSlot: { width: 56, height: 28, alignItems: 'center', justifyContent: 'center' },
   indicator: {
     ...StyleSheet.absoluteFillObject,
     borderRadius: radii.full,

@@ -15,6 +15,8 @@ import {
   type ActivityMomentId,
   type CreateActivityInput,
   type VoteValue,
+  momentForSlot,
+  planPartForMoment,
 } from '../../../types/activity';
 import type { Member } from '../../../types/trip';
 import { getTripDays } from '../utils';
@@ -109,6 +111,28 @@ export default function ActivityForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [name, description, category, moment, slotDay, slotStartMinutes, slotEndMinutes, comment]);
 
+  // Planifier directement reprend le créneau du moment privilégié déjà
+  // choisi (Après-midi → 14h-17h) au lieu de le redemander.
+  function handleSelectDay(dayKey: string) {
+    if (dayKey && !slotDay) {
+      const part = planPartForMoment(moment);
+      if (part) {
+        setSlotStartMinutes(part.startMinutes);
+        setSlotEndMinutes(part.endMinutes);
+      }
+    }
+    setSlotDay(dayKey);
+  }
+
+  // Et inversement : un créneau Matin/Après-midi/Soir/Journée entière met à
+  // jour le moment privilégié, pour que la carte reste cohérente.
+  function handleSlotChange(startMinutes: number, endMinutes: number) {
+    setSlotStartMinutes(startMinutes);
+    setSlotEndMinutes(endMinutes);
+    const matchingMoment = momentForSlot(startMinutes, endMinutes);
+    if (matchingMoment) setMoment(matchingMoment);
+  }
+
   async function handleSubmit() {
     if (!name.trim()) {
       setErrorMessage(t('activities.errors.missingName'));
@@ -180,14 +204,19 @@ export default function ActivityForm({
 
           <CategoryChipPicker label={t('activities.categoryLabel')} value={category} onChange={setCategory} />
 
-          <MomentChipPicker label={t('activities.momentLabel')} value={moment} onChange={setMoment} />
+          <MomentChipPicker
+            label={t('activities.momentLabel')}
+            hint={t('activities.momentHint')}
+            value={moment}
+            onChange={setMoment}
+          />
 
           <View style={styles.slotSection}>
             <Text style={styles.slotLabel}>{t('activities.slotLabel')}</Text>
             <DayPicker
               days={tripDays}
               selectedDay={slotDay}
-              onSelectDay={setSlotDay}
+              onSelectDay={handleSelectDay}
               locale={i18n.language}
               unplannedLabel={t('activities.slotUnplanned')}
             />
@@ -196,8 +225,9 @@ export default function ActivityForm({
               <SlotFields
                 startMinutes={slotStartMinutes}
                 endMinutes={slotEndMinutes}
-                onStartChange={setSlotStartMinutes}
-                onEndChange={setSlotEndMinutes}
+                onStartChange={(start) => handleSlotChange(start, slotEndMinutes)}
+                onEndChange={(end) => handleSlotChange(slotStartMinutes, end)}
+                onPartChange={handleSlotChange}
               />
             )}
           </View>

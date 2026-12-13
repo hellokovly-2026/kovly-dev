@@ -148,6 +148,7 @@
     "descriptionPlaceholder": "A few details about the activity…",
     "categoryLabel": "Category",
     "momentLabel": "Preferred time",
+    "momentHint": "to guide voters",
     "slotLabel": "Planned slot",
     "slotUnplanned": "Not planned",
     "slotStartLabel": "Start",
@@ -207,7 +208,11 @@
   "planning": {
     "dayView": "Day",
     "weekView": "Week",
-    "emptyDay": "No activity planned for this day. Plan one from the Activities tab."
+    "emptyDay": "Nothing planned that day. Plan an activity or a meal from its tab.",
+    "showActivities": "Activities",
+    "showMeals": "Meals",
+    "servings_one": "{{count}} serving",
+    "servings_other": "{{count}} servings"
   },
   "meals": {
     "proposeButton": "Propose a meal",

@@ -6,6 +6,18 @@ import type { ShoppingCategoryId } from './shopping';
 export const MEAL_PERIODS = ['midi', 'soir'] as const;
 export type MealPeriodId = (typeof MEAL_PERIODS)[number];
 
+// Plage horaire indicative de chaque créneau, uniquement pour placer les
+// repas dans le calendrier de l'onglet Planning (un repas n'a pas d'heure
+// précise, voir MealSlot). Même plage que la "Midi" des activités.
+export const MEAL_PERIOD_TIMES: Record<MealPeriodId, { startMinutes: number; endMinutes: number }> = {
+  midi: { startMinutes: 12 * 60, endMinutes: 14 * 60 },
+  soir: { startMinutes: 19 * 60 + 30, endMinutes: 21 * 60 + 30 },
+};
+
+// Couleur des repas dans le Planning, distincte des 6 couleurs de catégories
+// d'activité (voir ACTIVITY_CATEGORIES).
+export const MEAL_COLOR = '#E39B2D';
+
 // Type de plat — un créneau peut contenir plusieurs repas (un par type),
 // comme dans la référence (Entrée/Plat/Dessert par créneau).
 export const MEAL_COURSES = ['entree', 'plat', 'dessert'] as const;

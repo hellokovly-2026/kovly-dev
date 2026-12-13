@@ -8,16 +8,21 @@ interface MomentChipPickerProps {
   label: string;
   value: ActivityMomentId;
   onChange: (moment: ActivityMomentId) => void;
+  // Courte précision en italique à côté du titre (ex : à quoi sert le champ).
+  hint?: string;
 }
 
 // Chips neutres (contrairement à CategoryChipPicker, pas de couleur par
 // option) — reprend le style "vc-tag" de references/vacances-copains/App.jsx.
-export default function MomentChipPicker({ label, value, onChange }: MomentChipPickerProps) {
+export default function MomentChipPicker({ label, value, onChange, hint }: MomentChipPickerProps) {
   const { t } = useTranslation();
 
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.label}>
+        {label}
+        {hint && <Text style={styles.hint}> · {hint}</Text>}
+      </Text>
       <View style={styles.row}>
         {ACTIVITY_MOMENTS.map((moment) => {
           const isSelected = moment === value;
@@ -43,6 +48,7 @@ export default function MomentChipPicker({ label, value, onChange }: MomentChipP
 const styles = StyleSheet.create({
   container: { marginBottom: spacing.md },
   label: { ...typography.caption, color: colors.textSecondary, marginBottom: spacing.xs },
+  hint: { fontStyle: 'italic', fontWeight: '400' },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   chip: {
     minHeight: 36,

@@ -46,15 +46,6 @@ export default function TripTabsNavigator() {
         }}
       />
       <Tab.Screen
-        name="Planning"
-        component={PlanningScreen}
-        initialParams={{ tripId }}
-        options={{
-          tabBarLabel: t('screens.planning'),
-          tabBarIcon: ({ color }) => <CalendarDays color={color} size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
-        }}
-      />
-      <Tab.Screen
         name="Meals"
         component={MealsScreen}
         initialParams={{ tripId }}
@@ -63,6 +54,15 @@ export default function TripTabsNavigator() {
           tabBarIcon: ({ color }) => (
             <UtensilsCrossed color={color} size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />
           ),
+        }}
+      />
+      <Tab.Screen
+        name="Planning"
+        component={PlanningScreen}
+        initialParams={{ tripId }}
+        options={{
+          tabBarLabel: t('screens.planning'),
+          tabBarIcon: ({ color }) => <CalendarDays color={color} size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
         }}
       />
       <Tab.Screen
