@@ -7,8 +7,9 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useFeedback } from '../../../components/FeedbackProvider';
 import Tappable from '../../../components/Tappable';
-import TripProfileButton from '../components/TripProfileButton';
+import TripHeader from '../components/TripHeader';
 
 import FormErrorBanner from '../../../components/FormErrorBanner';
 import { useAuth } from '../../../hooks/useAuth';
@@ -48,6 +49,7 @@ export default function ExpensesScreen() {
   const route = useRoute<ExpensesRouteProp>();
   const { tripId } = route.params;
   const { user } = useAuth();
+  const { confirm, showToast } = useFeedback();
 
   const [trip, setTrip] = useState<Trip | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -86,11 +88,23 @@ export default function ExpensesScreen() {
       await setTripExpensesLink(tripId, value);
       setIsEditing(false);
       setLinkInput('');
+      showToast(value ? t('toast.linkSaved') : t('toast.linkRemoved'));
     } catch {
       setErrorKey('saveFailed');
     } finally {
       setIsSaving(false);
     }
+  }
+
+  async function handleRemove() {
+    const ok = await confirm({
+      title: t('expenses.removeConfirmTitle'),
+      message: t('expenses.removeConfirmMessage'),
+      confirmLabel: t('expenses.removeButton'),
+      cancelLabel: t('common.cancel'),
+      destructive: true,
+    });
+    if (ok) void saveLink(null);
   }
 
   function handleSave() {
@@ -112,19 +126,7 @@ export default function ExpensesScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}>
-        <Tappable
-          onPress={() => navigation.goBack()}
-          style={styles.backButton}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back')}
-        >
-          <ChevronLeft size={22} color={colors.textPrimary} />
-        </Tappable>
-        <Text style={styles.headerTitle}>{t('screens.expenses')}</Text>
-        <TripProfileButton tripId={tripId} />
-      </View>
+      <TripHeader tripId={tripId} sectionTitle={t('screens.expenses')} />
 
       {!isLoaded ? (
         <ActivityIndicator style={styles.loader} color={colors.primary} />
@@ -226,7 +228,7 @@ export default function ExpensesScreen() {
                       <Text style={styles.secondaryChipText}>{t('expenses.editButton')}</Text>
                     </Tappable>
                     <Tappable
-                      onPress={() => void saveLink(null)}
+                      onPress={() => void handleRemove()}
                       disabled={isSaving}
                       style={styles.secondaryChip}
                       accessibilityRole="button"
@@ -248,14 +250,6 @@ export default function ExpensesScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.sm,
-  },
-  backButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { ...typography.h2, color: colors.textPrimary },
   loader: { marginTop: spacing.xl },
   scrollContent: { padding: spacing.lg, paddingBottom: spacing.xl * 2, alignItems: 'stretch' },
   heroIcon: {

@@ -2,17 +2,13 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useFeedback } from '../../../components/FeedbackProvider';
 import { useAuth } from '../../../hooks/useAuth';
 import type { AppStackParamList } from '../../../navigation/types';
-import {
-  castVote,
-  subscribeToActivity,
-  updateActivity,
-  updateActivityParticipants,
-} from '../../../repositories/activityRepository';
+import { castVote, deleteActivity, subscribeToActivity, updateActivity, updateActivityParticipants } from '../../../repositories/activityRepository';
 import { getTrip, getTripMembers } from '../../../repositories/tripRepository';
 import { colors } from '../../../theme';
 import type { Activity, CreateActivityInput, VoteValue } from '../../../types/activity';
@@ -34,6 +30,7 @@ export default function ActivityDetailScreen() {
   const route = useRoute<ActivityDetailRouteProp>();
   const { tripId, activityId } = route.params;
   const { user } = useAuth();
+  const { ask, confirm, showToast } = useFeedback();
 
   const [activity, setActivity] = useState<Activity | null>(null);
   const [trip, setTrip] = useState<Trip | null>(null);
@@ -79,39 +76,58 @@ export default function ActivityDetailScreen() {
       if (!isDirtyRef.current) return;
       e.preventDefault();
 
-      Alert.alert(t('activities.unsavedChangesTitle'), t('activities.unsavedChangesMessage'), [
-        {
-          text: t('activities.discardChanges'),
-          style: 'destructive',
-          onPress: () => navigation.dispatch(e.data.action),
-        },
-        {
-          text: t('activities.saveButton'),
-          style: 'default',
-          onPress: () => {
-            const values = pendingValuesRef.current;
-            if (!values) {
-              navigation.dispatch(e.data.action);
-              return;
-            }
-            void updateActivity(tripId, activityId, values).then(() => {
-              navigation.dispatch(e.data.action);
-            });
-          },
-        },
-      ]);
+      void ask<'discard' | 'save'>({
+        title: t('activities.unsavedChangesTitle'),
+        message: t('activities.unsavedChangesMessage'),
+        actions: [
+          { label: t('activities.saveButton'), value: 'save' },
+          { label: t('activities.discardChanges'), value: 'discard', style: 'destructive' },
+          { label: t('common.keepEditing'), value: null as never, style: 'cancel' },
+        ],
+      }).then(async (choice) => {
+        if (choice === 'discard') {
+          navigation.dispatch(e.data.action);
+        } else if (choice === 'save') {
+          const values = pendingValuesRef.current;
+          if (values) {
+            await updateActivity(tripId, activityId, values);
+            showToast(t('toast.activitySaved'));
+          }
+          navigation.dispatch(e.data.action);
+        }
+      });
     });
     return unsubscribe;
-  }, [navigation, tripId, activityId, t]);
+  }, [navigation, tripId, activityId, t, ask, showToast]);
 
   const handleUpdate = useCallback(
     async (input: CreateActivityInput) => {
       await updateActivity(tripId, activityId, input);
       isDirtyRef.current = false;
       navigation.goBack();
+      showToast(t('toast.activitySaved'));
     },
-    [tripId, activityId, navigation]
+    [tripId, activityId, navigation, showToast, t]
   );
+
+  const handleDelete = useCallback(async () => {
+    const ok = await confirm({
+      title: t('activities.deleteConfirmTitle'),
+      message: t('activities.deleteConfirmMessage'),
+      confirmLabel: t('activities.deleteButton'),
+      cancelLabel: t('common.cancel'),
+      destructive: true,
+    });
+    if (!ok) return;
+    isDirtyRef.current = false;
+    navigation.goBack();
+    try {
+      await deleteActivity(tripId, activityId);
+      showToast(t('toast.activityDeleted'));
+    } catch {
+      showToast(t('toast.error'), 'error');
+    }
+  }, [confirm, t, navigation, tripId, activityId, showToast]);
 
   if (!activity) {
     return <SafeAreaView style={styles.container} edges={['top', 'bottom']} />;
@@ -126,6 +142,7 @@ export default function ActivityDetailScreen() {
         onCancel={() => navigation.goBack()}
         onSubmit={handleUpdate}
         onDirtyChange={handleDirtyChange}
+        onDelete={() => void handleDelete()}
         tripId={tripId}
         members={membersByUid}
         currentUid={user?.uid}

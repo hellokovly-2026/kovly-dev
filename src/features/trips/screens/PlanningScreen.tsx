@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import Tappable from '../../../components/Tappable';
-import TripProfileButton from '../components/TripProfileButton';
+import TripHeader from '../components/TripHeader';
 import { groupPlannedMeals } from '../mealSlots';
 import { presentMembers } from '../presence';
 
@@ -206,19 +206,7 @@ export default function PlanningScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}>
-        <Tappable
-          onPress={() => navigation.goBack()}
-          style={styles.backButton}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back')}
-        >
-          <ChevronLeft size={22} color={colors.textPrimary} />
-        </Tappable>
-        <Text style={styles.headerTitle}>{t('screens.planning')}</Text>
-        <TripProfileButton tripId={tripId} />
-      </View>
+      <TripHeader tripId={tripId} sectionTitle={t('screens.planning')} />
 
       <View style={styles.segmentRow}>
         <Tappable
@@ -322,14 +310,6 @@ function ToggleChip({ label, color, isOn, onPress }: ToggleChipProps) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.sm,
-  },
-  backButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { ...typography.h2, color: colors.textPrimary },
   segmentRow: {
     flexDirection: 'row',
     marginHorizontal: spacing.lg,

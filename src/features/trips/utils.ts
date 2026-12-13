@@ -115,3 +115,26 @@ export function findConflicts<T extends { id: string; slot: { day: string; start
   }
   return conflicts;
 }
+
+// Statut parlant d'un voyage par rapport à aujourd'hui, pour la carte de
+// l'accueil : "Demain", "Dans 12 jours", "Dans 7 mois", "En cours", "Terminé".
+export type TripTiming =
+  | { kind: 'tomorrow' }
+  | { kind: 'days'; count: number }
+  | { kind: 'months'; count: number }
+  | { kind: 'ongoing' }
+  | { kind: 'past' };
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+export function getTripTiming(start: Date, end: Date, now: Date = new Date()): TripTiming {
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const first = Date.UTC(start.getFullYear(), start.getMonth(), start.getDate());
+  const last = Date.UTC(end.getFullYear(), end.getMonth(), end.getDate());
+  if (today > last) return { kind: 'past' };
+  if (today >= first) return { kind: 'ongoing' };
+  const days = Math.round((first - today) / MS_PER_DAY);
+  if (days === 1) return { kind: 'tomorrow' };
+  if (days <= 45) return { kind: 'days', count: days };
+  return { kind: 'months', count: Math.round(days / 30.4) };
+}

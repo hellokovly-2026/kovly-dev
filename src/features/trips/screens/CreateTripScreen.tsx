@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useFeedback } from '../../../components/FeedbackProvider';
 import Tappable from '../../../components/Tappable';
 import FormErrorBanner from '../../../components/FormErrorBanner';
 import TextField from '../../../components/TextField';
@@ -37,6 +38,7 @@ export default function CreateTripScreen() {
   const { t, i18n } = useTranslation();
   const navigation = useNavigation<CreateTripNavigationProp>();
   const { user } = useAuth();
+  const { showToast } = useFeedback();
 
   const [step, setStep] = useState<Step>('details');
   const [name, setName] = useState('');
@@ -104,12 +106,13 @@ export default function CreateTripScreen() {
       // navigate (pas replace) : garde CreateTripScreen (étape profil) dans la
       // pile, pour que le bouton retour d'InviteScreen y ramène correctement.
       navigation.navigate('Invite', { tripId });
+      showToast(t('toast.tripCreated'));
     } catch {
       setErrorKey('unknown');
     } finally {
       setIsSubmitting(false);
     }
-  }, [user, displayName, startDate, endDate, destinations, createdTripId, name, color, photoURL, presence, navigation]);
+  }, [user, displayName, startDate, endDate, destinations, createdTripId, name, color, photoURL, presence, navigation, showToast, t]);
 
   const handleBack = useCallback(() => {
     if (step !== 'details') {

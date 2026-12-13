@@ -32,6 +32,7 @@ export const colors = {
   // Sur fond marine (jour sélectionné, en-tête du calendrier).
   primaryOnDark: '#F08A66',
   textOnDarkMuted: '#C9D2E3',
+  successOnDark: '#6FD6BC',
   // Voile derrière les feuilles du bas et fenêtres.
   overlay: 'rgba(34, 48, 74, 0.45)',
   shadow: '#22304A',

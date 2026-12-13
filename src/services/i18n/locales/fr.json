@@ -5,7 +5,8 @@
     "back": "Retour",
     "done": "Terminé",
     "continue": "Continuer",
-    "errorGeneric": "Une erreur est survenue. Réessaie."
+    "errorGeneric": "Une erreur est survenue. Réessaie.",
+    "keepEditing": "Continuer à modifier"
   },
   "screens": {
     "createTrip": "Créer un voyage",
@@ -34,7 +35,18 @@
     "membersCount_one": "{{count}} membre",
     "membersCount_other": "{{count}} membres",
     "signedOut": "Connecte-toi pour voir tes voyages.",
-    "loadError": "Impossible de charger tes voyages. Tire vers le bas pour réessayer."
+    "loadError": "Impossible de charger tes voyages. Tire vers le bas pour réessayer.",
+    "greetingNoName": "Bonjour !",
+    "more": "Plus d'actions pour {{name}}",
+    "status": {
+      "startsTomorrow": "Demain",
+      "startsInDays_one": "Dans {{count}} jour",
+      "startsInDays_other": "Dans {{count}} jours",
+      "startsInMonths_one": "Dans {{count}} mois",
+      "startsInMonths_other": "Dans {{count}} mois",
+      "ongoing": "En cours",
+      "past": "Terminé"
+    }
   },
   "auth": {
     "appName": "Kovly",
@@ -222,7 +234,8 @@
     },
     "errors": {
       "missingName": "Donne un nom à l'activité."
-    }
+    },
+    "deleteActivity": "Supprimer l'activité"
   },
   "planning": {
     "dayView": "Jour",
@@ -292,7 +305,8 @@
     "errors": {
       "missingTitle": "Donne un nom à ce plat.",
       "incompleteIngredient": "Indique une quantité pour « {{name}} » (ou supprime la ligne vide)."
-    }
+    },
+    "deleteMeal": "Supprimer le repas"
   },
   "shopping": {
     "title": "Courses",
@@ -349,7 +363,9 @@
       "invalidLink": "Colle un lien web complet, par exemple https://tricount.com/…",
       "saveFailed": "Le lien n'a pas pu être enregistré. Réessaie."
     },
-    "creatorOnlyHint": "Seul le créateur du voyage peut modifier ou retirer ce lien."
+    "creatorOnlyHint": "Seul le créateur du voyage peut modifier ou retirer ce lien.",
+    "removeConfirmTitle": "Retirer le lien Tricount ?",
+    "removeConfirmMessage": "Les participants ne le verront plus ici. Le Tricount lui-même n'est pas supprimé."
   },
   "presence": {
     "stepTitle": "Tu es là…",
@@ -375,5 +391,26 @@
     "saveButton": "Enregistrer",
     "saving": "Enregistrement…",
     "saveFailed": "Le profil n'a pas pu être enregistré. Réessaie."
+  },
+  "toast": {
+    "profileSaved": "Profil enregistré",
+    "linkSaved": "Lien Tricount enregistré",
+    "linkRemoved": "Lien Tricount retiré",
+    "activityProposed": "Activité proposée",
+    "activitySaved": "Activité enregistrée",
+    "activityDeleted": "Activité supprimée",
+    "activityPlanned": "Activité planifiée",
+    "mealProposed": "Repas proposé",
+    "mealSaved": "Repas enregistré",
+    "mealDeleted": "Repas supprimé",
+    "mealPlanned": "Repas planifié",
+    "itemAdded": "Article ajouté",
+    "itemSaved": "Article enregistré",
+    "itemDeleted": "Article supprimé",
+    "tripArchived": "Voyage archivé",
+    "tripRestored": "Voyage réactivé",
+    "tripCreated": "Voyage créé",
+    "tripJoined": "Bienvenue dans « {{name}} »",
+    "error": "Ça n'a pas marché. Réessaie."
   }
 }

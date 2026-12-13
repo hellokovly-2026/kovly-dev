@@ -1,4 +1,4 @@
-import { ChevronLeft } from 'lucide-react-native';
+import { ChevronLeft, Trash2 } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -48,6 +48,9 @@ interface ActivityFormProps {
   currentUid?: string;
   onVote?: (activityId: string, value: VoteValue) => void;
   onParticipantsChange?: (activityId: string, participants: string[]) => void;
+  // Présent seulement en édition : suppression depuis la fiche plutôt que
+  // depuis une poubelle sur chaque carte (revue UX, point 3).
+  onDelete?: () => void;
 }
 
 // Créneau par défaut proposé dès qu'un jour est choisi sans qu'aucun
@@ -70,6 +73,7 @@ export default function ActivityForm({
   currentUid,
   onVote,
   onParticipantsChange,
+  onDelete,
 }: ActivityFormProps) {
   const { t, i18n } = useTranslation();
   const [name, setName] = useState(initial?.name ?? '');
@@ -267,6 +271,13 @@ export default function ActivityForm({
                   : t('activities.submitButton')}
             </Text>
           </Pressable>
+
+          {onDelete && (
+            <Tappable onPress={onDelete} style={styles.deleteButton} accessibilityRole="button">
+              <Trash2 size={16} color={colors.danger} />
+              <Text style={styles.deleteButtonText}>{t('activities.deleteActivity')}</Text>
+            </Tappable>
+          )}
       </KeyboardAwareScrollView>
     </SafeAreaView>
   );
@@ -310,4 +321,13 @@ const styles = StyleSheet.create({
   },
   submitButtonPressed: { opacity: 0.85 },
   submitButtonText: { ...typography.bodyMedium, color: colors.surface, fontSize: 16 },
+  deleteButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    minHeight: 44,
+    marginTop: spacing.sm,
+  },
+  deleteButtonText: { ...typography.bodyMedium, color: colors.danger },
 });

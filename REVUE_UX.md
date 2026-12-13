@@ -78,3 +78,9 @@ Aucun téléchargement n'est nécessaire pour les étapes 1 à 4 (sauf l'haptiqu
   - 9 : `primary` = `#C2461F` (boutons/liens ≥ 4,5:1), `brand` garde l'ancien corail ; `readableTextOn()` choisit blanc ou marine sur les pastilles de catégorie, avatars et blocs du calendrier ; couleurs dédiées sur fond marine.
   - 1 / 10 : composant `Tappable` (opacité + réduction au toucher, zone tactile élargie) à la place de 119 `Pressable` sans retour visuel.
   - 11 : textes à 12 px minimum (11 pour la barre d'onglets et le calendrier Semaine, colonnes trop étroites).
+- **2026-12-13 — étape 2 (fluidité des parcours) faite** :
+  - 2 : `FeedbackProvider` (toast en bas d'écran) — profil, lien Tricount, activité/repas proposés, enregistrés, planifiés, supprimés, article ajouté/supprimé, voyage créé/rejoint/archivé.
+  - 3 : plus aucun `Alert.alert` (invisible sur le web) : feuille de confirmation maison pour suppressions, déconnexion, retrait du lien Tricount et modifications non enregistrées (avec « Continuer à modifier »). La poubelle quitte les cartes : « Supprimer » est en bas de la fiche activité/repas.
+  - 4 : `TripHeader` (nom + dates du voyage) sur les quatre onglets, alimenté par un seul écouteur (`TripProvider`).
+  - 5 : bouton flottant « + Proposer… » sur Activités et Repas.
+  - 7 : carte voyage entièrement cliquable, statut (« Dans 3 mois », « En cours », « Terminé »), destination, partager/archiver dans « … » ; salutation avec le surnom du voyage le plus récent.

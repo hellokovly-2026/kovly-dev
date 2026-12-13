@@ -7,6 +7,7 @@ import ActivitiesScreen from '../features/trips/screens/ActivitiesScreen';
 import ExpensesScreen from '../features/trips/screens/ExpensesScreen';
 import MealsScreen from '../features/trips/screens/MealsScreen';
 import PlanningScreen from '../features/trips/screens/PlanningScreen';
+import { TripProvider } from '../features/trips/TripContext';
 import FloatingTabBar from './FloatingTabBar';
 import type { AppStackParamList, TripTabsParamList } from './types';
 
@@ -32,48 +33,50 @@ export default function TripTabsNavigator() {
   const { tripId } = route.params;
 
   return (
-    <Tab.Navigator
-      tabBar={(props) => <FloatingTabBar {...props} />}
-      screenOptions={{ headerShown: false }}
-    >
-      <Tab.Screen
-        name="Activities"
-        component={ActivitiesScreen}
-        initialParams={{ tripId }}
-        options={{
-          tabBarLabel: t('activities.title'),
-          tabBarIcon: ({ color }) => <Compass color={color} size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
-        }}
-      />
-      <Tab.Screen
-        name="Meals"
-        component={MealsScreen}
-        initialParams={{ tripId }}
-        options={{
-          tabBarLabel: t('screens.meals'),
-          tabBarIcon: ({ color }) => (
-            <UtensilsCrossed color={color} size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />
-          ),
-        }}
-      />
-      <Tab.Screen
-        name="Planning"
-        component={PlanningScreen}
-        initialParams={{ tripId }}
-        options={{
-          tabBarLabel: t('screens.planning'),
-          tabBarIcon: ({ color }) => <CalendarDays color={color} size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
-        }}
-      />
-      <Tab.Screen
-        name="Expenses"
-        component={ExpensesScreen}
-        initialParams={{ tripId }}
-        options={{
-          tabBarLabel: t('screens.expenses'),
-          tabBarIcon: ({ color }) => <Wallet color={color} size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
-        }}
-      />
-    </Tab.Navigator>
+    <TripProvider tripId={tripId}>
+      <Tab.Navigator
+        tabBar={(props) => <FloatingTabBar {...props} />}
+        screenOptions={{ headerShown: false }}
+      >
+        <Tab.Screen
+          name="Activities"
+          component={ActivitiesScreen}
+          initialParams={{ tripId }}
+          options={{
+            tabBarLabel: t('activities.title'),
+            tabBarIcon: ({ color }) => <Compass color={color} size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
+          }}
+        />
+        <Tab.Screen
+          name="Meals"
+          component={MealsScreen}
+          initialParams={{ tripId }}
+          options={{
+            tabBarLabel: t('screens.meals'),
+            tabBarIcon: ({ color }) => (
+              <UtensilsCrossed color={color} size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />
+            ),
+          }}
+        />
+        <Tab.Screen
+          name="Planning"
+          component={PlanningScreen}
+          initialParams={{ tripId }}
+          options={{
+            tabBarLabel: t('screens.planning'),
+            tabBarIcon: ({ color }) => <CalendarDays color={color} size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
+          }}
+        />
+        <Tab.Screen
+          name="Expenses"
+          component={ExpensesScreen}
+          initialParams={{ tripId }}
+          options={{
+            tabBarLabel: t('screens.expenses'),
+            tabBarIcon: ({ color }) => <Wallet color={color} size={ICON_SIZE} strokeWidth={ICON_STROKE_WIDTH} />,
+          }}
+        />
+      </Tab.Navigator>
+    </TripProvider>
   );
 }

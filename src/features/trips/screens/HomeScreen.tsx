@@ -3,9 +3,10 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { LogOut, Plus } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useFeedback } from '../../../components/FeedbackProvider';
 import Tappable from '../../../components/Tappable';
 import { useAuth } from '../../../hooks/useAuth';
 import type { AppStackParamList } from '../../../navigation/types';
@@ -23,6 +24,7 @@ export default function HomeScreen() {
   const { t, i18n } = useTranslation();
   const navigation = useNavigation<HomeNavigationProp>();
   const { user, isLoading: isAuthLoading } = useAuth();
+  const { ask, confirm, showToast } = useFeedback();
 
   const [trips, setTrips] = useState<Trip[]>([]);
   const [membersByTrip, setMembersByTrip] = useState<Record<string, Member[]>>({});
@@ -61,28 +63,49 @@ export default function HomeScreen() {
     setIsRefreshing(false);
   }, [user, loadTrips]);
 
-  const handleToggleArchive = useCallback(async (trip: Trip) => {
-    const nextStatus: TripStatus = trip.status === 'archived' ? 'active' : 'archived';
-    setTrips((prev) => prev.map((t) => (t.id === trip.id ? { ...t, status: nextStatus } : t)));
-    try {
-      await setTripStatus(trip.id, nextStatus);
-    } catch {
-      setTrips((prev) => prev.map((t) => (t.id === trip.id ? { ...t, status: trip.status } : t)));
-    }
-  }, []);
+  const handleToggleArchive = useCallback(
+    async (trip: Trip) => {
+      const nextStatus: TripStatus = trip.status === 'archived' ? 'active' : 'archived';
+      setTrips((prev) => prev.map((t) => (t.id === trip.id ? { ...t, status: nextStatus } : t)));
+      try {
+        await setTripStatus(trip.id, nextStatus);
+        showToast(nextStatus === 'archived' ? t('toast.tripArchived') : t('toast.tripRestored'));
+      } catch {
+        setTrips((prev) => prev.map((t) => (t.id === trip.id ? { ...t, status: trip.status } : t)));
+        showToast(t('toast.error'), 'error');
+      }
+    },
+    [showToast, t]
+  );
 
-  const handleSignOutPress = useCallback(() => {
-    Alert.alert(t('home.signOutConfirmTitle'), t('home.signOutConfirmMessage'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('home.signOut'),
-        style: 'destructive',
-        onPress: () => {
-          void signOut();
-        },
-      },
-    ]);
-  }, [t]);
+  // Actions secondaires d'une carte voyage, regroupées derrière "…".
+  const handleTripMore = useCallback(
+    async (trip: Trip) => {
+      const isArchived = trip.status === 'archived';
+      const choice = await ask<'share' | 'archive'>({
+        title: trip.name,
+        actions: [
+          ...(isArchived ? [] : [{ label: t('home.share'), value: 'share' as const, style: 'option' as const }]),
+          { label: isArchived ? t('home.unarchive') : t('home.archive'), value: 'archive' as const, style: 'option' as const },
+          { label: t('common.cancel'), value: null as never, style: 'cancel' as const },
+        ],
+      });
+      if (choice === 'share') navigation.navigate('Invite', { tripId: trip.id });
+      if (choice === 'archive') void handleToggleArchive(trip);
+    },
+    [ask, t, navigation, handleToggleArchive]
+  );
+
+  const handleSignOutPress = useCallback(async () => {
+    const ok = await confirm({
+      title: t('home.signOutConfirmTitle'),
+      message: t('home.signOutConfirmMessage'),
+      confirmLabel: t('home.signOut'),
+      cancelLabel: t('common.cancel'),
+      destructive: true,
+    });
+    if (ok) void signOut();
+  }, [confirm, t]);
 
   if (isAuthLoading) {
     return (
@@ -100,12 +123,17 @@ export default function HomeScreen() {
     );
   }
 
-  const firstName = getUserDisplayName(user);
+  // Salutation : le surnom choisi dans le voyage le plus récent, sinon le
+  // prénom du compte (Google/Apple), jamais un morceau d'adresse e-mail.
+  const ownMember = trips
+    .map((trip) => membersByTrip[trip.id]?.find((member) => member.uid === user.uid))
+    .find((member): member is Member => !!member);
+  const firstName = ownMember?.displayName ?? user.displayName?.split(' ')[0] ?? '';
   const headerAvatarMember = {
     displayName: firstName,
-    color: MEMBER_COLORS[0],
-    photoURL: user.photoURL,
-    initials: getInitials(firstName),
+    color: ownMember?.color ?? MEMBER_COLORS[0],
+    photoURL: ownMember?.photoURL ?? user.photoURL,
+    initials: ownMember?.initials ?? getInitials(firstName || getUserDisplayName(user)),
   };
 
   const activeTrips = trips.filter((trip) => trip.status === 'active');
@@ -123,11 +151,11 @@ export default function HomeScreen() {
           <View style={styles.headerUser}>
             <MemberAvatar member={headerAvatarMember} size={44} />
             <Text style={styles.greeting} numberOfLines={1}>
-              {t('home.greeting', { name: firstName })}
+              {firstName ? t('home.greeting', { name: firstName }) : t('home.greetingNoName')}
             </Text>
           </View>
           <Tappable
-            onPress={handleSignOutPress}
+            onPress={() => void handleSignOutPress()}
             style={styles.iconButton}
             accessibilityRole="button"
             accessibilityLabel={t('home.signOut')}
@@ -174,8 +202,7 @@ export default function HomeScreen() {
               members={membersByTrip[trip.id] ?? []}
               locale={i18n.language}
               onOpen={() => navigation.navigate('TripDetail', { tripId: trip.id })}
-              onShare={() => navigation.navigate('Invite', { tripId: trip.id })}
-              onToggleArchive={() => void handleToggleArchive(trip)}
+              onMore={() => void handleTripMore(trip)}
             />
           ))}
 
@@ -191,8 +218,7 @@ export default function HomeScreen() {
                 members={membersByTrip[trip.id] ?? []}
                 locale={i18n.language}
                 onOpen={() => navigation.navigate('TripDetail', { tripId: trip.id })}
-                onShare={() => navigation.navigate('Invite', { tripId: trip.id })}
-                onToggleArchive={() => void handleToggleArchive(trip)}
+                onMore={() => void handleTripMore(trip)}
               />
             ))}
           </>

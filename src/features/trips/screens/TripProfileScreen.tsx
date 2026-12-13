@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useFeedback } from '../../../components/FeedbackProvider';
 import Tappable from '../../../components/Tappable';
 import FormErrorBanner from '../../../components/FormErrorBanner';
 import { useAuth } from '../../../hooks/useAuth';
@@ -35,6 +36,7 @@ export default function TripProfileScreen() {
   const route = useRoute<TripProfileRouteProp>();
   const { tripId } = route.params;
   const { user } = useAuth();
+  const { showToast } = useFeedback();
 
   const [trip, setTrip] = useState<Trip | null>(null);
   const [member, setMember] = useState<Member | null>(null);
@@ -92,6 +94,7 @@ export default function TripProfileScreen() {
         presence: normalizedPresence,
       });
       navigation.goBack();
+      showToast(t('toast.profileSaved'));
     } catch {
       setErrorKey('saveFailed');
       setIsSaving(false);

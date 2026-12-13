@@ -2,12 +2,13 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useFeedback } from '../../../components/FeedbackProvider';
 import { useAuth } from '../../../hooks/useAuth';
 import type { AppStackParamList } from '../../../navigation/types';
-import { castMealVote, subscribeToMeal, subscribeToMeals, updateMeal } from '../../../repositories/mealRepository';
+import { castMealVote, deleteMeal, subscribeToMeal, subscribeToMeals, updateMeal } from '../../../repositories/mealRepository';
 import { getTrip, getTripMembers } from '../../../repositories/tripRepository';
 import { colors } from '../../../theme';
 import type { CreateMealInput, Meal, MealVoteValue } from '../../../types/meal';
@@ -26,6 +27,7 @@ export default function MealDetailScreen() {
   const route = useRoute<MealDetailRouteProp>();
   const { tripId, mealId } = route.params;
   const { user } = useAuth();
+  const { ask, confirm, showToast } = useFeedback();
 
   const [meal, setMeal] = useState<Meal | null>(null);
   const [trip, setTrip] = useState<Trip | null>(null);
@@ -70,39 +72,58 @@ export default function MealDetailScreen() {
       if (!isDirtyRef.current) return;
       e.preventDefault();
 
-      Alert.alert(t('activities.unsavedChangesTitle'), t('activities.unsavedChangesMessage'), [
-        {
-          text: t('activities.discardChanges'),
-          style: 'destructive',
-          onPress: () => navigation.dispatch(e.data.action),
-        },
-        {
-          text: t('activities.saveButton'),
-          style: 'default',
-          onPress: () => {
-            const values = pendingValuesRef.current;
-            if (!values) {
-              navigation.dispatch(e.data.action);
-              return;
-            }
-            void updateMeal(tripId, mealId, values).then(() => {
-              navigation.dispatch(e.data.action);
-            });
-          },
-        },
-      ]);
+      void ask<'discard' | 'save'>({
+        title: t('activities.unsavedChangesTitle'),
+        message: t('activities.unsavedChangesMessage'),
+        actions: [
+          { label: t('meals.saveButton'), value: 'save' },
+          { label: t('activities.discardChanges'), value: 'discard', style: 'destructive' },
+          { label: t('common.keepEditing'), value: null as never, style: 'cancel' },
+        ],
+      }).then(async (choice) => {
+        if (choice === 'discard') {
+          navigation.dispatch(e.data.action);
+        } else if (choice === 'save') {
+          const values = pendingValuesRef.current;
+          if (values) {
+            await updateMeal(tripId, mealId, values);
+            showToast(t('toast.mealSaved'));
+          }
+          navigation.dispatch(e.data.action);
+        }
+      });
     });
     return unsubscribe;
-  }, [navigation, tripId, mealId, t]);
+  }, [navigation, tripId, mealId, t, ask, showToast]);
 
   const handleUpdate = useCallback(
     async (input: CreateMealInput) => {
       await updateMeal(tripId, mealId, input);
       isDirtyRef.current = false;
       navigation.goBack();
+      showToast(t('toast.mealSaved'));
     },
-    [tripId, mealId, navigation]
+    [tripId, mealId, navigation, showToast, t]
   );
+
+  const handleDelete = useCallback(async () => {
+    const ok = await confirm({
+      title: t('meals.deleteConfirmTitle'),
+      message: t('meals.deleteConfirmMessage'),
+      confirmLabel: t('meals.deleteButton'),
+      cancelLabel: t('common.cancel'),
+      destructive: true,
+    });
+    if (!ok) return;
+    isDirtyRef.current = false;
+    navigation.goBack();
+    try {
+      await deleteMeal(tripId, mealId);
+      showToast(t('toast.mealDeleted'));
+    } catch {
+      showToast(t('toast.error'), 'error');
+    }
+  }, [confirm, t, navigation, tripId, mealId, showToast]);
 
   if (!meal) {
     return <SafeAreaView style={styles.container} edges={['top', 'bottom']} />;
@@ -119,6 +140,7 @@ export default function MealDetailScreen() {
         onCancel={() => navigation.goBack()}
         onSubmit={handleUpdate}
         onDirtyChange={handleDirtyChange}
+        onDelete={() => void handleDelete()}
         tripId={tripId}
         currentUid={user?.uid}
         onVote={handleVote}

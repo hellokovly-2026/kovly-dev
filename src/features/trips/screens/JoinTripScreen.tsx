@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useFeedback } from '../../../components/FeedbackProvider';
 import Tappable from '../../../components/Tappable';
 import FormErrorBanner from '../../../components/FormErrorBanner';
 import TextField from '../../../components/TextField';
@@ -51,6 +52,7 @@ export default function JoinTripScreen() {
   const navigation = useNavigation<JoinTripNavigationProp>();
   const route = useRoute<JoinTripRouteProp>();
   const { user } = useAuth();
+  const { showToast } = useFeedback();
 
   const [step, setStep] = useState<Step>('link');
   const [linkInput, setLinkInput] = useState('');
@@ -135,6 +137,7 @@ export default function JoinTripScreen() {
         presence: normalizePresence(presence, getTripDays(trip.startDate, trip.endDate)),
       });
       navigation.replace('TripDetail', { tripId: trip.id });
+      showToast(t('toast.tripJoined', { name: trip.name }));
     } catch {
       setErrorKey('joinFailed');
       setIsLoading(false);

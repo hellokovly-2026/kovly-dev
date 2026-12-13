@@ -6,8 +6,10 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useFeedback } from '../../../components/FeedbackProvider';
+import FloatingAddButton, { FLOATING_ADD_BUTTON_SPACE } from '../../../components/FloatingAddButton';
 import Tappable from '../../../components/Tappable';
-import TripProfileButton from '../components/TripProfileButton';
+import TripHeader from '../components/TripHeader';
 import { groupPlannedMeals } from '../mealSlots';
 import { subscribeToMeals } from '../../../repositories/mealRepository';
 import type { Meal } from '../../../types/meal';
@@ -17,7 +19,6 @@ import type { AppStackParamList, TripTabsParamList } from '../../../navigation/t
 import {
   castVote,
   createActivity,
-  deleteActivity,
   subscribeToActivities,
   updateActivitySlot,
 } from '../../../repositories/activityRepository';
@@ -56,6 +57,7 @@ export default function ActivitiesScreen() {
   const route = useRoute<ActivitiesRouteProp>();
   const { tripId } = route.params;
   const { user } = useAuth();
+  const { showToast } = useFeedback();
 
   const [mode, setMode] = useState<ScreenMode>('list');
   const [activities, setActivities] = useState<Activity[]>([]);
@@ -187,15 +189,9 @@ export default function ActivitiesScreen() {
   const handlePlan = useCallback(
     async (activityId: string, slot: ActivitySlot | null) => {
       await updateActivitySlot(tripId, activityId, slot);
+      if (slot) showToast(t('toast.activityPlanned'));
     },
-    [tripId]
-  );
-
-  const handleDelete = useCallback(
-    (activityId: string) => {
-      void deleteActivity(tripId, activityId);
-    },
-    [tripId]
+    [tripId, showToast, t]
   );
 
   const handleCreateActivity = useCallback(
@@ -204,8 +200,9 @@ export default function ActivitiesScreen() {
       const proposedByName = membersByUid[user.uid]?.displayName ?? getUserDisplayName(user);
       await createActivity(tripId, user.uid, proposedByName, input);
       setMode('list');
+      showToast(t('toast.activityProposed'));
     },
-    [tripId, user, membersByUid]
+    [tripId, user, membersByUid, showToast, t]
   );
 
   const handleOpenDetail = useCallback(
@@ -231,25 +228,9 @@ export default function ActivitiesScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}>
-        <Tappable
-          onPress={() => navigation.goBack()}
-          style={styles.backButton}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back')}
-        >
-          <ChevronLeft size={22} color={colors.textPrimary} />
-        </Tappable>
-        <Text style={styles.headerTitle}>{t('activities.title')}</Text>
-        <TripProfileButton tripId={tripId} />
-      </View>
+      <TripHeader tripId={tripId} sectionTitle={t('activities.title')} />
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        <Tappable onPress={() => setMode('create')} style={styles.proposeButton} accessibilityRole="button">
-          <Plus size={18} color={colors.surface} />
-          <Text style={styles.proposeButtonText}>{t('activities.proposeButton')}</Text>
-        </Tappable>
 
         <ActivityFilters
           categoryFilter={categoryFilter}
@@ -296,7 +277,6 @@ export default function ActivitiesScreen() {
                   onPress={handleOpenDetail}
                   onVote={handleVote}
                   onPlan={handlePlan}
-                  onDelete={handleDelete}
                 />
               ))}
           </>
@@ -341,7 +321,6 @@ export default function ActivitiesScreen() {
                       onPress={handleOpenDetail}
                       onVote={handleVote}
                       onPlan={handlePlan}
-                      onDelete={handleDelete}
                     />
                   ))}
               </>
@@ -349,32 +328,15 @@ export default function ActivitiesScreen() {
           </>
         )}
       </ScrollView>
+
+      <FloatingAddButton label={t('activities.proposeButton')} onPress={() => setMode('create')} />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.sm,
-  },
-  backButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { ...typography.h2, color: colors.textPrimary },
-  scrollContent: { padding: spacing.lg, paddingBottom: spacing.xl },
-  proposeButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    minHeight: 52,
-    backgroundColor: colors.primary,
-    borderRadius: radii.full,
-    marginBottom: spacing.lg,
-  },
-  proposeButtonText: { ...typography.bodyMedium, color: colors.surface, fontSize: 16 },
+  scrollContent: { padding: spacing.lg, paddingBottom: FLOATING_ADD_BUTTON_SPACE },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',

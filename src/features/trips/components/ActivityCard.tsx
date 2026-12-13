@@ -1,7 +1,7 @@
-import { CalendarPlus, TriangleAlert, Trash2 } from 'lucide-react-native';
+import { CalendarPlus, TriangleAlert } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import Tappable from '../../../components/Tappable';
 import { colors, radii, readableTextOn, spacing, typography } from '../../../theme';
@@ -31,7 +31,6 @@ interface ActivityCardProps {
   onPress: (activity: Activity) => void;
   onVote: (activityId: string, value: VoteValue) => void;
   onPlan: (activityId: string, slot: ActivitySlot | null) => Promise<void>;
-  onDelete: (activityId: string) => void;
 }
 
 export default function ActivityCard({
@@ -46,18 +45,10 @@ export default function ActivityCard({
   onPress,
   onVote,
   onPlan,
-  onDelete,
 }: ActivityCardProps) {
   const { t, i18n } = useTranslation();
   const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
   const category = ACTIVITY_CATEGORIES.find((c) => c.id === activity.category) ?? ACTIVITY_CATEGORIES[0];
-
-  function handleDeletePress() {
-    Alert.alert(t('activities.deleteConfirmTitle'), t('activities.deleteConfirmMessage'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('activities.deleteButton'), style: 'destructive', onPress: () => onDelete(activity.id) },
-    ]);
-  }
 
   return (
     <Tappable
@@ -123,15 +114,6 @@ export default function ActivityCard({
             <Text style={styles.planButtonText}>
               {activity.slot ? t('activities.replanButton') : t('activities.planButton')}
             </Text>
-          </Tappable>
-          <Tappable
-            onPress={handleDeletePress}
-            style={styles.deleteButton}
-            hitSlop={6}
-            accessibilityRole="button"
-            accessibilityLabel={t('activities.deleteButton')}
-          >
-            <Trash2 size={16} color={colors.danger} />
           </Tappable>
         </View>
       </View>
@@ -229,5 +211,4 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   planButtonText: { ...typography.caption, color: colors.textPrimary, fontWeight: '600' },
-  deleteButton: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
 });

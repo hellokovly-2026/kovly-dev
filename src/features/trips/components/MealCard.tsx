@@ -1,7 +1,7 @@
-import { CalendarPlus, ChefHat, CircleCheckBig, ShoppingCart, Trash2 } from 'lucide-react-native';
+import { CalendarPlus, ChefHat, CircleCheckBig, ShoppingCart } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import Tappable from '../../../components/Tappable';
 import { colors, radii, spacing, typography } from '../../../theme';
@@ -36,7 +36,6 @@ interface MealCardProps {
   onPress: (meal: Meal) => void;
   onVote: (mealId: string, value: MealVoteValue) => void;
   onPlan: (mealId: string, slot: MealSlot | null, servings?: number) => Promise<void>;
-  onDelete: (mealId: string) => void;
   // Tap sur le badge Courses : ouvre l'onglet Courses au lieu de la fiche
   // repas (le badge vit dans la zone cliquable de toute la carte).
   onOpenShopping: () => void;
@@ -54,19 +53,11 @@ export default function MealCard({
   onPress,
   onVote,
   onPlan,
-  onDelete,
   onOpenShopping,
 }: MealCardProps) {
   const { t, i18n } = useTranslation();
   const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
   const cooks = meal.cooks.map((uid) => members[uid]).filter((member): member is Member => !!member);
-
-  function handleDeletePress() {
-    Alert.alert(t('meals.deleteConfirmTitle'), t('meals.deleteConfirmMessage'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('meals.deleteButton'), style: 'destructive', onPress: () => onDelete(meal.id) },
-    ]);
-  }
 
   return (
     <Tappable
@@ -153,15 +144,6 @@ export default function MealCard({
             <Text style={styles.planButtonText}>
               {meal.slot ? t('activities.replanButton') : t('activities.planButton')}
             </Text>
-          </Tappable>
-          <Tappable
-            onPress={handleDeletePress}
-            style={styles.deleteButton}
-            hitSlop={6}
-            accessibilityRole="button"
-            accessibilityLabel={t('meals.deleteButton')}
-          >
-            <Trash2 size={16} color={colors.danger} />
           </Tappable>
         </View>
       </View>
@@ -266,5 +248,4 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   planButtonText: { ...typography.caption, color: colors.textPrimary, fontWeight: '600' },
-  deleteButton: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
 });

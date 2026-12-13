@@ -1,4 +1,4 @@
-import { ChevronLeft, Plus, Users } from 'lucide-react-native';
+import { ChevronLeft, Plus, Trash2, Users } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -45,6 +45,9 @@ interface MealFormProps {
   tripId?: string;
   currentUid?: string;
   onVote?: (mealId: string, value: MealVoteValue) => void;
+  // Présent seulement en édition : suppression depuis la fiche plutôt que
+  // depuis une poubelle sur chaque carte (revue UX, point 3).
+  onDelete?: () => void;
 }
 
 function createEmptyIngredient(): MealIngredient {
@@ -91,6 +94,7 @@ export default function MealForm({
   tripId,
   currentUid,
   onVote,
+  onDelete,
 }: MealFormProps) {
   const { t, i18n } = useTranslation();
   const membersByUid = useMemo(() => Object.fromEntries(members.map((m) => [m.uid, m])), [members]);
@@ -397,6 +401,13 @@ export default function MealForm({
                   : t('meals.submitButton')}
             </Text>
           </Pressable>
+
+          {onDelete && (
+            <Tappable onPress={onDelete} style={styles.deleteButton} accessibilityRole="button">
+              <Trash2 size={16} color={colors.danger} />
+              <Text style={styles.deleteButtonText}>{t('meals.deleteMeal')}</Text>
+            </Tappable>
+          )}
       </KeyboardAwareScrollView>
     </SafeAreaView>
   );
@@ -491,4 +502,13 @@ const styles = StyleSheet.create({
   },
   submitButtonPressed: { opacity: 0.85 },
   submitButtonText: { ...typography.bodyMedium, color: colors.surface, fontSize: 16 },
+  deleteButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    minHeight: 44,
+    marginTop: spacing.sm,
+  },
+  deleteButtonText: { ...typography.bodyMedium, color: colors.danger },
 });

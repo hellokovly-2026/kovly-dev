@@ -3,18 +3,19 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ChevronDown, ChevronLeft, ChevronsDownUp, ChevronsUpDown, ChevronUp, Plus } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useFeedback } from '../../../components/FeedbackProvider';
+import FloatingAddButton, { FLOATING_ADD_BUTTON_SPACE } from '../../../components/FloatingAddButton';
 import Tappable from '../../../components/Tappable';
-import TripProfileButton from '../components/TripProfileButton';
+import TripHeader from '../components/TripHeader';
 
 import { useAuth } from '../../../hooks/useAuth';
 import type { AppStackParamList, TripTabsParamList } from '../../../navigation/types';
 import {
   castMealVote,
   createMeal,
-  deleteMeal,
   subscribeToMeals,
   updateMealSlot,
 } from '../../../repositories/mealRepository';
@@ -86,6 +87,7 @@ export default function MealsScreen() {
   const route = useRoute<MealsRouteProp>();
   const { tripId } = route.params;
   const { user } = useAuth();
+  const { confirm, showToast } = useFeedback();
 
   const [view, setView] = useState<MealsView>('repas');
   const [repasMode, setRepasMode] = useState<RepasMode>('list');
@@ -161,15 +163,9 @@ export default function MealsScreen() {
   const handlePlan = useCallback(
     async (mealId: string, slot: MealSlot | null, servings?: number) => {
       await updateMealSlot(tripId, mealId, slot, servings);
+      if (slot) showToast(t('toast.mealPlanned'));
     },
-    [tripId]
-  );
-
-  const handleDelete = useCallback(
-    (mealId: string) => {
-      void deleteMeal(tripId, mealId);
-    },
-    [tripId]
+    [tripId, showToast, t]
   );
 
   const handleCreateMeal = useCallback(
@@ -178,8 +174,9 @@ export default function MealsScreen() {
       const proposedByName = membersByUid[user.uid]?.displayName ?? getUserDisplayName(user);
       await createMeal(tripId, user.uid, proposedByName, input);
       setRepasMode('list');
+      showToast(t('toast.mealProposed'));
     },
-    [tripId, user, membersByUid]
+    [tripId, user, membersByUid, showToast, t]
   );
 
   const handleOpenMeal = useCallback(
@@ -369,20 +366,32 @@ export default function MealsScreen() {
   async function handleManualItemSubmit({ assignTo, ...fields }: ManualItemInput) {
     if (manualItemTarget === 'add') {
       await addManualShoppingItem(tripId, { ...fields, assignedTo: assignTo ?? null });
+      showToast(t('toast.itemAdded'));
     } else if (manualItemTarget) {
       await updateManualShoppingItem(tripId, manualItemTarget.id, {
         ...manualItemTarget,
         ...fields,
         assignedTo: assignTo ?? manualItemTarget.assignedTo,
       });
+      showToast(t('toast.itemSaved'));
     }
   }
 
-  function handleDeleteManualItem(id: string) {
-    Alert.alert(t('shopping.deleteConfirmTitle'), t('shopping.deleteConfirmMessage'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      { text: t('meals.deleteButton'), style: 'destructive', onPress: () => void deleteManualShoppingItem(tripId, id) },
-    ]);
+  async function handleDeleteManualItem(id: string) {
+    const ok = await confirm({
+      title: t('shopping.deleteConfirmTitle'),
+      message: t('shopping.deleteConfirmMessage'),
+      confirmLabel: t('meals.deleteButton'),
+      cancelLabel: t('common.cancel'),
+      destructive: true,
+    });
+    if (!ok) return;
+    try {
+      await deleteManualShoppingItem(tripId, id);
+      showToast(t('toast.itemDeleted'));
+    } catch {
+      showToast(t('toast.error'), 'error');
+    }
   }
 
   const headerTitle = view === 'repas' ? t('screens.meals') : t('shopping.title');
@@ -402,19 +411,7 @@ export default function MealsScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <View style={styles.header}>
-        <Tappable
-          onPress={() => navigation.goBack()}
-          style={styles.backButton}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back')}
-        >
-          <ChevronLeft size={22} color={colors.textPrimary} />
-        </Tappable>
-        <Text style={styles.headerTitle}>{headerTitle}</Text>
-        <TripProfileButton tripId={tripId} />
-      </View>
+      <TripHeader tripId={tripId} sectionTitle={headerTitle} />
 
       <View style={styles.segmentRow}>
         <Tappable
@@ -441,10 +438,6 @@ export default function MealsScreen() {
 
       {view === 'repas' ? (
         <ScrollView contentContainerStyle={styles.scrollContent}>
-          <Tappable onPress={() => setRepasMode('create')} style={styles.proposeButton} accessibilityRole="button">
-            <Plus size={18} color={colors.surface} />
-            <Text style={styles.proposeButtonText}>{t('meals.proposeButton')}</Text>
-          </Tappable>
 
           <Tappable
             onPress={() => toggleMealSection('proposed')}
@@ -481,7 +474,6 @@ export default function MealsScreen() {
                     onPress={handleOpenMeal}
                     onVote={handleVote}
                     onPlan={handlePlan}
-                    onDelete={handleDelete}
                     onOpenShopping={() => openShopping()}
                   />
                 ))}
@@ -522,7 +514,6 @@ export default function MealsScreen() {
                     onPress={handleOpenMeal}
                     onVote={handleVote}
                     onPlan={handlePlan}
-                    onDelete={handleDelete}
                     onOpenShopping={() => openShopping()}
                   />
                 ))}
@@ -605,7 +596,7 @@ export default function MealsScreen() {
                           }
                         : undefined
                     }
-                    onDelete={row.isManual ? () => handleDeleteManualItem(row.id) : undefined}
+                    onDelete={row.isManual ? () => void handleDeleteManualItem(row.id) : undefined}
                   />
                 ))}
               </ShoppingCategoryGroup>
@@ -660,20 +651,14 @@ export default function MealsScreen() {
         onClose={() => setManualItemTarget(null)}
         onSubmit={handleManualItemSubmit}
       />
+
+      {view === 'repas' && <FloatingAddButton label={t('meals.proposeButton')} onPress={() => setRepasMode('create')} />}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.sm,
-  },
-  backButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { ...typography.h2, color: colors.textPrimary },
   segmentRow: {
     flexDirection: 'row',
     marginHorizontal: spacing.lg,
@@ -686,18 +671,7 @@ const styles = StyleSheet.create({
   segmentButtonSelected: { backgroundColor: colors.surface, shadowColor: colors.shadow, shadowOpacity: 0.1, shadowRadius: 6 },
   segmentText: { ...typography.bodyMedium, color: colors.textSecondary },
   segmentTextSelected: { color: colors.textPrimary },
-  scrollContent: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xl },
-  proposeButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    minHeight: 52,
-    backgroundColor: colors.primary,
-    borderRadius: radii.full,
-    marginBottom: spacing.lg,
-  },
-  proposeButtonText: { ...typography.bodyMedium, color: colors.surface, fontSize: 16 },
+  scrollContent: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: FLOATING_ADD_BUTTON_SPACE },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',

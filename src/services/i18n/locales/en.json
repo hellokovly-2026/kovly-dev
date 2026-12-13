@@ -5,7 +5,8 @@
     "back": "Back",
     "done": "Done",
     "continue": "Continue",
-    "errorGeneric": "Something went wrong. Try again."
+    "errorGeneric": "Something went wrong. Try again.",
+    "keepEditing": "Keep editing"
   },
   "screens": {
     "createTrip": "Create a trip",
@@ -34,7 +35,18 @@
     "membersCount_one": "{{count}} member",
     "membersCount_other": "{{count}} members",
     "signedOut": "Sign in to see your trips.",
-    "loadError": "Couldn't load your trips. Pull down to try again."
+    "loadError": "Couldn't load your trips. Pull down to try again.",
+    "greetingNoName": "Hello!",
+    "more": "More actions for {{name}}",
+    "status": {
+      "startsTomorrow": "Tomorrow",
+      "startsInDays_one": "In {{count}} day",
+      "startsInDays_other": "In {{count}} days",
+      "startsInMonths_one": "In {{count}} month",
+      "startsInMonths_other": "In {{count}} months",
+      "ongoing": "Ongoing",
+      "past": "Finished"
+    }
   },
   "auth": {
     "appName": "Kovly",
@@ -222,7 +234,8 @@
     },
     "errors": {
       "missingName": "Give the activity a name."
-    }
+    },
+    "deleteActivity": "Delete activity"
   },
   "planning": {
     "dayView": "Day",
@@ -292,7 +305,8 @@
     "errors": {
       "missingTitle": "Give this dish a name.",
       "incompleteIngredient": "Enter a quantity for \"{{name}}\" (or remove the empty line)."
-    }
+    },
+    "deleteMeal": "Delete meal"
   },
   "shopping": {
     "title": "Shopping",
@@ -349,7 +363,9 @@
       "invalidLink": "Paste a full web link, for example https://tricount.com/…",
       "saveFailed": "The link couldn't be saved. Try again."
     },
-    "creatorOnlyHint": "Only the trip creator can edit or remove this link."
+    "creatorOnlyHint": "Only the trip creator can edit or remove this link.",
+    "removeConfirmTitle": "Remove the Tricount link?",
+    "removeConfirmMessage": "Participants won't see it here anymore. The Tricount itself is not deleted."
   },
   "presence": {
     "stepTitle": "You'll be there…",
@@ -375,5 +391,26 @@
     "saveButton": "Save",
     "saving": "Saving…",
     "saveFailed": "Your profile couldn't be saved. Try again."
+  },
+  "toast": {
+    "profileSaved": "Profile saved",
+    "linkSaved": "Tricount link saved",
+    "linkRemoved": "Tricount link removed",
+    "activityProposed": "Activity proposed",
+    "activitySaved": "Activity saved",
+    "activityDeleted": "Activity deleted",
+    "activityPlanned": "Activity scheduled",
+    "mealProposed": "Meal proposed",
+    "mealSaved": "Meal saved",
+    "mealDeleted": "Meal deleted",
+    "mealPlanned": "Meal scheduled",
+    "itemAdded": "Item added",
+    "itemSaved": "Item saved",
+    "itemDeleted": "Item deleted",
+    "tripArchived": "Trip archived",
+    "tripRestored": "Trip restored",
+    "tripCreated": "Trip created",
+    "tripJoined": "Welcome to “{{name}}”",
+    "error": "That didn't work. Try again."
   }
 }
