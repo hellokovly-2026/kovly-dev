@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import Tappable from '../../../components/Tappable';
 import FormErrorBanner from '../../../components/FormErrorBanner';
 import TextField from '../../../components/TextField';
 import { colors, radii, spacing, typography } from '../../../theme';
@@ -150,7 +151,7 @@ export default function ActivityForm({
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <Pressable
+      <Tappable
         onPress={onCancel}
         style={styles.backButton}
         hitSlop={6}
@@ -159,7 +160,7 @@ export default function ActivityForm({
       >
         <ChevronLeft size={20} color={colors.textPrimary} />
         <Text style={styles.backLabel}>{t('common.back')}</Text>
-      </Pressable>
+      </Tappable>
 
       <KeyboardAwareScrollView
         contentContainerStyle={styles.scrollContent}

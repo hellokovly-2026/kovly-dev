@@ -3,9 +3,10 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ChevronDown, ChevronLeft, ChevronUp, Plus } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import Tappable from '../../../components/Tappable';
 import TripProfileButton from '../components/TripProfileButton';
 import { groupPlannedMeals } from '../mealSlots';
 import { subscribeToMeals } from '../../../repositories/mealRepository';
@@ -231,7 +232,7 @@ export default function ActivitiesScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
-        <Pressable
+        <Tappable
           onPress={() => navigation.goBack()}
           style={styles.backButton}
           hitSlop={8}
@@ -239,16 +240,16 @@ export default function ActivitiesScreen() {
           accessibilityLabel={t('common.back')}
         >
           <ChevronLeft size={22} color={colors.textPrimary} />
-        </Pressable>
+        </Tappable>
         <Text style={styles.headerTitle}>{t('activities.title')}</Text>
         <TripProfileButton tripId={tripId} />
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        <Pressable onPress={() => setMode('create')} style={styles.proposeButton} accessibilityRole="button">
+        <Tappable onPress={() => setMode('create')} style={styles.proposeButton} accessibilityRole="button">
           <Plus size={18} color={colors.surface} />
           <Text style={styles.proposeButtonText}>{t('activities.proposeButton')}</Text>
-        </Pressable>
+        </Tappable>
 
         <ActivityFilters
           categoryFilter={categoryFilter}
@@ -257,7 +258,7 @@ export default function ActivitiesScreen() {
           onMomentFilterChange={setMomentFilter}
         />
 
-        <Pressable
+        <Tappable
           onPress={() => toggleSection('proposed')}
           style={styles.sectionHeader}
           accessibilityRole="button"
@@ -271,7 +272,7 @@ export default function ActivitiesScreen() {
           ) : (
             <ChevronUp size={20} color={colors.textSecondary} />
           )}
-        </Pressable>
+        </Tappable>
 
         {!collapsedSections.has('proposed') && (
           <>
@@ -303,7 +304,7 @@ export default function ActivitiesScreen() {
 
         {plannedActivities.length > 0 && (
           <>
-            <Pressable
+            <Tappable
               onPress={() => toggleSection('planned')}
               style={[styles.sectionHeader, styles.plannedSectionHeader]}
               accessibilityRole="button"
@@ -317,7 +318,7 @@ export default function ActivitiesScreen() {
               ) : (
                 <ChevronUp size={20} color={colors.textSecondary} />
               )}
-            </Pressable>
+            </Tappable>
 
             {!collapsedSections.has('planned') && (
               <>

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import Tappable from '../../../components/Tappable';
 import { colors, radii, spacing, typography } from '../../../theme';
 import { ACTIVITY_PLAN_PARTS, planPartForMoment, type Activity, type ActivitySlot } from '../../../types/activity';
 import { getTripDays, toDayKey } from '../utils';
@@ -67,9 +68,9 @@ export default function PlanActivityModal({
         <View style={styles.sheet}>
           <View style={styles.header}>
             <Text style={styles.title}>{t('activities.planModalTitle')}</Text>
-            <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('common.cancel')}>
+            <Tappable onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('common.cancel')}>
               <X size={20} color={colors.textPrimary} />
-            </Pressable>
+            </Tappable>
           </View>
 
           <Text style={styles.sectionLabel}>{t('activities.dayLabel')}</Text>
@@ -96,9 +97,9 @@ export default function PlanActivityModal({
           </Pressable>
 
           {activity?.slot && (
-            <Pressable onPress={() => void handleRemove()} style={styles.removeButton} accessibilityRole="button">
+            <Tappable onPress={() => void handleRemove()} style={styles.removeButton} accessibilityRole="button">
               <Text style={styles.removeButtonText}>{t('activities.removeFromPlan')}</Text>
-            </Pressable>
+            </Tappable>
           )}
         </View>
       </View>
@@ -107,7 +108,7 @@ export default function PlanActivityModal({
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(34, 48, 74, 0.45)', justifyContent: 'flex-end' },
+  overlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
   sheet: {
     backgroundColor: colors.background,
     borderTopLeftRadius: radii.lg,

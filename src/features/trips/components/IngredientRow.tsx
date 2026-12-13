@@ -1,8 +1,9 @@
 import { Trash2 } from 'lucide-react-native';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
+import Tappable from '../../../components/Tappable';
 import { colors, radii, spacing, typography } from '../../../theme';
 import { SHOPPING_UNITS, type MealIngredient, type ShoppingUnit } from '../../../types/meal';
 import { SHOPPING_CATEGORIES, type ShoppingCategoryId } from '../../../types/shopping';
@@ -37,7 +38,7 @@ export default function IngredientRow({ ingredient, existingNames, onChange, onR
           placeholder={t('meals.ingredientNamePlaceholder')}
           placeholderTextColor={colors.textSecondary}
         />
-        <Pressable
+        <Tappable
           onPress={onRemove}
           hitSlop={8}
           style={styles.removeButton}
@@ -45,11 +46,11 @@ export default function IngredientRow({ ingredient, existingNames, onChange, onR
           accessibilityLabel={t('meals.removeIngredient')}
         >
           <Trash2 size={16} color={colors.danger} />
-        </Pressable>
+        </Tappable>
       </View>
 
       {suggestion && (
-        <Pressable
+        <Tappable
           onPress={() => onChange({ ...ingredient, name: suggestion })}
           style={styles.suggestionRow}
           accessibilityRole="button"
@@ -57,7 +58,7 @@ export default function IngredientRow({ ingredient, existingNames, onChange, onR
           <Text style={styles.suggestionText}>
             {t('meals.similarNameSuggestion', { name: suggestion })}
           </Text>
-        </Pressable>
+        </Tappable>
       )}
 
       <View style={styles.bottomRow}>
@@ -103,7 +104,7 @@ interface UnitChipProps {
 function UnitChip({ unit, isSelected, ingredient, onPress }: UnitChipProps) {
   const { t } = useTranslation();
   return (
-    <Pressable
+    <Tappable
       onPress={() => onPress({ ...ingredient, unit })}
       style={[styles.unitChip, isSelected && styles.unitChipSelected]}
       accessibilityRole="button"
@@ -112,7 +113,7 @@ function UnitChip({ unit, isSelected, ingredient, onPress }: UnitChipProps) {
       <Text style={[styles.unitChipText, isSelected && styles.unitChipTextSelected]}>
         {t(`meals.units.${unit}`)}
       </Text>
-    </Pressable>
+    </Tappable>
   );
 }
 
@@ -131,7 +132,7 @@ interface CategoryChipProps {
 function CategoryChip({ category, emoji, isSelected, ingredient, onPress }: CategoryChipProps) {
   const { t } = useTranslation();
   return (
-    <Pressable
+    <Tappable
       onPress={() => onPress({ ...ingredient, category: isSelected ? null : category })}
       style={[styles.categoryChip, isSelected && styles.categoryChipSelected]}
       accessibilityRole="button"
@@ -140,7 +141,7 @@ function CategoryChip({ category, emoji, isSelected, ingredient, onPress }: Cate
     >
       <Text style={styles.categoryEmoji}>{emoji}</Text>
       {isSelected && <Text style={styles.categoryLabel}>{t(`shopping.categories.${category}`)}</Text>}
-    </Pressable>
+    </Tappable>
   );
 }
 
@@ -190,7 +191,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   unitChipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
-  unitChipText: { ...typography.caption, fontSize: 11, color: colors.textPrimary, fontWeight: '600' },
+  unitChipText: { ...typography.caption, fontSize: 12, color: colors.textPrimary, fontWeight: '600' },
   unitChipTextSelected: { color: colors.surface },
   categoryRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 },
   categoryChip: {

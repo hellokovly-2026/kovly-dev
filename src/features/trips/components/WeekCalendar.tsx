@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { type LayoutChangeEvent, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { type LayoutChangeEvent, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { colors, radii, spacing, typography } from '../../../theme';
+import Tappable from '../../../components/Tappable';
+import { colors, radii, readableTextOn, spacing, typography } from '../../../theme';
 import { formatDayNumber, formatTimeOfDay, formatWeekdayShort, toDayKey } from '../utils';
 
 // Un bloc du calendrier, quelle que soit sa nature (activité, créneau de
@@ -153,7 +154,7 @@ export default function WeekCalendar({ days, eventsByDay, locale }: WeekCalendar
                       const top = (start / 60 - startHour) * ROW_HEIGHT;
                       const height = Math.max(((end - start) / 60) * ROW_HEIGHT - 2, 22);
                       return (
-                        <Pressable
+                        <Tappable
                           key={event.id}
                           onPress={event.onPress}
                           accessibilityRole="button"
@@ -170,13 +171,13 @@ export default function WeekCalendar({ days, eventsByDay, locale }: WeekCalendar
                             event.hasConflict && styles.eventConflict,
                           ]}
                         >
-                          <Text style={styles.eventTime} numberOfLines={1}>
+                          <Text style={[styles.eventTime, { color: readableTextOn(event.color) }]} numberOfLines={1}>
                             {formatTimeOfDay(start, locale)}
                           </Text>
-                          <Text style={styles.eventName} numberOfLines={2}>
+                          <Text style={[styles.eventName, { color: readableTextOn(event.color) }]} numberOfLines={2}>
                             {event.title}
                           </Text>
-                        </Pressable>
+                        </Tappable>
                       );
                     })}
                   </View>
@@ -197,7 +198,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     overflow: 'hidden',
-    shadowColor: '#22304A',
+    shadowColor: colors.shadow,
     shadowOpacity: 0.08,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
@@ -213,9 +214,9 @@ const styles = StyleSheet.create({
   },
   dayHeaderDow: {
     ...typography.caption,
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: '700',
-    color: colors.primary,
+    color: colors.primaryOnDark,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
@@ -224,7 +225,7 @@ const styles = StyleSheet.create({
   gridRow: { flexDirection: 'row' },
   hourColumn: { width: HOUR_COLUMN_WIDTH },
   hourCell: { justifyContent: 'flex-start', alignItems: 'flex-end', paddingRight: 4 },
-  hourLabel: { ...typography.caption, fontSize: 9, color: colors.textSecondary, marginTop: -6 },
+  hourLabel: { ...typography.caption, fontSize: 11, color: colors.textSecondary, marginTop: -6 },
   dayColumn: { borderLeftWidth: 1, borderColor: colors.border, position: 'relative' },
   gridLine: { position: 'absolute', left: 0, right: 0, borderTopWidth: 1, borderColor: colors.border },
   event: {
@@ -234,6 +235,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   eventConflict: { borderWidth: 2, borderColor: colors.danger },
-  eventTime: { ...typography.caption, fontSize: 9, fontWeight: '700', color: colors.surface },
-  eventName: { ...typography.caption, fontSize: 10, fontWeight: '600', color: colors.surface },
+  eventTime: { ...typography.caption, fontSize: 11, fontWeight: '700' },
+  eventName: { ...typography.label, fontSize: 11 },
 });

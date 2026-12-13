@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import Tappable from '../../../components/Tappable';
 import type { AuthStackParamList } from '../../../navigation/types';
 import { getAuthErrorKey, resetPassword } from '../../../services/firebase/authService';
 import { colors, radii, spacing, typography } from '../../../theme';
@@ -44,7 +45,7 @@ export default function ForgotPasswordScreen() {
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-          <Pressable
+          <Tappable
             onPress={() => navigation.navigate('Login')}
             style={styles.backButton}
             hitSlop={6}
@@ -53,7 +54,7 @@ export default function ForgotPasswordScreen() {
           >
             <ChevronLeft size={20} color={colors.textPrimary} />
             <Text style={styles.backLabel}>{t('common.back')}</Text>
-          </Pressable>
+          </Tappable>
 
           {isSent ? (
             <View style={styles.confirmation}>

@@ -2,8 +2,9 @@ import DateTimePicker, { type DateTimePickerEvent } from '@react-native-communit
 import { Clock } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Platform, StyleSheet, Text, View } from 'react-native';
 
+import Tappable from '../../../components/Tappable';
 import WebPickerInput, { applyInputTime, toInputTime } from '../../../components/WebPickerInput';
 import { colors, radii, spacing, typography } from '../../../theme';
 
@@ -38,7 +39,7 @@ export default function TimeField({ label, value, onChange }: TimeFieldProps) {
   return (
     <View style={styles.container}>
       <Text style={styles.label}>{label}</Text>
-      <Pressable
+      <Tappable
         onPress={() => setPickerVisible(true)}
         style={styles.inputRow}
         accessibilityRole="button"
@@ -54,12 +55,12 @@ export default function TimeField({ label, value, onChange }: TimeFieldProps) {
             onChange={(text) => onChange(applyInputTime(value, text))}
           />
         )}
-      </Pressable>
+      </Tappable>
 
       {Platform.OS === 'ios' ? (
         <Modal visible={isPickerVisible} transparent animationType="fade" onRequestClose={() => setPickerVisible(false)}>
-          <Pressable style={styles.overlay} onPress={() => setPickerVisible(false)}>
-            <Pressable style={styles.sheet} onPress={() => {}}>
+          <Tappable style={styles.overlay} onPress={() => setPickerVisible(false)}>
+            <Tappable style={styles.sheet} onPress={() => {}}>
               <Text style={styles.sheetLabel}>{label}</Text>
               <DateTimePicker
                 value={value}
@@ -69,8 +70,8 @@ export default function TimeField({ label, value, onChange }: TimeFieldProps) {
                 locale={i18n.language}
                 minuteInterval={5}
               />
-            </Pressable>
-          </Pressable>
+            </Tappable>
+          </Tappable>
         </Modal>
       ) : (
         isPickerVisible && Platform.OS !== 'web' && (
@@ -96,7 +97,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   value: { ...typography.body, color: colors.textPrimary },
-  overlay: { flex: 1, backgroundColor: 'rgba(34, 48, 74, 0.45)', justifyContent: 'flex-end' },
+  overlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
   sheet: {
     backgroundColor: colors.background,
     borderTopLeftRadius: radii.lg,

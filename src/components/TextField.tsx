@@ -1,7 +1,8 @@
 import { Eye, EyeOff } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
+import Tappable from './Tappable';
 import { colors, radii, spacing, typography } from '../theme';
 
 interface TextFieldProps
@@ -51,7 +52,7 @@ export default function TextField({
           {...inputProps}
         />
         {isPassword && (
-          <Pressable
+          <Tappable
             onPress={() => setIsPasswordVisible((visible) => !visible)}
             hitSlop={10}
             accessibilityRole="button"
@@ -62,7 +63,7 @@ export default function TextField({
             ) : (
               <Eye size={19} color={colors.textSecondary} />
             )}
-          </Pressable>
+          </Tappable>
         )}
       </View>
       {errorText && <Text style={styles.errorText}>{errorText}</Text>}

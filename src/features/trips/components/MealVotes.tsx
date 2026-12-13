@@ -1,8 +1,9 @@
 import { ThumbsDown, ThumbsUp } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import Tappable from '../../../components/Tappable';
 import { subscribeToMealVotes } from '../../../repositories/mealRepository';
 import { colors, radii, spacing, typography } from '../../../theme';
 import type { Meal, MealVote, MealVoteValue } from '../../../types/meal';
@@ -58,7 +59,7 @@ export default function MealVotes({ tripId, meal, members, currentUid, onVote }:
         const label = t(`meals.vote${value === 'yes' ? 'Yes' : 'No'}`);
 
         return (
-          <Pressable
+          <Tappable
             key={value}
             onPress={() => onVote(meal.id, value)}
             style={[styles.button, isSelected && { backgroundColor: selectedColor, borderColor: selectedColor }]}
@@ -78,7 +79,7 @@ export default function MealVotes({ tripId, meal, members, currentUid, onVote }:
                 {overflow > 0 && <Text style={[styles.overflowText, isSelected && styles.countSelected]}>+{overflow}</Text>}
               </View>
             )}
-          </Pressable>
+          </Tappable>
         );
       })}
     </View>
@@ -102,5 +103,5 @@ const styles = StyleSheet.create({
   count: { ...typography.caption, color: colors.textPrimary, fontWeight: '600' },
   countSelected: { color: colors.surface },
   avatarsRow: { flexDirection: 'row', alignItems: 'center', marginLeft: 2 },
-  overflowText: { ...typography.caption, fontSize: 10, color: colors.textSecondary, marginLeft: 3 },
+  overflowText: { ...typography.caption, fontSize: 12, color: colors.textSecondary, marginLeft: 3 },
 });

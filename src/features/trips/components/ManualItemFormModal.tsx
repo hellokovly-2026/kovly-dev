@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import Tappable from '../../../components/Tappable';
 import TextField from '../../../components/TextField';
 import { colors, radii, spacing, typography } from '../../../theme';
 import { SHOPPING_UNITS, type ShoppingUnit } from '../../../types/meal';
@@ -87,9 +88,9 @@ export default function ManualItemFormModal({
             <Text style={styles.title}>
               {initial ? t('shopping.editManualItemTitle') : t('shopping.addManualItemTitle')}
             </Text>
-            <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('common.cancel')}>
+            <Tappable onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('common.cancel')}>
               <X size={20} color={colors.textPrimary} />
-            </Pressable>
+            </Tappable>
           </View>
 
           <ScrollView keyboardShouldPersistTaps="handled">
@@ -109,7 +110,7 @@ export default function ManualItemFormModal({
               {SHOPPING_UNITS.map((option) => {
                 const isSelected = unit === option;
                 return (
-                  <Pressable
+                  <Tappable
                     key={option}
                     onPress={() => setUnit(option)}
                     style={[styles.chip, isSelected && styles.chipSelected]}
@@ -119,7 +120,7 @@ export default function ManualItemFormModal({
                     <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
                       {t(`meals.units.${option}`)}
                     </Text>
-                  </Pressable>
+                  </Tappable>
                 );
               })}
             </View>
@@ -129,7 +130,7 @@ export default function ManualItemFormModal({
               {SHOPPING_CATEGORIES.map((option) => {
                 const isSelected = category === option.id;
                 return (
-                  <Pressable
+                  <Tappable
                     key={option.id}
                     onPress={() => setCategory(isSelected ? null : option.id)}
                     style={[styles.chip, styles.categoryChip, isSelected && styles.chipSelected]}
@@ -140,13 +141,13 @@ export default function ManualItemFormModal({
                     <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
                       {t(`shopping.categories.${option.id}`)}
                     </Text>
-                  </Pressable>
+                  </Tappable>
                 );
               })}
             </View>
 
             {categoryOwner && category && (
-              <Pressable
+              <Tappable
                 onPress={() => setAssignToCategoryOwner((value) => !value)}
                 style={[styles.assignRow, assignToCategoryOwner && styles.assignRowOn]}
                 accessibilityRole="checkbox"
@@ -162,7 +163,7 @@ export default function ManualItemFormModal({
                   })}
                 </Text>
                 <MemberAvatar member={categoryOwner} size={28} />
-              </Pressable>
+              </Tappable>
             )}
           </ScrollView>
 
@@ -185,7 +186,7 @@ export default function ManualItemFormModal({
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(34, 48, 74, 0.45)', justifyContent: 'flex-end' },
+  overlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
   sheet: {
     backgroundColor: colors.background,
     borderTopLeftRadius: radii.lg,

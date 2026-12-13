@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import Tappable from '../../../components/Tappable';
 import { colors, radii, spacing, typography } from '../../../theme';
 import { MEAL_COURSES, type MealCourseId } from '../../../types/meal';
 
@@ -21,7 +22,7 @@ export default function MealCourseChipPicker({ label, value, onChange }: MealCou
         {MEAL_COURSES.map((course) => {
           const isSelected = course === value;
           return (
-            <Pressable
+            <Tappable
               key={course}
               onPress={() => onChange(course)}
               style={[styles.chip, isSelected && styles.chipSelected]}
@@ -31,7 +32,7 @@ export default function MealCourseChipPicker({ label, value, onChange }: MealCou
               <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
                 {t(`meals.courses.${course}`)}
               </Text>
-            </Pressable>
+            </Tappable>
           );
         })}
       </View>

@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, radii, spacing, typography } from '../../../theme';
+import Tappable from '../../../components/Tappable';
+import { colors, radii, readableTextOn, spacing, typography } from '../../../theme';
 import { ACTIVITY_CATEGORIES, type ActivityCategoryId } from '../../../types/activity';
 
 interface CategoryChipPickerProps {
@@ -23,17 +24,17 @@ export default function CategoryChipPicker({ label, value, onChange }: CategoryC
         {ACTIVITY_CATEGORIES.map((category) => {
           const isSelected = category.id === value;
           return (
-            <Pressable
+            <Tappable
               key={category.id}
               onPress={() => onChange(category.id)}
               style={[styles.chip, { borderColor: category.color }, isSelected && { backgroundColor: category.color }]}
               accessibilityRole="button"
               accessibilityState={{ selected: isSelected }}
             >
-              <Text style={[styles.chipText, { color: isSelected ? colors.surface : category.color }]}>
+              <Text style={[styles.chipText, { color: isSelected ? readableTextOn(category.color) : colors.textPrimary }]}>
                 {t(`activities.categories.${category.id}`)}
               </Text>
-            </Pressable>
+            </Tappable>
           );
         })}
       </View>

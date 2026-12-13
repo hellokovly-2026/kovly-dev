@@ -1,8 +1,9 @@
 import { X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, StyleSheet, Text, View } from 'react-native';
 
+import Tappable from '../../../components/Tappable';
 import { colors, radii, spacing, typography } from '../../../theme';
 import type { Member } from '../../../types/trip';
 import MemberAvatar from './MemberAvatar';
@@ -40,16 +41,16 @@ export default function VotersListModal({ visible, tabs, initialTab, onClose }: 
         <View style={styles.sheet}>
           <View style={styles.header}>
             <Text style={styles.title}>{t('activities.votersModalTitle')}</Text>
-            <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('common.cancel')}>
+            <Tappable onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('common.cancel')}>
               <X size={20} color={colors.textPrimary} />
-            </Pressable>
+            </Tappable>
           </View>
 
           <View style={styles.tabRow}>
             {tabs.map((tab) => {
               const isSelected = tab.value === current?.value;
               return (
-                <Pressable
+                <Tappable
                   key={tab.value}
                   onPress={() => setActiveTab(tab.value)}
                   style={[styles.tabButton, isSelected && styles.tabButtonSelected]}
@@ -59,7 +60,7 @@ export default function VotersListModal({ visible, tabs, initialTab, onClose }: 
                   <Text style={[styles.tabText, isSelected && styles.tabTextSelected]}>
                     {tab.label} · {tab.voters.length}
                   </Text>
-                </Pressable>
+                </Tappable>
               );
             })}
           </View>
@@ -81,7 +82,7 @@ export default function VotersListModal({ visible, tabs, initialTab, onClose }: 
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(34, 48, 74, 0.45)', justifyContent: 'flex-end' },
+  overlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
   sheet: {
     backgroundColor: colors.background,
     borderTopLeftRadius: radii.lg,

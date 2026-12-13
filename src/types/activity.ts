@@ -9,7 +9,7 @@ export const ACTIVITY_CATEGORIES = [
   { id: 'culturel', color: '#8E5AA8' },
   { id: 'sportif', color: '#2FA69A' },
   { id: 'detente', color: '#C9A227' },
-  { id: 'gastro', color: '#E4572E' },
+  { id: 'gastro', color: '#C2461F' },
   { id: 'sortie', color: '#D6336C' },
 ] as const;
 

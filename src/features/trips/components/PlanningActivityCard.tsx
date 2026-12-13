@@ -1,8 +1,9 @@
 import { Clock, TriangleAlert } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, radii, spacing, typography } from '../../../theme';
+import Tappable from '../../../components/Tappable';
+import { colors, radii, readableTextOn, spacing, typography } from '../../../theme';
 import { ACTIVITY_CATEGORIES, type Activity } from '../../../types/activity';
 import { formatTimeOfDay } from '../utils';
 
@@ -22,7 +23,7 @@ export default function PlanningActivityCard({ activity, onPress, conflictNames 
   const category = ACTIVITY_CATEGORIES.find((c) => c.id === activity.category) ?? ACTIVITY_CATEGORIES[0];
 
   return (
-    <Pressable
+    <Tappable
       onPress={() => onPress(activity)}
       style={[styles.card, { borderLeftColor: category.color }]}
       accessibilityRole="button"
@@ -38,7 +39,7 @@ export default function PlanningActivityCard({ activity, onPress, conflictNames 
       <Text style={styles.name}>{activity.name}</Text>
 
       <View style={[styles.categoryTag, { backgroundColor: category.color }]}>
-        <Text style={styles.categoryText}>{t(`activities.categories.${category.id}`)}</Text>
+        <Text style={[styles.categoryText, { color: readableTextOn(category.color) }]}>{t(`activities.categories.${category.id}`)}</Text>
       </View>
 
       {conflictNames.length > 0 && (
@@ -53,7 +54,7 @@ export default function PlanningActivityCard({ activity, onPress, conflictNames 
           {activity.description}
         </Text>
       )}
-    </Pressable>
+    </Tappable>
   );
 }
 
@@ -76,7 +77,7 @@ const styles = StyleSheet.create({
     borderLeftWidth: 4,
     padding: spacing.md,
     marginBottom: spacing.md,
-    shadowColor: '#22304A',
+    shadowColor: colors.shadow,
     shadowOpacity: 0.08,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },

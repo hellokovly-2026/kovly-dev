@@ -1,8 +1,9 @@
 import { CalendarPlus, ChefHat, CircleCheckBig, ShoppingCart, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 
+import Tappable from '../../../components/Tappable';
 import { colors, radii, spacing, typography } from '../../../theme';
 import type { Meal, MealSlot, MealVoteValue } from '../../../types/meal';
 import type { Member } from '../../../types/trip';
@@ -17,7 +18,7 @@ import PlanMealModal from './PlanMealModal';
 const MEAL_ACCENT_COLOR = '#2FA69A';
 // Même bleu que les activités planifiées, pour rester cohérent dans toute
 // l'app : "planifié" = bleu, peu importe le type d'entité.
-const PLANNED_BADGE_COLOR = '#3B6EA5';
+const PLANNED_BADGE_COLOR = colors.info;
 
 interface MealCardProps {
   tripId: string;
@@ -68,7 +69,7 @@ export default function MealCard({
   }
 
   return (
-    <Pressable
+    <Tappable
       onPress={() => onPress(meal)}
       style={[styles.card, { borderLeftColor: MEAL_ACCENT_COLOR }]}
       accessibilityRole="button"
@@ -104,7 +105,7 @@ export default function MealCard({
           </View>
         )}
         {shoppingProgress && shoppingProgress.total > 0 && (
-          <Pressable
+          <Tappable
             onPress={onOpenShopping}
             style={[styles.shoppingTag, shoppingProgress.done === shoppingProgress.total && styles.shoppingTagDone]}
             accessibilityRole="button"
@@ -125,7 +126,7 @@ export default function MealCard({
                 ? t('meals.shoppingDoneBadge')
                 : t('meals.shoppingProgressBadge', { done: shoppingProgress.done, total: shoppingProgress.total })}
             </Text>
-          </Pressable>
+          </Tappable>
         )}
       </View>
 
@@ -147,13 +148,13 @@ export default function MealCard({
         <MealVotes tripId={tripId} meal={meal} members={members} currentUid={currentUid} onVote={onVote} />
 
         <View style={styles.footerActions}>
-          <Pressable onPress={() => setIsPlanModalOpen(true)} style={styles.planButton} accessibilityRole="button">
+          <Tappable onPress={() => setIsPlanModalOpen(true)} style={styles.planButton} accessibilityRole="button">
             <CalendarPlus size={14} color={colors.textPrimary} />
             <Text style={styles.planButtonText}>
               {meal.slot ? t('activities.replanButton') : t('activities.planButton')}
             </Text>
-          </Pressable>
-          <Pressable
+          </Tappable>
+          <Tappable
             onPress={handleDeletePress}
             style={styles.deleteButton}
             hitSlop={6}
@@ -161,7 +162,7 @@ export default function MealCard({
             accessibilityLabel={t('meals.deleteButton')}
           >
             <Trash2 size={16} color={colors.danger} />
-          </Pressable>
+          </Tappable>
         </View>
       </View>
 
@@ -173,7 +174,7 @@ export default function MealCard({
         onClose={() => setIsPlanModalOpen(false)}
         onSubmit={(slot, servings) => onPlan(meal.id, slot, servings)}
       />
-    </Pressable>
+    </Tappable>
   );
 }
 
@@ -184,7 +185,7 @@ const styles = StyleSheet.create({
     borderLeftWidth: 4,
     padding: spacing.md,
     marginBottom: spacing.md,
-    shadowColor: '#22304A',
+    shadowColor: colors.shadow,
     shadowOpacity: 0.08,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
@@ -200,7 +201,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.full,
     backgroundColor: colors.primary,
   },
-  newBadgeText: { ...typography.caption, color: colors.surface, fontSize: 10, fontWeight: '700' },
+  newBadgeText: { ...typography.caption, color: colors.surface, fontSize: 12, fontWeight: '700' },
   tagsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xs },
   courseTag: {
     alignSelf: 'flex-start',

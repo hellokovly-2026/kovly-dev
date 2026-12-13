@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import Tappable from '../../../components/Tappable';
 import FormErrorBanner from '../../../components/FormErrorBanner';
 import { useAuth } from '../../../hooks/useAuth';
 import type { AppStackParamList } from '../../../navigation/types';
@@ -104,7 +105,7 @@ export default function TripProfileScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <View style={styles.header}>
-        <Pressable
+        <Tappable
           onPress={() => navigation.goBack()}
           style={styles.backButton}
           hitSlop={8}
@@ -112,7 +113,7 @@ export default function TripProfileScreen() {
           accessibilityLabel={t('common.back')}
         >
           <ChevronLeft size={22} color={colors.textPrimary} />
-        </Pressable>
+        </Tappable>
         <Text style={styles.headerTitle}>{t('tripProfile.title')}</Text>
         <View style={styles.backButton} />
       </View>

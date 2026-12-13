@@ -3,9 +3,10 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Check, ChevronLeft } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import Tappable from '../../../components/Tappable';
 import TripProfileButton from '../components/TripProfileButton';
 import { groupPlannedMeals } from '../mealSlots';
 import { presentMembers } from '../presence';
@@ -206,7 +207,7 @@ export default function PlanningScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
-        <Pressable
+        <Tappable
           onPress={() => navigation.goBack()}
           style={styles.backButton}
           hitSlop={8}
@@ -214,13 +215,13 @@ export default function PlanningScreen() {
           accessibilityLabel={t('common.back')}
         >
           <ChevronLeft size={22} color={colors.textPrimary} />
-        </Pressable>
+        </Tappable>
         <Text style={styles.headerTitle}>{t('screens.planning')}</Text>
         <TripProfileButton tripId={tripId} />
       </View>
 
       <View style={styles.segmentRow}>
-        <Pressable
+        <Tappable
           onPress={() => setMode('day')}
           style={[styles.segmentButton, mode === 'day' && styles.segmentButtonSelected]}
           accessibilityRole="button"
@@ -229,8 +230,8 @@ export default function PlanningScreen() {
           <Text style={[styles.segmentText, mode === 'day' && styles.segmentTextSelected]}>
             {t('planning.dayView')}
           </Text>
-        </Pressable>
-        <Pressable
+        </Tappable>
+        <Tappable
           onPress={() => setMode('week')}
           style={[styles.segmentButton, mode === 'week' && styles.segmentButtonSelected]}
           accessibilityRole="button"
@@ -239,7 +240,7 @@ export default function PlanningScreen() {
           <Text style={[styles.segmentText, mode === 'week' && styles.segmentTextSelected]}>
             {t('planning.weekView')}
           </Text>
-        </Pressable>
+        </Tappable>
       </View>
 
       <View style={styles.toggleRow}>
@@ -306,7 +307,7 @@ interface ToggleChipProps {
 // est active, contour simple sinon.
 function ToggleChip({ label, color, isOn, onPress }: ToggleChipProps) {
   return (
-    <Pressable
+    <Tappable
       onPress={onPress}
       style={[styles.toggleChip, isOn && { backgroundColor: `${color}1F`, borderColor: color }]}
       accessibilityRole="checkbox"
@@ -315,7 +316,7 @@ function ToggleChip({ label, color, isOn, onPress }: ToggleChipProps) {
     >
       {isOn ? <Check size={14} color={color} strokeWidth={2.5} /> : <View style={[styles.toggleDot, { backgroundColor: color }]} />}
       <Text style={[styles.toggleText, isOn && { color: colors.textPrimary }]}>{label}</Text>
-    </Pressable>
+    </Tappable>
   );
 }
 
@@ -338,7 +339,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceMuted,
   },
   segmentButton: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radii.full },
-  segmentButtonSelected: { backgroundColor: colors.surface, shadowColor: '#22304A', shadowOpacity: 0.1, shadowRadius: 6 },
+  segmentButtonSelected: { backgroundColor: colors.surface, shadowColor: colors.shadow, shadowOpacity: 0.1, shadowRadius: 6 },
   segmentText: { ...typography.bodyMedium, color: colors.textSecondary },
   segmentTextSelected: { color: colors.textPrimary },
   toggleRow: { flexDirection: 'row', gap: spacing.xs, marginHorizontal: spacing.lg, marginBottom: spacing.xs },

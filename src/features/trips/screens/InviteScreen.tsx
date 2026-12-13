@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import Tappable from '../../../components/Tappable';
 import type { AppStackParamList } from '../../../navigation/types';
 import { getTrip } from '../../../repositories/tripRepository';
 import { colors, radii, spacing, typography } from '../../../theme';
@@ -65,7 +66,7 @@ export default function InviteScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <Pressable
+      <Tappable
         onPress={() => navigation.goBack()}
         style={styles.backButton}
         hitSlop={8}
@@ -73,7 +74,7 @@ export default function InviteScreen() {
         accessibilityLabel={t('common.back')}
       >
         <ChevronLeft size={22} color={colors.textPrimary} />
-      </Pressable>
+      </Tappable>
 
       <View style={styles.content}>
         <View style={styles.iconBadge}>

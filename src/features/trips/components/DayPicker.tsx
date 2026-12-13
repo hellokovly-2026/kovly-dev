@@ -1,7 +1,8 @@
 import { CalendarX2 } from 'lucide-react-native';
 import { useEffect, useRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import Tappable from '../../../components/Tappable';
 import { colors, radii, spacing, typography } from '../../../theme';
 import { formatDayNumber, formatWeekdayShort, toDayKey } from '../utils';
 
@@ -48,7 +49,7 @@ export default function DayPicker({ days, selectedDay, onSelectDay, locale, unpl
       contentContainerStyle={styles.row}
     >
       {unplannedLabel !== undefined && (
-        <Pressable
+        <Tappable
           onPress={() => onSelectDay('')}
           style={[styles.card, styles.unplannedCard, !selectedDay && styles.cardSelected]}
           accessibilityRole="button"
@@ -58,14 +59,14 @@ export default function DayPicker({ days, selectedDay, onSelectDay, locale, unpl
           <Text style={[styles.unplannedText, !selectedDay && styles.textSelected]} numberOfLines={2}>
             {unplannedLabel}
           </Text>
-        </Pressable>
+        </Tappable>
       )}
       {days.map((day) => {
         const dayKey = toDayKey(day);
         const isSelected = dayKey === selectedDay;
         const fullLabel = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(day);
         return (
-          <Pressable
+          <Tappable
             key={dayKey}
             onPress={() => onSelectDay(dayKey)}
             onLayout={(event) => {
@@ -80,7 +81,7 @@ export default function DayPicker({ days, selectedDay, onSelectDay, locale, unpl
             <Text style={[styles.weekday, isSelected && styles.weekdaySelected]}>{formatWeekdayShort(day, locale)}</Text>
             <Text style={[styles.dayNumber, isSelected && styles.textSelected]}>{formatDayNumber(day, locale)}</Text>
             <Text style={[styles.month, isSelected && styles.monthSelected]}>{monthFormatter.format(day)}</Text>
-          </Pressable>
+          </Tappable>
         );
       })}
     </ScrollView>
@@ -104,18 +105,18 @@ const styles = StyleSheet.create({
   },
   cardSelected: { backgroundColor: colors.textPrimary, borderColor: colors.textPrimary },
   unplannedCard: { width: 64, paddingHorizontal: 4, gap: 2 },
-  unplannedText: { ...typography.caption, fontSize: 10, lineHeight: 12, fontWeight: '600', color: colors.textPrimary, textAlign: 'center' },
+  unplannedText: { ...typography.caption, fontSize: 12, lineHeight: 14, fontWeight: '600', color: colors.textPrimary, textAlign: 'center' },
   weekday: {
     ...typography.caption,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
     color: colors.textSecondary,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
-  weekdaySelected: { color: colors.primary },
+  weekdaySelected: { color: colors.primaryOnDark },
   dayNumber: { ...typography.h2, fontSize: 18, color: colors.textPrimary },
-  month: { ...typography.caption, fontSize: 11, color: colors.textSecondary },
-  monthSelected: { color: '#C9D2E3' },
+  month: { ...typography.caption, fontSize: 12, color: colors.textSecondary },
+  monthSelected: { color: colors.textOnDarkMuted },
   textSelected: { color: colors.surface },
 });

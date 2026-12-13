@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import Tappable from '../../../components/Tappable';
 import FormErrorBanner from '../../../components/FormErrorBanner';
 import TextField from '../../../components/TextField';
 import { useAuth } from '../../../hooks/useAuth';
@@ -123,7 +124,7 @@ export default function CreateTripScreen() {
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-          <Pressable
+          <Tappable
             onPress={handleBack}
             style={styles.backButton}
             hitSlop={6}
@@ -132,7 +133,7 @@ export default function CreateTripScreen() {
           >
             <ChevronLeft size={20} color={colors.textPrimary} />
             <Text style={styles.backLabel}>{t('common.back')}</Text>
-          </Pressable>
+          </Tappable>
 
           {step === 'details' ? (
             <>

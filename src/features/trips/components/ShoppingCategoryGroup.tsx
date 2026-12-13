@@ -1,7 +1,8 @@
 import { ChevronDown, ChevronUp, UserPlus } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import Tappable from '../../../components/Tappable';
 import { colors, radii, spacing, typography } from '../../../theme';
 
 interface ShoppingCategoryGroupProps {
@@ -35,7 +36,7 @@ export default function ShoppingCategoryGroup({
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Pressable onPress={onToggleExpanded} style={styles.headerMain} accessibilityRole="button">
+        <Tappable onPress={onToggleExpanded} style={styles.headerMain} accessibilityRole="button">
           <Text style={styles.headerEmoji}>{emoji}</Text>
           <Text style={styles.headerLabel}>{label}</Text>
           <View style={[styles.countBadge, isComplete && styles.countBadgeDone]}>
@@ -48,8 +49,8 @@ export default function ShoppingCategoryGroup({
           ) : (
             <ChevronDown size={16} color={colors.textSecondary} />
           )}
-        </Pressable>
-        <Pressable
+        </Tappable>
+        <Tappable
           onPress={onBulkAssignPress}
           style={styles.bulkAssignButton}
           hitSlop={6}
@@ -57,7 +58,7 @@ export default function ShoppingCategoryGroup({
           accessibilityLabel={t('shopping.assignCategoryButton')}
         >
           <UserPlus size={15} color={colors.textSecondary} />
-        </Pressable>
+        </Tappable>
       </View>
       {isExpanded && <View style={styles.content}>{children}</View>}
     </View>
@@ -79,10 +80,10 @@ const styles = StyleSheet.create({
   },
   headerEmoji: { fontSize: 16 },
   headerLabel: { ...typography.bodyMedium, color: colors.textPrimary, flex: 1 },
-  countBadge: { paddingHorizontal: spacing.xs, paddingVertical: 2, borderRadius: radii.full, backgroundColor: '#FBEEDB' },
-  countBadgeDone: { backgroundColor: '#E4F5EE' },
-  countText: { ...typography.caption, fontSize: 11, color: '#C79200', fontWeight: '700' },
-  countTextDone: { color: '#1E8A73' },
+  countBadge: { paddingHorizontal: spacing.xs, paddingVertical: 2, borderRadius: radii.full, backgroundColor: colors.warningSoft },
+  countBadgeDone: { backgroundColor: colors.successSoft },
+  countText: { ...typography.caption, fontSize: 12, color: colors.warning, fontWeight: '700' },
+  countTextDone: { color: colors.success },
   bulkAssignButton: {
     width: 36,
     height: 36,

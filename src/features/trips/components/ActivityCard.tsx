@@ -1,9 +1,10 @@
 import { CalendarPlus, TriangleAlert, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 
-import { colors, radii, spacing, typography } from '../../../theme';
+import Tappable from '../../../components/Tappable';
+import { colors, radii, readableTextOn, spacing, typography } from '../../../theme';
 import { ACTIVITY_CATEGORIES, type Activity, type ActivitySlot, type VoteValue } from '../../../types/activity';
 import type { Member } from '../../../types/trip';
 import { formatDayShort, formatTimeOfDay, parseDayKey } from '../utils';
@@ -13,7 +14,7 @@ import PlanActivityModal from './PlanActivityModal';
 // Bleu réutilisé de la palette existante (catégorie "loisirs" /
 // MEMBER_COLORS) pour le badge de créneau planifié — pas une nouvelle
 // couleur ad hoc.
-const PLANNED_BADGE_COLOR = '#3B6EA5';
+const PLANNED_BADGE_COLOR = colors.info;
 
 interface ActivityCardProps {
   tripId: string;
@@ -59,7 +60,7 @@ export default function ActivityCard({
   }
 
   return (
-    <Pressable
+    <Tappable
       onPress={() => onPress(activity)}
       style={[styles.card, { borderLeftColor: category.color }]}
       accessibilityRole="button"
@@ -82,7 +83,7 @@ export default function ActivityCard({
 
       <View style={styles.tagsRow}>
         <View style={[styles.categoryTag, { backgroundColor: category.color }]}>
-          <Text style={styles.categoryText}>{t(`activities.categories.${category.id}`)}</Text>
+          <Text style={[styles.categoryText, { color: readableTextOn(category.color) }]}>{t(`activities.categories.${category.id}`)}</Text>
         </View>
         {activity.moment !== 'any' && (
           <View style={styles.momentTag}>
@@ -113,7 +114,7 @@ export default function ActivityCard({
         <ActivityVotes tripId={tripId} activity={activity} members={members} currentUid={currentUid} onVote={onVote} />
 
         <View style={styles.footerActions}>
-          <Pressable
+          <Tappable
             onPress={() => setIsPlanModalOpen(true)}
             style={styles.planButton}
             accessibilityRole="button"
@@ -122,8 +123,8 @@ export default function ActivityCard({
             <Text style={styles.planButtonText}>
               {activity.slot ? t('activities.replanButton') : t('activities.planButton')}
             </Text>
-          </Pressable>
-          <Pressable
+          </Tappable>
+          <Tappable
             onPress={handleDeletePress}
             style={styles.deleteButton}
             hitSlop={6}
@@ -131,7 +132,7 @@ export default function ActivityCard({
             accessibilityLabel={t('activities.deleteButton')}
           >
             <Trash2 size={16} color={colors.danger} />
-          </Pressable>
+          </Tappable>
         </View>
       </View>
 
@@ -142,7 +143,7 @@ export default function ActivityCard({
         onClose={() => setIsPlanModalOpen(false)}
         onSubmit={(slot) => onPlan(activity.id, slot)}
       />
-    </Pressable>
+    </Tappable>
   );
 }
 
@@ -153,7 +154,7 @@ const styles = StyleSheet.create({
     borderLeftWidth: 4,
     padding: spacing.md,
     marginBottom: spacing.md,
-    shadowColor: '#22304A',
+    shadowColor: colors.shadow,
     shadowOpacity: 0.08,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
@@ -169,7 +170,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.full,
     backgroundColor: colors.primary,
   },
-  newBadgeText: { ...typography.caption, color: colors.surface, fontSize: 10, fontWeight: '700' },
+  newBadgeText: { ...typography.caption, color: colors.surface, fontSize: 12, fontWeight: '700' },
   tagsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xs },
   categoryTag: {
     alignSelf: 'flex-start',

@@ -3,9 +3,10 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ChevronDown, ChevronLeft, ChevronsDownUp, ChevronsUpDown, ChevronUp, Plus } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import Tappable from '../../../components/Tappable';
 import TripProfileButton from '../components/TripProfileButton';
 
 import { useAuth } from '../../../hooks/useAuth';
@@ -402,7 +403,7 @@ export default function MealsScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
-        <Pressable
+        <Tappable
           onPress={() => navigation.goBack()}
           style={styles.backButton}
           hitSlop={8}
@@ -410,13 +411,13 @@ export default function MealsScreen() {
           accessibilityLabel={t('common.back')}
         >
           <ChevronLeft size={22} color={colors.textPrimary} />
-        </Pressable>
+        </Tappable>
         <Text style={styles.headerTitle}>{headerTitle}</Text>
         <TripProfileButton tripId={tripId} />
       </View>
 
       <View style={styles.segmentRow}>
-        <Pressable
+        <Tappable
           onPress={() => setView('repas')}
           style={[styles.segmentButton, view === 'repas' && styles.segmentButtonSelected]}
           accessibilityRole="button"
@@ -425,8 +426,8 @@ export default function MealsScreen() {
           <Text style={[styles.segmentText, view === 'repas' && styles.segmentTextSelected]}>
             {t('shopping.mealsTab')}
           </Text>
-        </Pressable>
-        <Pressable
+        </Tappable>
+        <Tappable
           onPress={() => openShopping()}
           style={[styles.segmentButton, view === 'courses' && styles.segmentButtonSelected]}
           accessibilityRole="button"
@@ -435,17 +436,17 @@ export default function MealsScreen() {
           <Text style={[styles.segmentText, view === 'courses' && styles.segmentTextSelected]}>
             {t('shopping.coursesTab')}
           </Text>
-        </Pressable>
+        </Tappable>
       </View>
 
       {view === 'repas' ? (
         <ScrollView contentContainerStyle={styles.scrollContent}>
-          <Pressable onPress={() => setRepasMode('create')} style={styles.proposeButton} accessibilityRole="button">
+          <Tappable onPress={() => setRepasMode('create')} style={styles.proposeButton} accessibilityRole="button">
             <Plus size={18} color={colors.surface} />
             <Text style={styles.proposeButtonText}>{t('meals.proposeButton')}</Text>
-          </Pressable>
+          </Tappable>
 
-          <Pressable
+          <Tappable
             onPress={() => toggleMealSection('proposed')}
             style={styles.sectionHeader}
             accessibilityRole="button"
@@ -459,7 +460,7 @@ export default function MealsScreen() {
             ) : (
               <ChevronUp size={20} color={colors.textSecondary} />
             )}
-          </Pressable>
+          </Tappable>
 
           {!collapsedMealSections.has('proposed') && (
             <>
@@ -489,7 +490,7 @@ export default function MealsScreen() {
 
           {plannedMeals.length > 0 && (
             <>
-              <Pressable
+              <Tappable
                 onPress={() => toggleMealSection('planned')}
                 style={[styles.sectionHeader, styles.plannedSectionHeader]}
                 accessibilityRole="button"
@@ -503,7 +504,7 @@ export default function MealsScreen() {
                 ) : (
                   <ChevronUp size={20} color={colors.textSecondary} />
                 )}
-              </Pressable>
+              </Tappable>
 
               {!collapsedMealSections.has('planned') &&
                 user &&
@@ -531,28 +532,28 @@ export default function MealsScreen() {
       ) : (
         <ScrollView contentContainerStyle={styles.scrollContent}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.personFilterRow}>
-            <Pressable
+            <Tappable
               onPress={() => setPersonFilter((current) => (current === 'unassigned' ? null : 'unassigned'))}
               style={[styles.personChip, personFilter === 'unassigned' && styles.personChipSelected]}
               accessibilityRole="button"
             >
               <Text style={styles.personChipText}>?</Text>
-            </Pressable>
+            </Tappable>
             {members.map((member) => (
-              <Pressable
+              <Tappable
                 key={member.uid}
                 onPress={() => setPersonFilter((current) => (current === member.uid ? null : member.uid))}
                 style={[styles.personAvatarWrap, personFilter === member.uid && styles.personAvatarWrapSelected]}
                 accessibilityRole="button"
               >
                 <MemberAvatar member={member} size={34} />
-              </Pressable>
+              </Tappable>
             ))}
           </ScrollView>
 
           <View style={styles.countRow}>
             <Text style={styles.countLabel}>{t('shopping.itemsToBuy', { count: remainingCount })}</Text>
-            <Pressable onPress={toggleAllCategories} style={styles.expandAllButton} accessibilityRole="button">
+            <Tappable onPress={toggleAllCategories} style={styles.expandAllButton} accessibilityRole="button">
               {allExpanded ? (
                 <ChevronsDownUp size={13} color={colors.textSecondary} />
               ) : (
@@ -561,7 +562,7 @@ export default function MealsScreen() {
               <Text style={styles.expandAllText}>
                 {allExpanded ? t('shopping.collapseAll') : t('shopping.expandAll')}
               </Text>
-            </Pressable>
+            </Tappable>
           </View>
 
           {[...SHOPPING_CATEGORIES.map((c) => c.id), 'uncategorized'].map((categoryId) => {
@@ -613,10 +614,10 @@ export default function MealsScreen() {
 
           {allRows.length === 0 && <Text style={styles.emptyText}>{t('shopping.emptyState')}</Text>}
 
-          <Pressable onPress={() => setManualItemTarget('add')} style={styles.addManualButton} accessibilityRole="button">
+          <Tappable onPress={() => setManualItemTarget('add')} style={styles.addManualButton} accessibilityRole="button">
             <Plus size={16} color={colors.primary} />
             <Text style={styles.addManualButtonText}>{t('shopping.addManualItemTitle')}</Text>
-          </Pressable>
+          </Tappable>
         </ScrollView>
       )}
 
@@ -682,7 +683,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceMuted,
   },
   segmentButton: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radii.full },
-  segmentButtonSelected: { backgroundColor: colors.surface, shadowColor: '#22304A', shadowOpacity: 0.1, shadowRadius: 6 },
+  segmentButtonSelected: { backgroundColor: colors.surface, shadowColor: colors.shadow, shadowOpacity: 0.1, shadowRadius: 6 },
   segmentText: { ...typography.bodyMedium, color: colors.textSecondary },
   segmentTextSelected: { color: colors.textPrimary },
   scrollContent: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xl },

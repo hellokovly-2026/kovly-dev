@@ -1,7 +1,8 @@
 import { Check, Pencil, Trash2 } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import Tappable from '../../../components/Tappable';
 import { colors, radii, spacing, typography } from '../../../theme';
 import { SHOPPING_CATEGORIES, type ShoppingCategoryId } from '../../../types/shopping';
 import type { Member } from '../../../types/trip';
@@ -51,14 +52,14 @@ export default function ShoppingLineRow({
   return (
     <View style={[styles.card, done && styles.cardDone]}>
       <View style={styles.mainRow}>
-        <Pressable
+        <Tappable
           onPress={onToggleDone}
           style={[styles.checkbox, done && styles.checkboxDone]}
           accessibilityRole="checkbox"
           accessibilityState={{ checked: done }}
         >
           {done && <Check size={13} color={colors.surface} />}
-        </Pressable>
+        </Tappable>
 
         <View style={styles.qtyBadge}>
           <Text style={styles.qtyText}>
@@ -70,11 +71,11 @@ export default function ShoppingLineRow({
           {name}
         </Text>
 
-        <Pressable onPress={onCategoryPress} style={styles.iconButton} accessibilityRole="button">
+        <Tappable onPress={onCategoryPress} style={styles.iconButton} accessibilityRole="button">
           <Text style={styles.categoryEmoji}>{categoryEmoji}</Text>
-        </Pressable>
+        </Tappable>
 
-        <Pressable
+        <Tappable
           onPress={onAssignPress}
           style={[styles.assignButton, assignedMember && styles.assignButtonFilled]}
           accessibilityRole="button"
@@ -84,16 +85,16 @@ export default function ShoppingLineRow({
           ) : (
             <Text style={styles.assignPlaceholder}>?</Text>
           )}
-        </Pressable>
+        </Tappable>
 
         {isManual && (
           <>
-            <Pressable onPress={onEdit} style={styles.iconButton} hitSlop={4} accessibilityRole="button">
+            <Tappable onPress={onEdit} style={styles.iconButton} hitSlop={4} accessibilityRole="button">
               <Pencil size={14} color={colors.textSecondary} />
-            </Pressable>
-            <Pressable onPress={onDelete} style={styles.iconButton} hitSlop={4} accessibilityRole="button">
+            </Tappable>
+            <Tappable onPress={onDelete} style={styles.iconButton} hitSlop={4} accessibilityRole="button">
               <Trash2 size={14} color={colors.danger} />
-            </Pressable>
+            </Tappable>
           </>
         )}
       </View>
@@ -101,7 +102,7 @@ export default function ShoppingLineRow({
       {dishes.length > 0 && (
         <View style={styles.dishesRow}>
           {dishes.map((dish) => (
-            <Pressable
+            <Tappable
               key={dish.mealId}
               onPress={() => onOpenDish?.(dish.mealId)}
               style={styles.dishTag}
@@ -110,7 +111,7 @@ export default function ShoppingLineRow({
               <Text style={styles.dishTagText} numberOfLines={1}>
                 {dish.title}
               </Text>
-            </Pressable>
+            </Tappable>
           ))}
         </View>
       )}
@@ -145,7 +146,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceMuted,
     alignItems: 'center',
   },
-  qtyText: { ...typography.caption, fontSize: 11, color: colors.textPrimary, fontWeight: '700' },
+  qtyText: { ...typography.caption, fontSize: 12, color: colors.textPrimary, fontWeight: '700' },
   name: { ...typography.body, color: colors.textPrimary, flex: 1 },
   nameDone: { textDecorationLine: 'line-through', color: colors.textSecondary },
   iconButton: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
@@ -169,5 +170,5 @@ const styles = StyleSheet.create({
     borderRadius: radii.full,
     backgroundColor: `${colors.primary}1A`,
   },
-  dishTagText: { ...typography.caption, fontSize: 10, color: colors.primary, fontWeight: '600' },
+  dishTagText: { ...typography.caption, fontSize: 12, color: colors.primary, fontWeight: '600' },
 });

@@ -1,8 +1,9 @@
 import { ChevronDown, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import Tappable from '../../../components/Tappable';
 import { colors, radii, spacing, typography } from '../../../theme';
 import { ACTIVITY_CATEGORIES, ACTIVITY_MOMENTS, type ActivityCategoryId, type ActivityMomentId } from '../../../types/activity';
 import FilterSheet, { type FilterSheetOption } from './FilterSheet';
@@ -60,7 +61,7 @@ export default function ActivityFilters({
         onClear={() => onMomentFilterChange(null)}
       />
       {hasActiveFilter && (
-        <Pressable
+        <Tappable
           onPress={() => {
             onCategoryFilterChange(null);
             onMomentFilterChange(null);
@@ -70,7 +71,7 @@ export default function ActivityFilters({
           accessibilityRole="button"
         >
           <Text style={styles.clearAllText}>{t('activities.filterClear')}</Text>
-        </Pressable>
+        </Tappable>
       )}
 
       <FilterSheet
@@ -109,7 +110,7 @@ function FilterChip({ label, activeLabel, dotColor, onPress, onClear }: FilterCh
 
   return (
     <View style={[styles.chip, isActive && styles.chipActive]}>
-      <Pressable
+      <Tappable
         onPress={onPress}
         style={styles.chipMain}
         accessibilityRole="button"
@@ -121,9 +122,9 @@ function FilterChip({ label, activeLabel, dotColor, onPress, onClear }: FilterCh
           {activeLabel ?? label}
         </Text>
         {!isActive && <ChevronDown size={14} color={colors.textPrimary} />}
-      </Pressable>
+      </Tappable>
       {isActive && (
-        <Pressable
+        <Tappable
           onPress={onClear}
           style={styles.chipClear}
           hitSlop={8}
@@ -131,7 +132,7 @@ function FilterChip({ label, activeLabel, dotColor, onPress, onClear }: FilterCh
           accessibilityLabel={t('activities.filterClearOne', { label })}
         >
           <X size={14} color={colors.surface} />
-        </Pressable>
+        </Tappable>
       )}
     </View>
   );

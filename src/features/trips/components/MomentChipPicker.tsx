@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import Tappable from '../../../components/Tappable';
 import { colors, radii, spacing, typography } from '../../../theme';
 import { ACTIVITY_MOMENTS, type ActivityMomentId } from '../../../types/activity';
 
@@ -27,7 +28,7 @@ export default function MomentChipPicker({ label, value, onChange, hint }: Momen
         {ACTIVITY_MOMENTS.map((moment) => {
           const isSelected = moment === value;
           return (
-            <Pressable
+            <Tappable
               key={moment}
               onPress={() => onChange(moment)}
               style={[styles.chip, isSelected && styles.chipSelected]}
@@ -37,7 +38,7 @@ export default function MomentChipPicker({ label, value, onChange, hint }: Momen
               <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
                 {t(`activities.moments.${moment}`)}
               </Text>
-            </Pressable>
+            </Tappable>
           );
         })}
       </View>

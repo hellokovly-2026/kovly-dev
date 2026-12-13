@@ -1,9 +1,10 @@
 import { useNavigation } from '@react-navigation/native';
 import { ChevronLeft } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import Tappable from './Tappable';
 import { colors, spacing, typography } from '../theme';
 
 interface PlaceholderScreenProps {
@@ -16,7 +17,7 @@ export default function PlaceholderScreen({ title }: PlaceholderScreenProps) {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <Pressable
+      <Tappable
         onPress={() => navigation.goBack()}
         style={styles.backButton}
         hitSlop={12}
@@ -25,7 +26,7 @@ export default function PlaceholderScreen({ title }: PlaceholderScreenProps) {
       >
         <ChevronLeft size={20} color={colors.textPrimary} />
         <Text style={styles.backLabel}>{t('common.back')}</Text>
-      </Pressable>
+      </Tappable>
       <View style={styles.content}>
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.subtitle}>{t('common.comingSoon')}</Text>

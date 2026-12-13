@@ -1,7 +1,8 @@
 import { X } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, StyleSheet, Text, View } from 'react-native';
 
+import Tappable from '../../../components/Tappable';
 import { colors, radii, spacing, typography } from '../../../theme';
 import { SHOPPING_CATEGORIES, type ShoppingCategoryId } from '../../../types/shopping';
 
@@ -26,12 +27,12 @@ export default function ShoppingCategoryModal({
         <View style={styles.sheet}>
           <View style={styles.header}>
             <Text style={styles.title}>{t('shopping.categoryModalTitle')}</Text>
-            <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('common.cancel')}>
+            <Tappable onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('common.cancel')}>
               <X size={20} color={colors.textPrimary} />
-            </Pressable>
+            </Tappable>
           </View>
 
-          <Pressable
+          <Tappable
             onPress={() => {
               onSelect(null);
               onClose();
@@ -41,10 +42,10 @@ export default function ShoppingCategoryModal({
           >
             <Text style={styles.emoji}>❔</Text>
             <Text style={styles.rowText}>{t('shopping.categories.uncategorized')}</Text>
-          </Pressable>
+          </Tappable>
 
           {SHOPPING_CATEGORIES.map((category) => (
-            <Pressable
+            <Tappable
               key={category.id}
               onPress={() => {
                 onSelect(category.id);
@@ -55,7 +56,7 @@ export default function ShoppingCategoryModal({
             >
               <Text style={styles.emoji}>{category.emoji}</Text>
               <Text style={styles.rowText}>{t(`shopping.categories.${category.id}`)}</Text>
-            </Pressable>
+            </Tappable>
           ))}
         </View>
       </View>
@@ -64,7 +65,7 @@ export default function ShoppingCategoryModal({
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(34, 48, 74, 0.45)', justifyContent: 'flex-end' },
+  overlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
   sheet: {
     backgroundColor: colors.background,
     borderTopLeftRadius: radii.lg,

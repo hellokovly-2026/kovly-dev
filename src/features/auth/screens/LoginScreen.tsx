@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import Tappable from '../../../components/Tappable';
 import type { AuthStackParamList } from '../../../navigation/types';
 import { getAuthErrorKey, signInWithEmail } from '../../../services/firebase/authService';
 import { colors, radii, spacing, typography } from '../../../theme';
@@ -136,14 +137,14 @@ export default function LoginScreen() {
             onSubmitEditing={() => void handleEmailSignIn()}
           />
 
-          <Pressable
+          <Tappable
             onPress={() => navigation.navigate('ForgotPassword')}
             style={styles.forgotPasswordLink}
             accessibilityRole="button"
             accessibilityLabel={t('auth.forgotPassword')}
           >
             <Text style={styles.linkText}>{t('auth.forgotPassword')}</Text>
-          </Pressable>
+          </Tappable>
 
           <Pressable
             onPress={() => void handleEmailSignIn()}
@@ -162,13 +163,13 @@ export default function LoginScreen() {
 
           <View style={styles.footerRow}>
             <Text style={styles.footerText}>{t('auth.noAccount')} </Text>
-            <Pressable
+            <Tappable
               onPress={() => navigation.navigate('SignUp')}
               accessibilityRole="button"
               accessibilityLabel={t('auth.createAccount')}
             >
               <Text style={styles.linkText}>{t('auth.createAccount')}</Text>
-            </Pressable>
+            </Tappable>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

@@ -16,7 +16,7 @@ export default function FormErrorBanner({ message }: FormErrorBannerProps) {
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: '#FBEAF0',
+    backgroundColor: colors.dangerSoft,
     borderRadius: radii.md,
     padding: spacing.md,
     marginBottom: spacing.md,

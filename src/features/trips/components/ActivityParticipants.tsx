@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import Tappable from '../../../components/Tappable';
 import { subscribeToVotes } from '../../../repositories/activityRepository';
 import { colors, radii, spacing, typography } from '../../../theme';
 import type { Activity, Vote } from '../../../types/activity';
@@ -54,7 +55,7 @@ export default function ActivityParticipants({ tripId, activity, members, onChan
         {members.map((member) => {
           const isSelected = selectedSet.has(member.uid);
           return (
-            <Pressable
+            <Tappable
               key={member.uid}
               onPress={() => toggle(member.uid)}
               style={[styles.chip, isSelected && styles.chipSelected]}
@@ -63,7 +64,7 @@ export default function ActivityParticipants({ tripId, activity, members, onChan
             >
               <MemberAvatar member={member} size={22} />
               <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>{member.displayName}</Text>
-            </Pressable>
+            </Tappable>
           );
         })}
       </View>

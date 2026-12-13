@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import Tappable from '../../../components/Tappable';
 import FormErrorBanner from '../../../components/FormErrorBanner';
 import TextField from '../../../components/TextField';
 import { colors, radii, spacing, typography } from '../../../theme';
@@ -200,7 +201,7 @@ export default function MealForm({
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <Pressable
+      <Tappable
         onPress={onCancel}
         style={styles.backButton}
         hitSlop={6}
@@ -209,7 +210,7 @@ export default function MealForm({
       >
         <ChevronLeft size={20} color={colors.textPrimary} />
         <Text style={styles.backLabel}>{t('common.back')}</Text>
-      </Pressable>
+      </Tappable>
 
       <KeyboardAwareScrollView
         contentContainerStyle={styles.scrollContent}
@@ -279,7 +280,7 @@ export default function MealForm({
               {members.map((member) => {
                 const isSelected = cooks.includes(member.uid);
                 return (
-                  <Pressable
+                  <Tappable
                     key={member.uid}
                     onPress={() =>
                       setCooks((current) =>
@@ -294,7 +295,7 @@ export default function MealForm({
                     <Text style={[styles.cookChipText, isSelected && styles.cookChipTextSelected]}>
                       {member.displayName}
                     </Text>
-                  </Pressable>
+                  </Tappable>
                 );
               })}
             </View>
@@ -315,7 +316,7 @@ export default function MealForm({
                 {MEAL_PERIODS.map((period) => {
                   const isSelected = slotPeriod === period;
                   return (
-                    <Pressable
+                    <Tappable
                       key={period}
                       onPress={() => setSlotPeriod(period)}
                       style={[styles.periodChip, isSelected && styles.chipSelected]}
@@ -325,7 +326,7 @@ export default function MealForm({
                       <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
                         {t(`meals.periods.${period}`)}
                       </Text>
-                    </Pressable>
+                    </Tappable>
                   );
                 })}
               </View>
@@ -343,7 +344,7 @@ export default function MealForm({
                 </View>
                 <Text style={styles.presentText}>{t('presence.presentAtMeal', { count: slotPresent.length })}</Text>
                 {slotPresent.length > 0 && servingsNum !== slotPresent.length && (
-                  <Pressable
+                  <Tappable
                     onPress={() => {
                       setServings(String(slotPresent.length));
                       setServingsTouched(false);
@@ -353,7 +354,7 @@ export default function MealForm({
                     accessibilityRole="button"
                   >
                     <Text style={styles.adjustText}>{t('presence.adjustServings')}</Text>
-                  </Pressable>
+                  </Tappable>
                 )}
               </View>
             )}
@@ -370,14 +371,14 @@ export default function MealForm({
                 onRemove={() => removeIngredient(index)}
               />
             ))}
-            <Pressable
+            <Tappable
               onPress={() => setIngredients((current) => [...current, createEmptyIngredient()])}
               style={styles.addIngredientButton}
               accessibilityRole="button"
             >
               <Plus size={16} color={colors.primary} />
               <Text style={styles.addIngredientText}>{t('meals.addIngredient')}</Text>
-            </Pressable>
+            </Tappable>
           </View>
 
           <Pressable

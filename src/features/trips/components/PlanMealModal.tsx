@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import Tappable from '../../../components/Tappable';
 import { colors, radii, spacing, typography } from '../../../theme';
 import { MEAL_PERIODS, type Meal, type MealPeriodId, type MealSlot } from '../../../types/meal';
 import type { Member } from '../../../types/trip';
@@ -78,9 +79,9 @@ export default function PlanMealModal({
         <View style={styles.sheet}>
           <View style={styles.header}>
             <Text style={styles.title}>{t('meals.planModalTitle')}</Text>
-            <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('common.cancel')}>
+            <Tappable onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('common.cancel')}>
               <X size={20} color={colors.textPrimary} />
-            </Pressable>
+            </Tappable>
           </View>
 
           <Text style={styles.sectionLabel}>{t('activities.dayLabel')}</Text>
@@ -91,7 +92,7 @@ export default function PlanMealModal({
             {MEAL_PERIODS.map((period) => {
               const isSelected = selectedPeriod === period;
               return (
-                <Pressable
+                <Tappable
                   key={period}
                   onPress={() => setSelectedPeriod(period)}
                   style={[styles.periodChip, isSelected && styles.chipSelected]}
@@ -101,7 +102,7 @@ export default function PlanMealModal({
                   <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
                     {t(`meals.periods.${period}`)}
                   </Text>
-                </Pressable>
+                </Tappable>
               );
             })}
           </View>
@@ -121,7 +122,7 @@ export default function PlanMealModal({
           )}
 
           {canAdjust && meal && (
-            <Pressable
+            <Tappable
               onPress={() => setAdjustServings((value) => !value)}
               style={styles.adjustRow}
               accessibilityRole="checkbox"
@@ -133,7 +134,7 @@ export default function PlanMealModal({
               <Text style={styles.adjustText}>
                 {t('presence.adjustServingsTo', { count: present.length, current: meal.servings })}
               </Text>
-            </Pressable>
+            </Tappable>
           )}
 
           <Pressable
@@ -148,9 +149,9 @@ export default function PlanMealModal({
           </Pressable>
 
           {meal?.slot && (
-            <Pressable onPress={() => void handleRemove()} style={styles.removeButton} accessibilityRole="button">
+            <Tappable onPress={() => void handleRemove()} style={styles.removeButton} accessibilityRole="button">
               <Text style={styles.removeButtonText}>{t('activities.removeFromPlan')}</Text>
-            </Pressable>
+            </Tappable>
           )}
         </View>
       </View>
@@ -176,7 +177,7 @@ const styles = StyleSheet.create({
   },
   checkboxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   adjustText: { ...typography.body, color: colors.textPrimary, flex: 1 },
-  overlay: { flex: 1, backgroundColor: 'rgba(34, 48, 74, 0.45)', justifyContent: 'flex-end' },
+  overlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
   sheet: {
     backgroundColor: colors.background,
     borderTopLeftRadius: radii.lg,

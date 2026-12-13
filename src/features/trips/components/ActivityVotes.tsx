@@ -1,8 +1,9 @@
 import { HelpCircle, ThumbsDown, ThumbsUp } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import Tappable from '../../../components/Tappable';
 import { subscribeToVotes } from '../../../repositories/activityRepository';
 import { colors, radii, spacing, typography } from '../../../theme';
 import type { Activity, Vote, VoteValue } from '../../../types/activity';
@@ -71,7 +72,7 @@ export default function ActivityVotes({ tripId, activity, members, currentUid, o
         const label = t(`activities.vote${value === 'yes' ? 'Yes' : value === 'no' ? 'No' : 'Maybe'}`);
 
         return (
-          <Pressable
+          <Tappable
             key={value}
             onPress={() => {
               if (longPressFiredRef.current) {
@@ -102,7 +103,7 @@ export default function ActivityVotes({ tripId, activity, members, currentUid, o
                 {overflow > 0 && <Text style={[styles.overflowText, isSelected && styles.countSelected]}>+{overflow}</Text>}
               </View>
             )}
-          </Pressable>
+          </Tappable>
         );
       })}
 
@@ -140,5 +141,5 @@ const styles = StyleSheet.create({
   count: { ...typography.caption, color: colors.textPrimary, fontWeight: '600' },
   countSelected: { color: colors.surface },
   avatarsRow: { flexDirection: 'row', alignItems: 'center', marginLeft: 2 },
-  overflowText: { ...typography.caption, fontSize: 10, color: colors.textSecondary, marginLeft: 3 },
+  overflowText: { ...typography.caption, fontSize: 12, color: colors.textSecondary, marginLeft: 3 },
 });

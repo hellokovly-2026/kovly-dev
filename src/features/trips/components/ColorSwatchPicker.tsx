@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react-native';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import Tappable from '../../../components/Tappable';
 import { colors, radii, spacing, typography } from '../../../theme';
 import { MEMBER_COLORS, type MemberColor } from '../../../types/trip';
 
@@ -38,7 +39,7 @@ export default function ColorSwatchPicker({ label, value, onChange }: ColorSwatc
           {rowColors.map((color) => {
             const isSelected = color === value;
             return (
-              <Pressable
+              <Tappable
                 key={color}
                 onPress={() => onChange(color)}
                 style={[styles.swatch, { backgroundColor: color }]}
@@ -47,7 +48,7 @@ export default function ColorSwatchPicker({ label, value, onChange }: ColorSwatc
                 accessibilityState={{ selected: isSelected }}
               >
                 {isSelected && <Check size={18} color={colors.surface} strokeWidth={3} />}
-              </Pressable>
+              </Tappable>
             );
           })}
         </View>

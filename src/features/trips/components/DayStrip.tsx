@@ -1,5 +1,6 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import Tappable from '../../../components/Tappable';
 import { colors, radii, spacing, typography } from '../../../theme';
 import { formatDayNumber, formatWeekdayShort, toDayKey } from '../utils';
 
@@ -27,7 +28,7 @@ export default function DayStrip({ days, selectedDay, onSelectDay, locale, dotsB
         const isSelected = dayKey === selectedDay;
         const dots = (dotsByDay[dayKey] ?? []).slice(0, MAX_VISIBLE_DOTS);
         return (
-          <Pressable
+          <Tappable
             key={dayKey}
             onPress={() => onSelectDay(dayKey)}
             style={[styles.chip, isSelected && styles.chipSelected]}
@@ -43,7 +44,7 @@ export default function DayStrip({ days, selectedDay, onSelectDay, locale, dotsB
                 ))}
               </View>
             )}
-          </Pressable>
+          </Tappable>
         );
       })}
     </ScrollView>
@@ -67,7 +68,7 @@ const styles = StyleSheet.create({
   chipSelected: { backgroundColor: colors.textPrimary, borderColor: colors.textPrimary },
   dow: {
     ...typography.caption,
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
     color: colors.textSecondary,
     textTransform: 'uppercase',

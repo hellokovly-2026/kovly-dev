@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import Tappable from '../../../components/Tappable';
 import { colors, radii, spacing, typography } from '../../../theme';
 import { ACTIVITY_PLAN_PARTS } from '../../../types/activity';
 import { minutesToTimeDate, timeDateToMinutes } from '../utils';
@@ -28,7 +29,7 @@ export default function SlotFields({ startMinutes, endMinutes, onStartChange, on
       <Text style={styles.sectionLabel}>{t('activities.slotPartLabel')}</Text>
       <View style={styles.chipRow}>
         {ACTIVITY_PLAN_PARTS.map((part) => (
-          <Pressable
+          <Tappable
             key={part.id}
             onPress={() => {
               if (onPartChange) {
@@ -52,7 +53,7 @@ export default function SlotFields({ startMinutes, endMinutes, onStartChange, on
             >
               {t(`activities.slotParts.${part.id}`)}
             </Text>
-          </Pressable>
+          </Tappable>
         ))}
       </View>
 

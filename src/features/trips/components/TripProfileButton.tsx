@@ -2,8 +2,9 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
+import Tappable from '../../../components/Tappable';
 import { useAuth } from '../../../hooks/useAuth';
 import type { AppStackParamList } from '../../../navigation/types';
 import { subscribeToMember } from '../../../repositories/tripRepository';
@@ -28,7 +29,7 @@ export default function TripProfileButton({ tripId }: TripProfileButtonProps) {
   }, [tripId, user]);
 
   return (
-    <Pressable
+    <Tappable
       onPress={() => navigation.navigate('TripProfile', { tripId })}
       style={styles.button}
       hitSlop={4}
@@ -36,7 +37,7 @@ export default function TripProfileButton({ tripId }: TripProfileButtonProps) {
       accessibilityLabel={t('tripProfile.open')}
     >
       {member && <MemberAvatar member={member} size={32} />}
-    </Pressable>
+    </Tappable>
   );
 }
 

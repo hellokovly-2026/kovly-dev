@@ -1,8 +1,9 @@
 import { MapPin, Plus, Search, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import Tappable from '../../../components/Tappable';
 import { searchDestinations, type DestinationSearchResult } from '../../../services/firebase/functionsService';
 import { colors, radii, spacing, typography } from '../../../theme';
 import type { TripDestination } from '../../../types/trip';
@@ -68,14 +69,14 @@ export default function DestinationPicker({ label, value, onChange }: Destinatio
               <Text style={styles.selectedText} numberOfLines={1}>
                 {destination.country ? `${destination.name}, ${destination.country}` : destination.name}
               </Text>
-              <Pressable
+              <Tappable
                 onPress={() => handleRemove(index)}
                 hitSlop={8}
                 accessibilityRole="button"
                 accessibilityLabel={t('createTrip.removeDestination')}
               >
                 <X size={16} color={colors.danger} />
-              </Pressable>
+              </Tappable>
             </View>
           ))}
         </View>
@@ -106,7 +107,7 @@ export default function DestinationPicker({ label, value, onChange }: Destinatio
           {results.length > 0 && (
             <View style={styles.resultsList}>
               {results.map((result, index) => (
-                <Pressable
+                <Tappable
                   key={`${result.name}-${result.lat}-${result.lng}-${index}`}
                   onPress={() => handleSelect(result)}
                   style={[styles.resultRow, index === results.length - 1 && styles.resultRowLast]}
@@ -115,20 +116,20 @@ export default function DestinationPicker({ label, value, onChange }: Destinatio
                   <Text style={styles.resultText}>
                     {result.country ? `${result.name}, ${result.country}` : result.name}
                   </Text>
-                </Pressable>
+                </Tappable>
               ))}
             </View>
           )}
         </>
       ) : (
-        <Pressable
+        <Tappable
           onPress={() => setIsSearchVisible(true)}
           style={styles.addButton}
           accessibilityRole="button"
         >
           <Plus size={15} color={colors.textPrimary} />
           <Text style={styles.addButtonText}>{t('createTrip.addAnotherDestination')}</Text>
-        </Pressable>
+        </Tappable>
       )}
     </View>
   );

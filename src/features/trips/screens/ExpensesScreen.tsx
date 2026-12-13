@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import Tappable from '../../../components/Tappable';
 import TripProfileButton from '../components/TripProfileButton';
 
 import FormErrorBanner from '../../../components/FormErrorBanner';
@@ -112,7 +113,7 @@ export default function ExpensesScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
-        <Pressable
+        <Tappable
           onPress={() => navigation.goBack()}
           style={styles.backButton}
           hitSlop={8}
@@ -120,7 +121,7 @@ export default function ExpensesScreen() {
           accessibilityLabel={t('common.back')}
         >
           <ChevronLeft size={22} color={colors.textPrimary} />
-        </Pressable>
+        </Tappable>
         <Text style={styles.headerTitle}>{t('screens.expenses')}</Text>
         <TripProfileButton tripId={tripId} />
       </View>
@@ -152,7 +153,7 @@ export default function ExpensesScreen() {
                 onSubmitEditing={handleSave}
               />
               <View style={styles.formActions}>
-                <Pressable
+                <Tappable
                   onPress={() => void handlePaste()}
                   style={styles.secondaryChip}
                   accessibilityRole="button"
@@ -160,15 +161,15 @@ export default function ExpensesScreen() {
                 >
                   <ClipboardPaste size={15} color={colors.textPrimary} />
                   <Text style={styles.secondaryChipText}>{t('expenses.pasteButton')}</Text>
-                </Pressable>
+                </Tappable>
                 {isEditing && (
-                  <Pressable
+                  <Tappable
                     onPress={() => setIsEditing(false)}
                     style={styles.secondaryChip}
                     accessibilityRole="button"
                   >
                     <Text style={styles.secondaryChipText}>{t('common.cancel')}</Text>
-                  </Pressable>
+                  </Tappable>
                 )}
               </View>
               <Pressable
@@ -187,14 +188,14 @@ export default function ExpensesScreen() {
               </Pressable>
 
               {!link && (
-                <Pressable
+                <Tappable
                   onPress={() => void Linking.openURL(TRICOUNT_URL)}
                   style={styles.createLink}
                   accessibilityRole="link"
                 >
                   <Text style={styles.createLinkText}>{t('expenses.createTricount')}</Text>
                   <ExternalLink size={14} color={colors.primary} />
-                </Pressable>
+                </Tappable>
               )}
             </View>
           ) : (
@@ -212,19 +213,19 @@ export default function ExpensesScreen() {
               </Text>
 
               <View style={styles.linkActions}>
-                <Pressable onPress={() => void handleCopy()} style={styles.secondaryChip} accessibilityRole="button">
+                <Tappable onPress={() => void handleCopy()} style={styles.secondaryChip} accessibilityRole="button">
                   {isCopied ? <Check size={15} color={colors.primary} /> : <Copy size={15} color={colors.textPrimary} />}
                   <Text style={styles.secondaryChipText}>
                     {isCopied ? t('expenses.copied') : t('expenses.copyButton')}
                   </Text>
-                </Pressable>
+                </Tappable>
                 {isTripCreator && (
                   <>
-                    <Pressable onPress={startEditing} style={styles.secondaryChip} accessibilityRole="button">
+                    <Tappable onPress={startEditing} style={styles.secondaryChip} accessibilityRole="button">
                       <Pencil size={15} color={colors.textPrimary} />
                       <Text style={styles.secondaryChipText}>{t('expenses.editButton')}</Text>
-                    </Pressable>
-                    <Pressable
+                    </Tappable>
+                    <Tappable
                       onPress={() => void saveLink(null)}
                       disabled={isSaving}
                       style={styles.secondaryChip}
@@ -232,7 +233,7 @@ export default function ExpensesScreen() {
                     >
                       <X size={15} color={colors.danger} />
                       <Text style={[styles.secondaryChipText, styles.dangerText]}>{t('expenses.removeButton')}</Text>
-                    </Pressable>
+                    </Tappable>
                   </>
                 )}
               </View>
@@ -262,7 +263,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: radii.full,
-    backgroundColor: '#FDE6DD',
+    backgroundColor: colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: spacing.md,

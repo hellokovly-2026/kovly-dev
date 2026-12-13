@@ -69,7 +69,7 @@ function TabItem({ label, isFocused, onPress, onLongPress, renderIcon }: TabItem
     }).start();
   }, [isFocused, progress]);
 
-  const color = isFocused ? colors.primary : colors.textSecondary;
+  const color = isFocused ? colors.primaryPressed : colors.textSecondary;
 
   return (
     <Pressable
@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
   indicator: {
     ...StyleSheet.absoluteFillObject,
     borderRadius: radii.full,
-    backgroundColor: '#FDE6DD',
+    backgroundColor: colors.primarySoft,
   },
   icon: { zIndex: 1 },
   label: { ...typography.caption, fontSize: 11, fontWeight: '500' },

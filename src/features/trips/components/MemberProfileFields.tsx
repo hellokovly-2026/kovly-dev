@@ -2,8 +2,9 @@ import * as ImagePicker from 'expo-image-picker';
 import { Camera, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
+import Tappable from '../../../components/Tappable';
 import TextField from '../../../components/TextField';
 import { uploadAvatar } from '../../../services/firebase/storageService';
 import { colors, radii, spacing, typography } from '../../../theme';
@@ -97,7 +98,7 @@ export default function MemberProfileFields({
       <ColorSwatchPicker label={t('createTrip.colorLabel')} value={color} onChange={onColorChange} />
 
       <View style={styles.photoRow}>
-        <Pressable
+        <Tappable
           onPress={() => void handlePickPhoto()}
           disabled={isUploadingPhoto}
           style={styles.photoButton}
@@ -108,9 +109,9 @@ export default function MemberProfileFields({
           <Text style={styles.photoButtonText}>
             {photoURL ? t('createTrip.changePhoto') : t('createTrip.addPhoto')}
           </Text>
-        </Pressable>
+        </Tappable>
         {photoURL && (
-          <Pressable
+          <Tappable
             onPress={() => onPhotoURLChange(null)}
             style={styles.photoClearButton}
             accessibilityRole="button"
@@ -118,7 +119,7 @@ export default function MemberProfileFields({
           >
             <X size={13} color={colors.danger} />
             <Text style={styles.photoClearText}>{t('createTrip.removePhoto')}</Text>
-          </Pressable>
+          </Tappable>
         )}
       </View>
 
@@ -133,7 +134,7 @@ const styles = StyleSheet.create({
   avatarLoadingOverlay: {
     ...StyleSheet.absoluteFillObject,
     borderRadius: radii.full,
-    backgroundColor: 'rgba(34, 48, 74, 0.45)',
+    backgroundColor: colors.overlay,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -1,6 +1,6 @@
 import { Image, StyleSheet, Text, View } from 'react-native';
 
-import { colors } from '../../../theme';
+import { colors, readableTextOn } from '../../../theme';
 import type { Member } from '../../../types/trip';
 
 interface MemberAvatarProps {
@@ -27,7 +27,7 @@ export default function MemberAvatar({ member, size = 28, overlap = false }: Mem
       style={[styles.base, styles.initialsCircle, dimensionStyle, overlap && styles.overlap, { backgroundColor: member.color }]}
       accessibilityLabel={member.displayName}
     >
-      <Text style={[styles.initialsText, { fontSize: Math.round(size * 0.4) }]}>{member.initials}</Text>
+      <Text style={[styles.initialsText, { fontSize: Math.round(size * 0.4), color: readableTextOn(member.color) }]}>{member.initials}</Text>
     </View>
   );
 }

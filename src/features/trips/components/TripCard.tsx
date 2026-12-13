@@ -2,6 +2,7 @@ import { Archive, CalendarDays, RotateCcw, Share2 } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import Tappable from '../../../components/Tappable';
 import { colors, radii, spacing, typography } from '../../../theme';
 import type { Member, Trip } from '../../../types/trip';
 import MemberAvatar from './MemberAvatar';
@@ -55,7 +56,7 @@ export default function TripCard({ trip, members, locale, onOpen, onShare, onTog
       )}
 
       <View style={styles.actionsRow}>
-        <Pressable
+        <Tappable
           onPress={(e) => {
             e.stopPropagation();
             onOpen();
@@ -64,10 +65,10 @@ export default function TripCard({ trip, members, locale, onOpen, onShare, onTog
           accessibilityRole="button"
         >
           <Text style={styles.primaryButtonText}>{t('home.open')}</Text>
-        </Pressable>
+        </Tappable>
 
         {!isArchived && (
-          <Pressable
+          <Tappable
             onPress={(e) => {
               e.stopPropagation();
               onShare();
@@ -78,10 +79,10 @@ export default function TripCard({ trip, members, locale, onOpen, onShare, onTog
             hitSlop={6}
           >
             <Share2 size={17} color={colors.textPrimary} />
-          </Pressable>
+          </Tappable>
         )}
 
-        <Pressable
+        <Tappable
           onPress={(e) => {
             e.stopPropagation();
             onToggleArchive();
@@ -96,7 +97,7 @@ export default function TripCard({ trip, members, locale, onOpen, onShare, onTog
           ) : (
             <Archive size={17} color={colors.textPrimary} />
           )}
-        </Pressable>
+        </Tappable>
       </View>
     </Pressable>
   );
@@ -108,7 +109,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.lg,
     padding: spacing.md,
     marginBottom: spacing.md,
-    shadowColor: '#22304A',
+    shadowColor: colors.shadow,
     shadowOpacity: 0.08,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
@@ -135,7 +136,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: colors.surface,
   },
-  overflowText: { ...typography.caption, color: colors.textPrimary, fontSize: 11 },
+  overflowText: { ...typography.caption, color: colors.textPrimary, fontSize: 12 },
   membersCount: { ...typography.caption, color: colors.textSecondary, marginLeft: spacing.sm },
   actionsRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md },
   primaryButton: {

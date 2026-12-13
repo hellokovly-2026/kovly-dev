@@ -2,8 +2,9 @@ import DateTimePicker, { type DateTimePickerEvent } from '@react-native-communit
 import { CalendarDays } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
+import Tappable from '../../../components/Tappable';
 import WebPickerInput, { fromInputDate, toInputDate } from '../../../components/WebPickerInput';
 import { colors, radii, spacing, typography } from '../../../theme';
 
@@ -35,7 +36,7 @@ export default function DateField({ label, value, onChange, placeholder, minimum
   return (
     <View style={styles.container}>
       <Text style={styles.label}>{label}</Text>
-      <Pressable
+      <Tappable
         onPress={() => setPickerVisible(true)}
         style={styles.inputRow}
         accessibilityRole="button"
@@ -52,7 +53,7 @@ export default function DateField({ label, value, onChange, placeholder, minimum
             onChange={(text) => onChange(fromInputDate(text))}
           />
         )}
-      </Pressable>
+      </Tappable>
 
       {isPickerVisible && Platform.OS !== 'web' && (
         <View>
@@ -78,14 +79,14 @@ export default function DateField({ label, value, onChange, placeholder, minimum
             />
           )}
           {Platform.OS === 'ios' && (
-            <Pressable
+            <Tappable
               onPress={() => setPickerVisible(false)}
               style={styles.doneButton}
               accessibilityRole="button"
               accessibilityLabel={t('common.done')}
             >
               <Text style={styles.doneButtonText}>{t('common.done')}</Text>
-            </Pressable>
+            </Tappable>
           )}
         </View>
       )}

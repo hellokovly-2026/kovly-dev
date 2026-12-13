@@ -1,8 +1,9 @@
 import { Check } from 'lucide-react-native';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import Tappable from '../../../components/Tappable';
 import { colors, radii, spacing, typography } from '../../../theme';
 import { MEAL_PERIODS, type MealPeriodId } from '../../../types/meal';
 import { allPresenceKeys, presenceKey } from '../presence';
@@ -48,7 +49,7 @@ export default function PresencePicker({ tripStartDate, tripEndDate, value, onCh
           { id: 'whole', label: t('presence.wholeTrip'), active: isWholeTrip, onPress: () => onChange(null) },
           { id: 'some', label: t('presence.someDays'), active: !isWholeTrip, onPress: chooseSomeDays },
         ].map((option) => (
-          <Pressable
+          <Tappable
             key={option.id}
             onPress={option.onPress}
             style={[styles.modeOption, option.active && styles.modeOptionActive]}
@@ -59,21 +60,21 @@ export default function PresencePicker({ tripStartDate, tripEndDate, value, onCh
               {option.active && <View style={styles.radioDot} />}
             </View>
             <Text style={[styles.modeText, option.active && styles.modeTextActive]}>{option.label}</Text>
-          </Pressable>
+          </Tappable>
         ))}
       </View>
 
       {!isWholeTrip && (
         <View style={styles.daysCard}>
           <View style={styles.bulkRow}>
-            <Pressable
+            <Tappable
               onPress={() => onChange(allChecked ? [] : allKeys)}
               style={styles.bulkButton}
               hitSlop={6}
               accessibilityRole="button"
             >
               <Text style={styles.bulkText}>{allChecked ? t('presence.uncheckAll') : t('presence.checkAll')}</Text>
-            </Pressable>
+            </Tappable>
           </View>
           <View style={[styles.dayRow, styles.dayRowBorder]}>
             <Text style={[styles.dayLabel, styles.columnHeader]}>{t('presence.dayColumn')}</Text>
@@ -88,7 +89,7 @@ export default function PresencePicker({ tripStartDate, tripEndDate, value, onCh
             const dayKeys = MEAL_PERIODS.map((period) => presenceKey(dayKey, period));
             return (
               <View key={dayKey} style={[styles.dayRow, styles.dayRowBorder]}>
-                <Pressable
+                <Tappable
                   onPress={() => toggle(dayKeys)}
                   style={styles.dayLabelButton}
                   accessibilityRole="button"
@@ -98,13 +99,13 @@ export default function PresencePicker({ tripStartDate, tripEndDate, value, onCh
                     <Text style={styles.weekday}>{formatWeekdayShort(day, i18n.language)} </Text>
                     {monthFormat.format(day)}
                   </Text>
-                </Pressable>
+                </Tappable>
                 {MEAL_PERIODS.map((period: MealPeriodId) => {
                   const key = presenceKey(dayKey, period);
                   const isOn = selected.has(key);
                   return (
                     <View key={period} style={styles.periodCell}>
-                      <Pressable
+                      <Tappable
                         onPress={() => toggle([key])}
                         style={[styles.checkbox, isOn && styles.checkboxOn]}
                         hitSlop={8}
@@ -113,7 +114,7 @@ export default function PresencePicker({ tripStartDate, tripEndDate, value, onCh
                         accessibilityLabel={`${monthFormat.format(day)} · ${t(`meals.periods.${period}`)}`}
                       >
                         {isOn && <Check size={16} color={colors.surface} strokeWidth={3} />}
-                      </Pressable>
+                      </Tappable>
                     </View>
                   );
                 })}

@@ -3,24 +3,16 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { LogOut, Plus } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import Tappable from '../../../components/Tappable';
 import { useAuth } from '../../../hooks/useAuth';
 import type { AppStackParamList } from '../../../navigation/types';
 import { getTripMembers, getUserTrips, setTripStatus } from '../../../repositories/tripRepository';
 import { signOut } from '../../../services/firebase/config';
 import { colors, radii, spacing, typography } from '../../../theme';
-import type { Member, Trip, TripStatus } from '../../../types/trip';
+import { MEMBER_COLORS, type Member, type Trip, type TripStatus } from '../../../types/trip';
 import MemberAvatar from '../components/MemberAvatar';
 import TripCard from '../components/TripCard';
 import { getInitials, getUserDisplayName } from '../utils';
@@ -111,7 +103,7 @@ export default function HomeScreen() {
   const firstName = getUserDisplayName(user);
   const headerAvatarMember = {
     displayName: firstName,
-    color: colors.primary,
+    color: MEMBER_COLORS[0],
     photoURL: user.photoURL,
     initials: getInitials(firstName),
   };
@@ -134,7 +126,7 @@ export default function HomeScreen() {
               {t('home.greeting', { name: firstName })}
             </Text>
           </View>
-          <Pressable
+          <Tappable
             onPress={handleSignOutPress}
             style={styles.iconButton}
             accessibilityRole="button"
@@ -142,25 +134,25 @@ export default function HomeScreen() {
             hitSlop={6}
           >
             <LogOut size={19} color={colors.textPrimary} />
-          </Pressable>
+          </Tappable>
         </View>
 
-        <Pressable
+        <Tappable
           onPress={() => navigation.navigate('CreateTrip')}
           style={styles.createButton}
           accessibilityRole="button"
         >
           <Plus size={18} color={colors.surface} />
           <Text style={styles.createButtonText}>{t('home.createTrip')}</Text>
-        </Pressable>
+        </Tappable>
 
-        <Pressable
+        <Tappable
           onPress={() => navigation.navigate('JoinTrip')}
           style={styles.joinButton}
           accessibilityRole="button"
         >
           <Text style={styles.joinButtonText}>{t('home.joinTrip')}</Text>
-        </Pressable>
+        </Tappable>
 
         <Text style={styles.sectionTitle}>{t('home.myTrips')}</Text>
 
