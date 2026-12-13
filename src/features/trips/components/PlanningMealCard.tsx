@@ -1,4 +1,4 @@
-import { ChevronRight, UtensilsCrossed } from 'lucide-react-native';
+import { ChevronRight, TriangleAlert, Users, UtensilsCrossed } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -10,13 +10,22 @@ interface PlanningMealCardProps {
   period: MealPeriodId;
   meals: Meal[];
   onOpenMeal: (meal: Meal) => void;
+  // Participants présents à ce repas (jours de présence) ; null si inconnu.
+  presentCount: number | null;
+  conflictNames?: string[];
 }
 
 // Carte de la vue "Jour" du Planning pour un créneau de repas (Midi/Soir) :
 // regroupe les plats de ce créneau (entrée, plat, dessert) dans une seule
 // carte, comme on lit un menu, plutôt qu'une carte par plat. Chaque plat
 // ouvre sa fiche (même écran que depuis l'onglet Repas).
-export default function PlanningMealCard({ period, meals, onOpenMeal }: PlanningMealCardProps) {
+export default function PlanningMealCard({
+  period,
+  meals,
+  onOpenMeal,
+  presentCount,
+  conflictNames = [],
+}: PlanningMealCardProps) {
   const { t, i18n } = useTranslation();
   const times = MEAL_PERIOD_TIMES[period];
   const sortedMeals = [...meals].sort((a, b) => MEAL_COURSES.indexOf(a.course) - MEAL_COURSES.indexOf(b.course));
@@ -28,7 +37,19 @@ export default function PlanningMealCard({ period, meals, onOpenMeal }: Planning
         <Text style={styles.time}>
           {t(`meals.periods.${period}`)} · {formatTimeOfDay(times.startMinutes, i18n.language)}
         </Text>
+        {presentCount !== null && (
+          <View style={styles.presentTag}>
+            <Users size={12} color={colors.textSecondary} />
+            <Text style={styles.presentText}>{t('presence.presentCount', { count: presentCount })}</Text>
+          </View>
+        )}
       </View>
+      {conflictNames.length > 0 && (
+        <View style={styles.conflictTag}>
+          <TriangleAlert size={12} color={colors.danger} />
+          <Text style={styles.conflictTagText}>{t('activities.conflictBadge', { names: conflictNames.join(', ') })}</Text>
+        </View>
+      )}
 
       {sortedMeals.map((meal, index) => (
         <Pressable
@@ -71,6 +92,21 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   timeRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: spacing.xs },
+  presentTag: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 'auto' },
+  presentText: { ...typography.caption, color: colors.textSecondary, fontWeight: '600' },
+  conflictTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    alignSelf: 'flex-start',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    marginBottom: spacing.xs,
+    borderRadius: radii.full,
+    backgroundColor: `${colors.danger}1A`,
+  },
+  conflictTagText: { ...typography.caption, color: colors.danger, fontWeight: '700', flexShrink: 1 },
+
   time: { ...typography.bodyMedium, color: colors.textSecondary },
   mealRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 52, paddingVertical: spacing.xs },
   mealRowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },

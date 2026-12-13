@@ -158,8 +158,8 @@ export default function MealsScreen() {
   );
 
   const handlePlan = useCallback(
-    async (mealId: string, slot: MealSlot | null) => {
-      await updateMealSlot(tripId, mealId, slot);
+    async (mealId: string, slot: MealSlot | null, servings?: number) => {
+      await updateMealSlot(tripId, mealId, slot, servings);
     },
     [tripId]
   );

@@ -1,28 +1,42 @@
-import { X } from 'lucide-react-native';
+import { Check, Users, X } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, radii, spacing, typography } from '../../../theme';
 import { MEAL_PERIODS, type Meal, type MealPeriodId, type MealSlot } from '../../../types/meal';
+import type { Member } from '../../../types/trip';
+import { presentMembers } from '../presence';
 import { getTripDays, toDayKey } from '../utils';
 import DayPicker from './DayPicker';
+import MemberAvatar from './MemberAvatar';
 
 interface PlanMealModalProps {
   meal: Meal | null;
   tripStartDate: Date;
   tripEndDate: Date;
+  members: Member[];
   onClose: () => void;
-  onSubmit: (slot: MealSlot | null) => Promise<void>;
+  // servings : nouveaux couverts si l'utilisateur accepte de les caler sur
+  // les présents à ce repas ; undefined = couverts inchangés.
+  onSubmit: (slot: MealSlot | null, servings?: number) => Promise<void>;
 }
 
 // Même principe que PlanActivityModal, mais un repas ne se planifie que sur
 // Midi ou Soir — pas d'horaire précis à ajuster.
-export default function PlanMealModal({ meal, tripStartDate, tripEndDate, onClose, onSubmit }: PlanMealModalProps) {
+export default function PlanMealModal({
+  meal,
+  tripStartDate,
+  tripEndDate,
+  members,
+  onClose,
+  onSubmit,
+}: PlanMealModalProps) {
   const { t, i18n } = useTranslation();
   const [selectedDay, setSelectedDay] = useState('');
   const [selectedPeriod, setSelectedPeriod] = useState<MealPeriodId>('midi');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [adjustServings, setAdjustServings] = useState(true);
 
   const tripDays = useMemo(() => getTripDays(tripStartDate, tripEndDate), [tripStartDate, tripEndDate]);
 
@@ -30,13 +44,23 @@ export default function PlanMealModal({ meal, tripStartDate, tripEndDate, onClos
     if (!meal) return;
     setSelectedDay(meal.slot?.day ?? toDayKey(tripDays[0] ?? tripStartDate));
     setSelectedPeriod(meal.slot?.period ?? 'midi');
+    setAdjustServings(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meal]);
+
+  const present = useMemo(
+    () => (selectedDay ? presentMembers(members, selectedDay, selectedPeriod) : []),
+    [members, selectedDay, selectedPeriod]
+  );
+  const canAdjust = !!meal && members.length > 0 && present.length > 0 && present.length !== meal.servings;
 
   async function handleSave() {
     setIsSubmitting(true);
     try {
-      await onSubmit({ day: selectedDay, period: selectedPeriod });
+      await onSubmit(
+        { day: selectedDay, period: selectedPeriod },
+        canAdjust && adjustServings ? present.length : undefined
+      );
       onClose();
     } finally {
       setIsSubmitting(false);
@@ -82,6 +106,36 @@ export default function PlanMealModal({ meal, tripStartDate, tripEndDate, onClos
             })}
           </View>
 
+          {members.length > 0 && (
+            <View style={styles.presentRow}>
+              <Users size={15} color={colors.textSecondary} />
+              <View style={styles.presentAvatars}>
+                {present.slice(0, 6).map((member, index) => (
+                  <View key={member.uid} style={[styles.presentAvatar, index > 0 && styles.presentAvatarOverlap]}>
+                    <MemberAvatar member={member} size={22} />
+                  </View>
+                ))}
+              </View>
+              <Text style={styles.presentText}>{t('presence.presentAtMeal', { count: present.length })}</Text>
+            </View>
+          )}
+
+          {canAdjust && meal && (
+            <Pressable
+              onPress={() => setAdjustServings((value) => !value)}
+              style={styles.adjustRow}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: adjustServings }}
+            >
+              <View style={[styles.checkbox, adjustServings && styles.checkboxOn]}>
+                {adjustServings && <Check size={14} color={colors.surface} strokeWidth={3} />}
+              </View>
+              <Text style={styles.adjustText}>
+                {t('presence.adjustServingsTo', { count: present.length, current: meal.servings })}
+              </Text>
+            </Pressable>
+          )}
+
           <Pressable
             onPress={() => void handleSave()}
             disabled={isSubmitting}
@@ -105,6 +159,23 @@ export default function PlanMealModal({ meal, tripStartDate, tripEndDate, onClos
 }
 
 const styles = StyleSheet.create({
+  presentRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.md },
+  presentAvatars: { flexDirection: 'row' },
+  presentAvatar: { borderRadius: radii.full, borderWidth: 1.5, borderColor: colors.background },
+  presentAvatarOverlap: { marginLeft: -8 },
+  presentText: { ...typography.caption, color: colors.textSecondary },
+  adjustRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44, marginTop: spacing.xs },
+  checkbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkboxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  adjustText: { ...typography.body, color: colors.textPrimary, flex: 1 },
   overlay: { flex: 1, backgroundColor: 'rgba(34, 48, 74, 0.45)', justifyContent: 'flex-end' },
   sheet: {
     backgroundColor: colors.background,

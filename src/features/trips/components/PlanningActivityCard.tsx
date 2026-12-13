@@ -1,4 +1,4 @@
-import { Clock } from 'lucide-react-native';
+import { Clock, TriangleAlert } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -9,13 +9,15 @@ import { formatTimeOfDay } from '../utils';
 interface PlanningActivityCardProps {
   activity: Activity & { slot: NonNullable<Activity['slot']> };
   onPress: (activity: Activity) => void;
+  // Noms des activités / repas qui chevauchent celle-ci.
+  conflictNames?: string[];
 }
 
 // Carte de la vue "Jour" du planning — l'horaire est mis en avant (contexte
 // différent de la carte de l'onglet Activités, où c'est le vote qui prime).
 // Le tap ouvre le même écran d'édition que depuis Activités, pour ne pas
 // dupliquer la logique de modification/déplanification.
-export default function PlanningActivityCard({ activity, onPress }: PlanningActivityCardProps) {
+export default function PlanningActivityCard({ activity, onPress, conflictNames = [] }: PlanningActivityCardProps) {
   const { t, i18n } = useTranslation();
   const category = ACTIVITY_CATEGORIES.find((c) => c.id === activity.category) ?? ACTIVITY_CATEGORIES[0];
 
@@ -39,6 +41,13 @@ export default function PlanningActivityCard({ activity, onPress }: PlanningActi
         <Text style={styles.categoryText}>{t(`activities.categories.${category.id}`)}</Text>
       </View>
 
+      {conflictNames.length > 0 && (
+        <View style={styles.conflictTag}>
+          <TriangleAlert size={12} color={colors.danger} />
+          <Text style={styles.conflictTagText}>{t('activities.conflictBadge', { names: conflictNames.join(', ') })}</Text>
+        </View>
+      )}
+
       {!!activity.description && (
         <Text style={styles.description} numberOfLines={2}>
           {activity.description}
@@ -49,6 +58,18 @@ export default function PlanningActivityCard({ activity, onPress }: PlanningActi
 }
 
 const styles = StyleSheet.create({
+  conflictTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    alignSelf: 'flex-start',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    marginTop: spacing.xs,
+    borderRadius: radii.full,
+    backgroundColor: `${colors.danger}1A`,
+  },
+  conflictTagText: { ...typography.caption, color: colors.danger, fontWeight: '700', flexShrink: 1 },
   card: {
     backgroundColor: colors.surface,
     borderRadius: radii.lg,

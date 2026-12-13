@@ -363,7 +363,11 @@
     "presentAtMeal_other": "{{count}} présents à ce repas",
     "adjustServings": "Ajuster les couverts",
     "checkAll": "Tout cocher",
-    "uncheckAll": "Tout décocher"
+    "uncheckAll": "Tout décocher",
+    "presentCount_one": "{{count}} présent",
+    "presentCount_other": "{{count}} présents",
+    "adjustServingsTo_one": "Prévoir {{count}} couvert (au lieu de {{current}})",
+    "adjustServingsTo_other": "Prévoir {{count}} couverts (au lieu de {{current}})"
   },
   "tripProfile": {
     "open": "Mon profil pour ce voyage",

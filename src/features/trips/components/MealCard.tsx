@@ -34,7 +34,7 @@ interface MealCardProps {
   tripEndDate: Date;
   onPress: (meal: Meal) => void;
   onVote: (mealId: string, value: MealVoteValue) => void;
-  onPlan: (mealId: string, slot: MealSlot | null) => Promise<void>;
+  onPlan: (mealId: string, slot: MealSlot | null, servings?: number) => Promise<void>;
   onDelete: (mealId: string) => void;
   // Tap sur le badge Courses : ouvre l'onglet Courses au lieu de la fiche
   // repas (le badge vit dans la zone cliquable de toute la carte).
@@ -169,8 +169,9 @@ export default function MealCard({
         meal={isPlanModalOpen ? meal : null}
         tripStartDate={tripStartDate}
         tripEndDate={tripEndDate}
+        members={Object.values(members)}
         onClose={() => setIsPlanModalOpen(false)}
-        onSubmit={(slot) => onPlan(meal.id, slot)}
+        onSubmit={(slot, servings) => onPlan(meal.id, slot, servings)}
       />
     </Pressable>
   );

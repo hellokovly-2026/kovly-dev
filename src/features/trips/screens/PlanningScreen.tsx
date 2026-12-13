@@ -7,20 +7,22 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import TripProfileButton from '../components/TripProfileButton';
+import { groupPlannedMeals } from '../mealSlots';
+import { presentMembers } from '../presence';
 
 import type { AppStackParamList, TripTabsParamList } from '../../../navigation/types';
 import { subscribeToActivities } from '../../../repositories/activityRepository';
 import { subscribeToMeals } from '../../../repositories/mealRepository';
-import { getTrip } from '../../../repositories/tripRepository';
+import { getTrip, subscribeToTripMembers } from '../../../repositories/tripRepository';
 import { colors, radii, spacing, typography } from '../../../theme';
 import { ACTIVITY_CATEGORIES, type Activity, type ActivitySlot } from '../../../types/activity';
 import { MEAL_COLOR, MEAL_PERIOD_TIMES, type Meal, type MealPeriodId } from '../../../types/meal';
-import type { Trip } from '../../../types/trip';
+import type { Member, Trip } from '../../../types/trip';
 import DayStrip from '../components/DayStrip';
 import PlanningActivityCard from '../components/PlanningActivityCard';
 import PlanningMealCard from '../components/PlanningMealCard';
 import WeekCalendar, { type CalendarEvent } from '../components/WeekCalendar';
-import { getTripDays, toDayKey } from '../utils';
+import { findConflicts, getTripDays, toDayKey } from '../utils';
 
 type PlanningRouteProp = RouteProp<TripTabsParamList, 'Planning'>;
 // Typée contre la pile racine (pas la liste des onglets) car cet écran doit
@@ -35,7 +37,7 @@ type PlannedActivity = Activity & { slot: ActivitySlot };
 // (Midi/Soir) qui regroupe tous les plats planifiés sur ce créneau.
 type PlanningEntry =
   | { kind: 'activity'; key: string; start: number; activity: PlannedActivity }
-  | { kind: 'meals'; key: string; start: number; period: MealPeriodId; meals: Meal[] };
+  | { kind: 'meals'; key: string; start: number; period: MealPeriodId; day: string; meals: Meal[] };
 
 // Onglet Planning inspiré de references/vacances-copains/App.jsx (fonction
 // Planning) : bascule Jour/Semaine. Contrairement à la référence, Planning
@@ -52,6 +54,7 @@ export default function PlanningScreen() {
   const [trip, setTrip] = useState<Trip | null>(null);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [meals, setMeals] = useState<Meal[]>([]);
+  const [members, setMembers] = useState<Member[]>([]);
   const [selectedDay, setSelectedDay] = useState('');
   const [showActivities, setShowActivities] = useState(true);
   const [showMeals, setShowMeals] = useState(true);
@@ -64,6 +67,23 @@ export default function PlanningScreen() {
   // depuis un autre onglet (ou par un autre membre) doit se refléter ici.
   useEffect(() => subscribeToActivities(tripId, setActivities), [tripId]);
   useEffect(() => subscribeToMeals(tripId, setMeals), [tripId]);
+  useEffect(() => subscribeToTripMembers(tripId, setMembers), [tripId]);
+
+  const mealSlots = useMemo(() => groupPlannedMeals(meals), [meals]);
+
+  // Chevauchements activité/activité et activité/repas, calculés sur tout le
+  // planning (indépendamment des puces d'affichage) : clé d'entrée -> noms.
+  const conflictNamesByKey = useMemo(() => {
+    const items = [
+      ...activities
+        .filter((activity) => activity.slot)
+        .map((activity) => ({ id: `activity-${activity.id}`, name: activity.name, slot: activity.slot as ActivitySlot })),
+      ...mealSlots.map((group) => ({ id: group.id, name: group.name, slot: group.slot })),
+    ];
+    const names = new Map<string, string[]>();
+    findConflicts(items).forEach((others, key) => names.set(key, others.map((other) => other.name)));
+    return names;
+  }, [activities, mealSlots]);
 
   const tripDays = useMemo(() => (trip ? getTripDays(trip.startDate, trip.endDate) : []), [trip]);
 
@@ -92,20 +112,13 @@ export default function PlanningScreen() {
     }
 
     if (showMeals) {
-      const mealsBySlot = new Map<string, { day: string; period: MealPeriodId; meals: Meal[] }>();
-      meals.forEach((meal) => {
-        if (!meal.slot) return;
-        const slotKey = `${meal.slot.day}|${meal.slot.period}`;
-        const group = mealsBySlot.get(slotKey) ?? { day: meal.slot.day, period: meal.slot.period, meals: [] };
-        group.meals.push(meal);
-        mealsBySlot.set(slotKey, group);
-      });
-      mealsBySlot.forEach((group, slotKey) => {
+      mealSlots.forEach((group) => {
         (grouped[group.day] ??= []).push({
           kind: 'meals',
-          key: `meals-${slotKey}`,
+          key: group.id,
           start: MEAL_PERIOD_TIMES[group.period].startMinutes,
           period: group.period,
+          day: group.day,
           meals: group.meals,
         });
       });
@@ -113,7 +126,7 @@ export default function PlanningScreen() {
 
     Object.values(grouped).forEach((entries) => entries.sort((a, b) => a.start - b.start));
     return grouped;
-  }, [activities, meals, showActivities, showMeals]);
+  }, [activities, mealSlots, showActivities, showMeals]);
 
   const dotsByDay = useMemo(() => {
     const dots: Record<string, string[]> = {};
@@ -148,6 +161,7 @@ export default function PlanningScreen() {
             color: category.color,
             title: entry.activity.name,
             onPress: () => openActivity(entry.activity),
+            hasConflict: conflictNamesByKey.has(entry.key),
           };
         }
         const times = MEAL_PERIOD_TIMES[entry.period];
@@ -157,6 +171,7 @@ export default function PlanningScreen() {
           end: times.endMinutes,
           color: MEAL_COLOR,
           title: entry.meals.map((meal) => meal.title).join(', '),
+          hasConflict: conflictNamesByKey.has(entry.key),
           // Un seul plat : on ouvre sa fiche. Plusieurs : on bascule sur la
           // vue Jour de ce jour-là, où chaque plat est listé et ouvrable.
           onPress: () => {
@@ -173,7 +188,7 @@ export default function PlanningScreen() {
     return events;
     // openActivity/openMeal ne dépendent que de tripId et navigation.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entriesByDay]);
+  }, [entriesByDay, conflictNamesByKey]);
 
   const selectedDayEntries = entriesByDay[selectedDay] ?? [];
 
@@ -252,9 +267,21 @@ export default function PlanningScreen() {
           ) : (
             selectedDayEntries.map((entry) =>
               entry.kind === 'activity' ? (
-                <PlanningActivityCard key={entry.key} activity={entry.activity} onPress={openActivity} />
+                <PlanningActivityCard
+                  key={entry.key}
+                  activity={entry.activity}
+                  onPress={openActivity}
+                  conflictNames={conflictNamesByKey.get(entry.key)}
+                />
               ) : (
-                <PlanningMealCard key={entry.key} period={entry.period} meals={entry.meals} onOpenMeal={openMeal} />
+                <PlanningMealCard
+                  key={entry.key}
+                  period={entry.period}
+                  meals={entry.meals}
+                  onOpenMeal={openMeal}
+                  presentCount={members.length > 0 ? presentMembers(members, entry.day, entry.period).length : null}
+                  conflictNames={conflictNamesByKey.get(entry.key)}
+                />
               )
             )
           )}

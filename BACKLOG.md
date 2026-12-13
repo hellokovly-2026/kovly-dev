@@ -39,6 +39,9 @@ Tout le code est sur GitHub (`hellokovly-2026/kovly-dev`, branche `main`). Ce qu
 - **Jours de présence** : étape « Tu es là… » à la création et pour rejoindre (tout le séjour par défaut, ou certains jours au grain Midi / Soir). Les participants inscrits avant sont considérés présents tout le séjour
 - **Écran « Mon profil »** pour le voyage (avatar en haut à droite des onglets) : surnom, couleur, photo, jours de présence. Accueillera les allergies
 - Formulaire de repas : nombre de présents au créneau choisi, couverts préremplis, bouton « Ajuster les couverts » si on s'en écarte
+- **Conflits activité / repas** : une activité qui chevauche un repas planifié (Midi 12:00–14:00, Soir 19:30–21:30) est signalée dans Activités et dans le Planning (badge en vue Jour, bordure rouge en vue Semaine)
+- Planning : nombre de présents sur chaque carte repas. Planifier une proposition de repas affiche les présents et propose (coché) de caler les couverts dessus
+- Photo de profil : un fichier par photo, pour que changer de photo dans un voyage ne touche plus les autres voyages (les anciennes photos restent dans Storage, nettoyage à prévoir un jour)
 
 ### Onboarding / découverte (avant connexion)
 - 3-4 slides de présentation au premier lancement de l'app (après téléchargement, AVANT la connexion), pour expliquer l'objectif et les fonctionnalités clés de Kovly

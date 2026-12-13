@@ -363,7 +363,11 @@
     "presentAtMeal_other": "{{count}} people at this meal",
     "adjustServings": "Adjust servings",
     "checkAll": "Select all",
-    "uncheckAll": "Clear all"
+    "uncheckAll": "Clear all",
+    "presentCount_one": "{{count}} attending",
+    "presentCount_other": "{{count}} attending",
+    "adjustServingsTo_one": "Plan for {{count}} person (instead of {{current}})",
+    "adjustServingsTo_other": "Plan for {{count}} people (instead of {{current}})"
   },
   "tripProfile": {
     "open": "My profile for this trip",

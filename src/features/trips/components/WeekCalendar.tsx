@@ -13,6 +13,8 @@ export interface CalendarEvent {
   color: string;
   title: string;
   onPress: () => void;
+  // Chevauche une autre activité ou un repas (voir findConflicts).
+  hasConflict?: boolean;
 }
 
 interface WeekCalendarProps {
@@ -165,6 +167,7 @@ export default function WeekCalendar({ days, eventsByDay, locale }: WeekCalendar
                               width: `${100 / ncols}%`,
                               backgroundColor: event.color,
                             },
+                            event.hasConflict && styles.eventConflict,
                           ]}
                         >
                           <Text style={styles.eventTime} numberOfLines={1}>
@@ -230,6 +233,7 @@ const styles = StyleSheet.create({
     padding: 4,
     overflow: 'hidden',
   },
+  eventConflict: { borderWidth: 2, borderColor: colors.danger },
   eventTime: { ...typography.caption, fontSize: 9, fontWeight: '700', color: colors.surface },
   eventName: { ...typography.caption, fontSize: 10, fontWeight: '600', color: colors.surface },
 });

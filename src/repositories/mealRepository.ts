@@ -135,8 +135,15 @@ export async function updateMeal(tripId: string, mealId: string, input: CreateMe
 
 // Planification rapide depuis la carte (voir PlanMealModal) — ne touche que
 // le créneau, sans passer par le formulaire d'édition complet.
-export async function updateMealSlot(tripId: string, mealId: string, slot: MealSlot | null): Promise<void> {
-  await updateDoc(doc(db, 'trips', tripId, 'meals', mealId), { slot });
+// servings : couverts recalés sur les présents au nouveau créneau, si
+// l'utilisateur l'a accepté.
+export async function updateMealSlot(
+  tripId: string,
+  mealId: string,
+  slot: MealSlot | null,
+  servings?: number
+): Promise<void> {
+  await updateDoc(doc(db, 'trips', tripId, 'meals', mealId), servings ? { slot, servings } : { slot });
 }
 
 // Les votes de la sous-collection ne sont pas supprimés en cascade

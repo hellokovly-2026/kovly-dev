@@ -7,6 +7,9 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import TripProfileButton from '../components/TripProfileButton';
+import { groupPlannedMeals } from '../mealSlots';
+import { subscribeToMeals } from '../../../repositories/mealRepository';
+import type { Meal } from '../../../types/meal';
 
 import { useAuth } from '../../../hooks/useAuth';
 import type { AppStackParamList, TripTabsParamList } from '../../../navigation/types';
@@ -55,6 +58,7 @@ export default function ActivitiesScreen() {
 
   const [mode, setMode] = useState<ScreenMode>('list');
   const [activities, setActivities] = useState<Activity[]>([]);
+  const [meals, setMeals] = useState<Meal[]>([]);
   const [trip, setTrip] = useState<Trip | null>(null);
   const [membersByUid, setMembersByUid] = useState<Record<string, Member>>({});
   const [previousSeenAt, setPreviousSeenAt] = useState<Date | null>(null);
@@ -73,7 +77,12 @@ export default function ActivitiesScreen() {
   // sortie de l'écran, comme l'exige CLAUDE.md.
   useEffect(() => {
     const unsubscribe = subscribeToActivities(tripId, setActivities);
-    return unsubscribe;
+    // Les repas planifiés servent uniquement à signaler les chevauchements.
+    const unsubscribeMeals = subscribeToMeals(tripId, setMeals);
+    return () => {
+      unsubscribe();
+      unsubscribeMeals();
+    };
   }, [tripId]);
 
   // Capture la valeur de activitiesSeenAt AVANT de la mettre à jour, pour
@@ -124,7 +133,19 @@ export default function ActivitiesScreen() {
       });
   }, [activities]);
 
-  const conflictsByActivityId = useMemo(() => findConflicts(plannedActivities), [plannedActivities]);
+  // Chevauchements avec d'autres activités et avec les repas planifiés
+  // (créneau Midi/Soir, plage indicative MEAL_PERIOD_TIMES).
+  const conflictsByActivityId = useMemo(
+    () => findConflicts<{ id: string; name: string; slot: ActivitySlot }>([
+      ...plannedActivities,
+      ...groupPlannedMeals(meals).map((group) => ({
+        id: group.id,
+        name: `${t(`meals.periods.${group.period}`)} : ${group.name}`,
+        slot: group.slot,
+      })),
+    ]),
+    [plannedActivities, meals, t]
+  );
 
   const matchesFilters = useCallback(
     (activity: Activity) =>
