@@ -7,7 +7,7 @@ import ActivitiesScreen from '../features/trips/screens/ActivitiesScreen';
 import ExpensesScreen from '../features/trips/screens/ExpensesScreen';
 import MealsScreen from '../features/trips/screens/MealsScreen';
 import PlanningScreen from '../features/trips/screens/PlanningScreen';
-import { colors, typography } from '../theme';
+import FloatingTabBar from './FloatingTabBar';
 import type { AppStackParamList, TripTabsParamList } from './types';
 
 type TripDetailRouteProp = RouteProp<AppStackParamList, 'TripDetail'>;
@@ -17,7 +17,7 @@ const Tab = createBottomTabNavigator<TripTabsParamList>();
 // Icônes plus petites et trait plus fin que le défaut (souvent ~24px/2) pour
 // une barre moins épaisse et plus proche des standards actuels (Airbnb,
 // Tricount) que des icônes pleines et lourdes.
-const ICON_SIZE = 21;
+const ICON_SIZE = 22;
 const ICON_STROKE_WIDTH = 1.75;
 
 // Remplace l'ancien TripDetailScreen (hub à boutons empilant les écrans) :
@@ -33,15 +33,8 @@ export default function TripTabsNavigator() {
 
   return (
     <Tab.Navigator
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textSecondary,
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
-        tabBarItemStyle: { paddingVertical: 2 },
-        tabBarLabelStyle: { ...typography.caption, fontSize: 11, fontWeight: '600', marginTop: -2 },
-        tabBarIconStyle: { marginBottom: -2 },
-      }}
+      tabBar={(props) => <FloatingTabBar {...props} />}
+      screenOptions={{ headerShown: false }}
     >
       <Tab.Screen
         name="Activities"

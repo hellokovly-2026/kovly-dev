@@ -17,12 +17,13 @@ import {
   type VoteValue,
 } from '../../../types/activity';
 import type { Member } from '../../../types/trip';
-import { formatDayLabel, getTripDays, toDayKey } from '../utils';
+import { getTripDays } from '../utils';
 import ActivityParticipants from './ActivityParticipants';
 import ActivityVotes from './ActivityVotes';
 import CategoryChipPicker from './CategoryChipPicker';
 import MomentChipPicker from './MomentChipPicker';
 import SlotFields from './SlotFields';
+import DayPicker from './DayPicker';
 
 interface ActivityFormProps {
   tripStartDate: Date;
@@ -183,35 +184,13 @@ export default function ActivityForm({
 
           <View style={styles.slotSection}>
             <Text style={styles.slotLabel}>{t('activities.slotLabel')}</Text>
-            <View style={styles.chipRow}>
-              <Pressable
-                onPress={() => setSlotDay('')}
-                style={[styles.chip, !slotDay && styles.chipSelected]}
-                accessibilityRole="button"
-                accessibilityState={{ selected: !slotDay }}
-              >
-                <Text style={[styles.chipText, !slotDay && styles.chipTextSelected]}>
-                  {t('activities.slotUnplanned')}
-                </Text>
-              </Pressable>
-              {tripDays.map((day) => {
-                const dayKey = toDayKey(day);
-                const isSelected = slotDay === dayKey;
-                return (
-                  <Pressable
-                    key={dayKey}
-                    onPress={() => setSlotDay(dayKey)}
-                    style={[styles.chip, isSelected && styles.chipSelected]}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: isSelected }}
-                  >
-                    <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
-                      {formatDayLabel(day, i18n.language)}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <DayPicker
+              days={tripDays}
+              selectedDay={slotDay}
+              onSelectDay={setSlotDay}
+              locale={i18n.language}
+              unplannedLabel={t('activities.slotUnplanned')}
+            />
 
             {slotDay && (
               <SlotFields

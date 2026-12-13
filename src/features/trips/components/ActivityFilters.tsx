@@ -1,8 +1,11 @@
+import { ChevronDown, X } from 'lucide-react-native';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, radii, spacing, typography } from '../../../theme';
 import { ACTIVITY_CATEGORIES, ACTIVITY_MOMENTS, type ActivityCategoryId, type ActivityMomentId } from '../../../types/activity';
+import FilterSheet, { type FilterSheetOption } from './FilterSheet';
 
 interface ActivityFiltersProps {
   categoryFilter: ActivityCategoryId | null;
@@ -11,10 +14,14 @@ interface ActivityFiltersProps {
   onMomentFilterChange: (value: ActivityMomentId | null) => void;
 }
 
-// Filtres optionnels au-dessus des listes Propositions/Planifiées —
-// contrairement à CategoryChipPicker/MomentChipPicker (formulaire, une
-// valeur toujours sélectionnée), ici "Tous" est l'état par défaut et
-// re-appuyer sur le chip actif le désélectionne.
+type OpenSheet = 'category' | 'moment' | null;
+
+// Filtres au-dessus des listes Propositions/Planifiées, sur le modèle des
+// apps grand public (Airbnb, Google Maps, Booking) : une seule ligne de
+// puces déroulantes "Catégorie ▾" / "Moment ▾" au lieu de toutes les valeurs
+// affichées en vrac. Une puce active se remplit, affiche la valeur choisie
+// et porte une croix pour l'effacer ; le choix se fait dans une feuille en
+// bas d'écran (FilterSheet). "Effacer" remet tout à zéro.
 export default function ActivityFilters({
   categoryFilter,
   onCategoryFilterChange,
@@ -22,105 +29,140 @@ export default function ActivityFilters({
   onMomentFilterChange,
 }: ActivityFiltersProps) {
   const { t } = useTranslation();
+  const [openSheet, setOpenSheet] = useState<OpenSheet>(null);
+
+  const selectedCategory = ACTIVITY_CATEGORIES.find((category) => category.id === categoryFilter);
+  const hasActiveFilter = categoryFilter !== null || momentFilter !== null;
+
+  const categoryOptions: FilterSheetOption<ActivityCategoryId>[] = ACTIVITY_CATEGORIES.map((category) => ({
+    value: category.id,
+    label: t(`activities.categories.${category.id}`),
+    color: category.color,
+  }));
+  const momentOptions: FilterSheetOption<ActivityMomentId>[] = ACTIVITY_MOMENTS.map((moment) => ({
+    value: moment,
+    label: t(`activities.moments.${moment}`),
+  }));
 
   return (
     <View style={styles.container}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+      <FilterChip
+        label={t('activities.filterCategory')}
+        activeLabel={categoryFilter ? t(`activities.categories.${categoryFilter}`) : null}
+        dotColor={selectedCategory?.color}
+        onPress={() => setOpenSheet('category')}
+        onClear={() => onCategoryFilterChange(null)}
+      />
+      <FilterChip
+        label={t('activities.filterMoment')}
+        activeLabel={momentFilter ? t(`activities.moments.${momentFilter}`) : null}
+        onPress={() => setOpenSheet('moment')}
+        onClear={() => onMomentFilterChange(null)}
+      />
+      {hasActiveFilter && (
         <Pressable
-          onPress={() => onCategoryFilterChange(null)}
-          style={[styles.allChip, categoryFilter === null && styles.allChipSelected]}
+          onPress={() => {
+            onCategoryFilterChange(null);
+            onMomentFilterChange(null);
+          }}
+          style={styles.clearAll}
+          hitSlop={6}
           accessibilityRole="button"
-          accessibilityState={{ selected: categoryFilter === null }}
         >
-          <Text style={[styles.allChipText, categoryFilter === null && styles.allChipTextSelected]}>
-            {t('activities.filterAll')}
-          </Text>
+          <Text style={styles.clearAllText}>{t('activities.filterClear')}</Text>
         </Pressable>
-        {ACTIVITY_CATEGORIES.map((category) => {
-          const isSelected = categoryFilter === category.id;
-          return (
-            <Pressable
-              key={category.id}
-              onPress={() => onCategoryFilterChange(isSelected ? null : category.id)}
-              style={[styles.chip, { borderColor: category.color }, isSelected && { backgroundColor: category.color }]}
-              accessibilityRole="button"
-              accessibilityState={{ selected: isSelected }}
-            >
-              <Text style={[styles.chipText, { color: isSelected ? colors.surface : category.color }]}>
-                {t(`activities.categories.${category.id}`)}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+      )}
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[styles.row, styles.momentRow]}>
+      <FilterSheet
+        visible={openSheet === 'category'}
+        title={t('activities.filterCategory')}
+        allLabel={t('activities.filterAllCategories')}
+        options={categoryOptions}
+        selected={categoryFilter}
+        onSelect={onCategoryFilterChange}
+        onClose={() => setOpenSheet(null)}
+      />
+      <FilterSheet
+        visible={openSheet === 'moment'}
+        title={t('activities.filterMoment')}
+        allLabel={t('activities.filterAllMoments')}
+        options={momentOptions}
+        selected={momentFilter}
+        onSelect={onMomentFilterChange}
+        onClose={() => setOpenSheet(null)}
+      />
+    </View>
+  );
+}
+
+interface FilterChipProps {
+  label: string;
+  activeLabel: string | null;
+  dotColor?: string;
+  onPress: () => void;
+  onClear: () => void;
+}
+
+function FilterChip({ label, activeLabel, dotColor, onPress, onClear }: FilterChipProps) {
+  const { t } = useTranslation();
+  const isActive = activeLabel !== null;
+
+  return (
+    <View style={[styles.chip, isActive && styles.chipActive]}>
+      <Pressable
+        onPress={onPress}
+        style={styles.chipMain}
+        accessibilityRole="button"
+        accessibilityLabel={isActive ? `${label} : ${activeLabel}` : label}
+        accessibilityState={{ selected: isActive }}
+      >
+        {isActive && dotColor && <View style={[styles.dot, { backgroundColor: dotColor }]} />}
+        <Text style={[styles.chipText, isActive && styles.chipTextActive]} numberOfLines={1}>
+          {activeLabel ?? label}
+        </Text>
+        {!isActive && <ChevronDown size={14} color={colors.textPrimary} />}
+      </Pressable>
+      {isActive && (
         <Pressable
-          onPress={() => onMomentFilterChange(null)}
-          style={[styles.allChip, momentFilter === null && styles.allChipSelected]}
+          onPress={onClear}
+          style={styles.chipClear}
+          hitSlop={8}
           accessibilityRole="button"
-          accessibilityState={{ selected: momentFilter === null }}
+          accessibilityLabel={t('activities.filterClearOne', { label })}
         >
-          <Text style={[styles.allChipText, momentFilter === null && styles.allChipTextSelected]}>
-            {t('activities.filterAll')}
-          </Text>
+          <X size={14} color={colors.surface} />
         </Pressable>
-        {ACTIVITY_MOMENTS.map((moment) => {
-          const isSelected = momentFilter === moment;
-          return (
-            <Pressable
-              key={moment}
-              onPress={() => onMomentFilterChange(isSelected ? null : moment)}
-              style={[styles.neutralChip, isSelected && styles.neutralChipSelected]}
-              accessibilityRole="button"
-              accessibilityState={{ selected: isSelected }}
-            >
-              <Text style={[styles.neutralChipText, isSelected && styles.neutralChipTextSelected]}>
-                {t(`activities.moments.${moment}`)}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { marginBottom: spacing.md },
-  row: { flexDirection: 'row', gap: spacing.xs },
-  momentRow: { marginTop: spacing.xs },
-  allChip: {
-    minHeight: 32,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.sm,
-    borderRadius: radii.full,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  allChipSelected: { backgroundColor: colors.textPrimary, borderColor: colors.textPrimary },
-  allChipText: { ...typography.caption, color: colors.textSecondary, fontWeight: '600' },
-  allChipTextSelected: { color: colors.surface },
+  container: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.md },
   chip: {
-    minHeight: 32,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.sm,
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 36,
     borderRadius: radii.full,
-    borderWidth: 1.5,
-    backgroundColor: colors.surface,
-  },
-  chipText: { ...typography.caption, fontWeight: '600' },
-  neutralChip: {
-    minHeight: 32,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.sm,
-    borderRadius: radii.full,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    maxWidth: '100%',
   },
-  neutralChipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
-  neutralChipText: { ...typography.caption, color: colors.textPrimary, fontWeight: '600' },
-  neutralChipTextSelected: { color: colors.surface },
+  chipActive: { backgroundColor: colors.textPrimary, borderColor: colors.textPrimary },
+  chipMain: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 36,
+    paddingLeft: spacing.md,
+    paddingRight: spacing.sm,
+    flexShrink: 1,
+  },
+  chipText: { ...typography.caption, fontSize: 14, color: colors.textPrimary, fontWeight: '600', flexShrink: 1 },
+  chipTextActive: { color: colors.surface },
+  dot: { width: 8, height: 8, borderRadius: 4, borderWidth: 1, borderColor: colors.surface },
+  chipClear: { minHeight: 36, justifyContent: 'center', paddingRight: spacing.sm, paddingLeft: 2 },
+  clearAll: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing.xs },
+  clearAllText: { ...typography.caption, fontSize: 14, color: colors.primary, fontWeight: '600', textDecorationLine: 'underline' },
 });

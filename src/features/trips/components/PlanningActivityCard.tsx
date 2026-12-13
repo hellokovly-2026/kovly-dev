@@ -39,7 +39,7 @@ export default function PlanningActivityCard({ activity, onPress }: PlanningActi
         <Text style={styles.categoryText}>{t(`activities.categories.${category.id}`)}</Text>
       </View>
 
-      {activity.description && (
+      {!!activity.description && (
         <Text style={styles.description} numberOfLines={2}>
           {activity.description}
         </Text>

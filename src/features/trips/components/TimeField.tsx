@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import WebPickerInput, { applyInputTime, toInputTime } from '../../../components/WebPickerInput';
 import { colors, radii, spacing, typography } from '../../../theme';
 
 interface TimeFieldProps {
@@ -45,6 +46,14 @@ export default function TimeField({ label, value, onChange }: TimeFieldProps) {
       >
         <Clock size={18} color={colors.textSecondary} />
         <Text style={styles.value}>{formatted}</Text>
+        {Platform.OS === 'web' && (
+          <WebPickerInput
+            type="time"
+            label={label}
+            value={toInputTime(value)}
+            onChange={(text) => onChange(applyInputTime(value, text))}
+          />
+        )}
       </Pressable>
 
       {Platform.OS === 'ios' ? (
@@ -64,7 +73,7 @@ export default function TimeField({ label, value, onChange }: TimeFieldProps) {
           </Pressable>
         </Modal>
       ) : (
-        isPickerVisible && (
+        isPickerVisible && Platform.OS !== 'web' && (
           <DateTimePicker value={value} mode="time" display="default" onChange={handleChange} minuteInterval={5} />
         )
       )}

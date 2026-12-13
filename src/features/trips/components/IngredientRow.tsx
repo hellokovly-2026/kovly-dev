@@ -87,6 +87,7 @@ export default function IngredientRow({ ingredient, existingNames, onChange, onR
             onPress={onChange}
           />
         ))}
+        {!ingredient.category && <Text style={styles.categoryHint}>{t('shopping.categoryHint')}</Text>}
       </View>
     </View>
   );
@@ -124,7 +125,9 @@ interface CategoryChipProps {
 }
 
 // Un tap sur la catégorie déjà sélectionnée la retire (redevient "à
-// catégoriser") — pas de choix par défaut imposé.
+// catégoriser") — pas de choix par défaut imposé. La pastille choisie
+// s'élargit pour afficher son libellé : toucher une icône suffit à savoir
+// ce qu'elle veut dire, sans légende permanente ni geste caché.
 function CategoryChip({ category, emoji, isSelected, ingredient, onPress }: CategoryChipProps) {
   const { t } = useTranslation();
   return (
@@ -136,6 +139,7 @@ function CategoryChip({ category, emoji, isSelected, ingredient, onPress }: Cate
       accessibilityLabel={t(`shopping.categories.${category}`)}
     >
       <Text style={styles.categoryEmoji}>{emoji}</Text>
+      {isSelected && <Text style={styles.categoryLabel}>{t(`shopping.categories.${category}`)}</Text>}
     </Pressable>
   );
 }
@@ -188,11 +192,14 @@ const styles = StyleSheet.create({
   unitChipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
   unitChipText: { ...typography.caption, fontSize: 11, color: colors.textPrimary, fontWeight: '600' },
   unitChipTextSelected: { color: colors.surface },
-  categoryRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+  categoryRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4 },
   categoryChip: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    flexDirection: 'row',
+    gap: 4,
+    minWidth: 32,
+    height: 32,
+    paddingHorizontal: 7,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
@@ -201,4 +208,6 @@ const styles = StyleSheet.create({
   },
   categoryChipSelected: { borderColor: colors.primary, borderWidth: 2, backgroundColor: `${colors.primary}1A` },
   categoryEmoji: { fontSize: 15 },
+  categoryLabel: { ...typography.caption, color: colors.primary, fontWeight: '700' },
+  categoryHint: { ...typography.caption, color: colors.textSecondary, marginLeft: 4 },
 });

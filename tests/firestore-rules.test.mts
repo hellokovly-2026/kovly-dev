@@ -673,6 +673,23 @@ describe('trips/{tripId}/shoppingItems/{itemId}', () => {
     );
   });
 
+  it('un membre peut ranger un article manuel dans le rayon Maison', async () => {
+    await seedTripWithOwnerMember();
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+
+    await assertSucceeds(
+      setDoc(doc(alice.firestore(), 'trips', TRIP_ID, 'shoppingItems', 'manual-maison'), {
+        manual: true,
+        done: false,
+        assignedTo: null,
+        category: 'maison',
+        name: 'Éponges',
+        qty: 2,
+        unit: 'pieces',
+      })
+    );
+  });
+
   it("un utilisateur qui n'est pas membre du voyage ne peut pas créer d'article de courses", async () => {
     await seedTripWithOwnerMember();
     const bob = testEnv.authenticatedContext(OTHER_UID);

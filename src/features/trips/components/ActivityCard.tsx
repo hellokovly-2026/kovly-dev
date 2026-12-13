@@ -107,7 +107,7 @@ export default function ActivityCard({
         )}
       </View>
 
-      {activity.description && <Text style={styles.description}>{activity.description}</Text>}
+      {!!activity.description && <Text style={styles.description}>{activity.description}</Text>}
 
       <View style={styles.footerRow}>
         <ActivityVotes tripId={tripId} activity={activity} members={members} currentUid={currentUid} onVote={onVote} />

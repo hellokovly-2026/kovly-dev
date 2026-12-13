@@ -13,15 +13,22 @@ Tout le code est sur GitHub (`hellokovly-2026/kovly-dev`, branche `main`). Ce qu
 6. Optionnel : copier `references/vacances-copains/` (gitignoré, données perso) si on veut consulter l'app de référence
 7. Claude Code : la mémoire de session (`~/.claude/projects/...`) et `.claude/settings.local.json` sont locaux à l'ancien PC — le contexte du projet est dans `CLAUDE.md` + ce fichier
 
-## À faire — immédiat (état à la fin de la dernière session)
-- **Republier `firestore.rules` dans la console Firebase** (Firestore > Règles) : modifié pour `cooks` (repas multi-cuisiniers) et `participants` (activités) — tant que ce n'est pas fait, ces écritures sont refusées en prod. L'accès console avait été refusé (IAM) : vérifier le rôle Propriétaire/Éditeur sur le projet `kovly-2026a`
-- **Légende des catégories de rayon** : les 7 emojis (🥦🥩🧀🧊🥫🥤🧺) ne sont pas auto-explicatifs. Décision UX actée : une légende visible en permanence (emoji + libellé), affichée une seule fois au-dessus des ingrédients dans `MealForm` et en haut de l'onglet Courses (`MealsScreen`) — pas de tooltip/appui long (pas de survol sur mobile, geste caché). Composant `CategoryLegend` à créer, pas encore commencé
+## À faire — immédiat (état à la fin de la dernière session, 2026-12-13)
 - **Repas : vérifier sur téléphone** la validation de quantité d'ingrédient (bloque l'enregistrement si nom sans quantité), les sections repliables, et le badge Courses qui ouvre l'onglet Courses
+- **Vérifier sur téléphone** les changements de la session du 2026-12-13 (testés seulement dans le navigateur) : barre d'onglets flottante (ombre, marge au-dessus de la barre système iPhone), sélecteur de jour sur une ligne (`DayPicker`) dans les fenêtres Planifier, filtres d'Activités
+- **Tests de règles** : le test du rayon `maison` n'a pas été lancé (JDK 21 pas installé sur le PC du travail)
+- Recherche de destination (Cloud Function `searchDestinations`) : affichait "La recherche a échoué" depuis le PC du travail — à diagnostiquer
+- Optionnel : effet verre translucide (iOS 26) sur la barre d'onglets → nécessite `expo-blur`
 
-### Revoir l'affichage des filtres (Activités) + UX générale
-- Noté par l'utilisateur en fin de session (2026-08-07) : l'affichage des filtres catégorie/créneau sur ActivitiesScreen (`ActivityFilters.tsx`) est "beaucoup trop grossier" — à retravailler visuellement
-- Idem pour "certains aspects UX" évoqués sans plus de détail — à préciser au prochain point avant de construire quoi que ce soit
-- Pas cadré plus précisément pour l'instant, à reprendre en priorité à la prochaine session
+### ✅ Fait le 2026-12-13
+- Règles Firestore republiées (`cooks`, `participants`, rayon `maison`)
+- Rayons : la légende permanente a été essayée puis retirée (trop encombrante, pas comprise comme une légende). Décision finale : toucher une icône de rayon l'élargit et affiche son libellé ; "Quel rayon ?" tant que rien n'est choisi. Nouveau rayon **Maison** 🧽 (papier toilette, ménage, éponges…) avant Autres
+- Filtres d'Activités : une ligne de puces déroulantes "Catégorie ▾ / Moment ▾" + feuille de choix en bas d'écran (`FilterSheet`), "Effacer" quand un filtre est actif. Moment "Journée" renommé "Journée entière"
+- Choix du jour sur une ligne qui défile (`DayPicker`) au lieu d'une grille, dans MealForm, ActivityForm, PlanActivityModal, PlanMealModal
+- Barre d'onglets flottante avec pastille animée sur l'onglet actif (`FloatingTabBar`)
+- Ton des textes : moins "entre copains" (tutoiement conservé) — plus de "copains", "Salut", "On part où ?", ni de points d'exclamation
+- Version web (`expo start --web`) : champs date/heure utilisables via le sélecteur natif du navigateur (`WebPickerInput`)
+- Correctif : une activité sans description faisait planter la carte sur téléphone (texte vide hors `<Text>`)
 
 ### Onboarding / découverte (avant connexion)
 - 3-4 slides de présentation au premier lancement de l'app (après téléchargement, AVANT la connexion), pour expliquer l'objectif et les fonctionnalités clés de Kovly

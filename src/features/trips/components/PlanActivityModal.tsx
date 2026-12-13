@@ -5,8 +5,9 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, radii, spacing, typography } from '../../../theme';
 import { ACTIVITY_PLAN_PARTS, type Activity, type ActivitySlot } from '../../../types/activity';
-import { formatDayLabel, getTripDays, toDayKey } from '../utils';
+import { getTripDays, toDayKey } from '../utils';
 import SlotFields from './SlotFields';
+import DayPicker from './DayPicker';
 
 interface PlanActivityModalProps {
   activity: Activity | null;
@@ -70,25 +71,7 @@ export default function PlanActivityModal({
           </View>
 
           <Text style={styles.sectionLabel}>{t('activities.dayLabel')}</Text>
-          <View style={styles.chipRow}>
-            {tripDays.map((day) => {
-              const dayKey = toDayKey(day);
-              const isSelected = selectedDay === dayKey;
-              return (
-                <Pressable
-                  key={dayKey}
-                  onPress={() => setSelectedDay(dayKey)}
-                  style={[styles.chip, isSelected && styles.chipSelected]}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: isSelected }}
-                >
-                  <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
-                    {formatDayLabel(day, i18n.language)}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <DayPicker days={tripDays} selectedDay={selectedDay} onSelectDay={setSelectedDay} locale={i18n.language} />
 
           <View style={styles.slotFieldsWrapper}>
             <SlotFields

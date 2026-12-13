@@ -10,6 +10,7 @@ export const SHOPPING_CATEGORIES = [
   { id: 'surgeles', emoji: '🧊' },
   { id: 'epicerie', emoji: '🥫' },
   { id: 'boissons', emoji: '🥤' },
+  { id: 'maison', emoji: '🧽' },
   { id: 'autres', emoji: '🧺' },
 ] as const;
 export type ShoppingCategoryId = (typeof SHOPPING_CATEGORIES)[number]['id'];

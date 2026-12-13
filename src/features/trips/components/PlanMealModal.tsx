@@ -5,7 +5,8 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, radii, spacing, typography } from '../../../theme';
 import { MEAL_PERIODS, type Meal, type MealPeriodId, type MealSlot } from '../../../types/meal';
-import { formatDayLabel, getTripDays, toDayKey } from '../utils';
+import { getTripDays, toDayKey } from '../utils';
+import DayPicker from './DayPicker';
 
 interface PlanMealModalProps {
   meal: Meal | null;
@@ -59,25 +60,7 @@ export default function PlanMealModal({ meal, tripStartDate, tripEndDate, onClos
           </View>
 
           <Text style={styles.sectionLabel}>{t('activities.dayLabel')}</Text>
-          <View style={styles.chipRow}>
-            {tripDays.map((day) => {
-              const dayKey = toDayKey(day);
-              const isSelected = selectedDay === dayKey;
-              return (
-                <Pressable
-                  key={dayKey}
-                  onPress={() => setSelectedDay(dayKey)}
-                  style={[styles.chip, isSelected && styles.chipSelected]}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: isSelected }}
-                >
-                  <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
-                    {formatDayLabel(day, i18n.language)}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <DayPicker days={tripDays} selectedDay={selectedDay} onSelectDay={setSelectedDay} locale={i18n.language} />
 
           <Text style={[styles.sectionLabel, styles.periodLabel]}>{t('meals.periodLabel')}</Text>
           <View style={styles.chipRow}>

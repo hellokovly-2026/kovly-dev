@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import WebPickerInput, { fromInputDate, toInputDate } from '../../../components/WebPickerInput';
 import { colors, radii, spacing, typography } from '../../../theme';
 
 interface DateFieldProps {
@@ -42,9 +43,18 @@ export default function DateField({ label, value, onChange, placeholder, minimum
       >
         <CalendarDays size={18} color={colors.textSecondary} />
         <Text style={[styles.value, !formatted && styles.placeholder]}>{formatted ?? placeholder}</Text>
+        {Platform.OS === 'web' && (
+          <WebPickerInput
+            type="date"
+            label={label}
+            value={value ? toInputDate(value) : ''}
+            min={minimumDate ? toInputDate(minimumDate) : undefined}
+            onChange={(text) => onChange(fromInputDate(text))}
+          />
+        )}
       </Pressable>
 
-      {isPickerVisible && (
+      {isPickerVisible && Platform.OS !== 'web' && (
         <View>
           {Platform.OS === 'ios' ? (
             // `locale` n'existe que côté iOS dans les types du package — le calendrier
