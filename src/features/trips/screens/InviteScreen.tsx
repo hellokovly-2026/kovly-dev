@@ -4,7 +4,7 @@ import * as Clipboard from 'expo-clipboard';
 import { Check, ChevronLeft, Copy, Share2 } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import Tappable from '../../../components/Tappable';
@@ -60,6 +60,18 @@ export default function InviteScreen() {
     ]).start(() => setIsToastVisible(false));
   }
 
+  // Feuille de partage du téléphone (WhatsApp, Messages…), comme le montre
+  // le tutoriel (tests par agents, U-2). Sur iOS le lien passe en `url`
+  // (sinon il apparaît deux fois) ; là où le partage n'existe pas (web sans
+  // navigator.share), on copie le lien à la place.
+  async function handleShare() {
+    try {
+      await Share.share(Platform.OS === 'ios' ? { url: link } : { message: link });
+    } catch {
+      await handleCopy();
+    }
+  }
+
   function handleEnterTrip() {
     navigation.replace('TripDetail', { tripId });
   }
@@ -96,15 +108,26 @@ export default function InviteScreen() {
           </Text>
         </View>
 
-        <Pressable
-          onPress={() => void handleCopy()}
-          style={({ pressed }) => [styles.copyButton, pressed && styles.copyButtonPressed]}
-          accessibilityRole="button"
-          accessibilityLabel={t('invite.copyButton')}
-        >
-          <Copy size={16} color={colors.textPrimary} />
-          <Text style={styles.copyButtonText}>{t('invite.copyButton')}</Text>
-        </Pressable>
+        <View style={styles.linkActions}>
+          <Pressable
+            onPress={() => void handleShare()}
+            style={({ pressed }) => [styles.copyButton, styles.linkAction, pressed && styles.copyButtonPressed]}
+            accessibilityRole="button"
+            accessibilityLabel={t('invite.shareButton')}
+          >
+            <Share2 size={16} color={colors.textPrimary} />
+            <Text style={styles.copyButtonText}>{t('invite.shareButton')}</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => void handleCopy()}
+            style={({ pressed }) => [styles.copyButton, styles.linkAction, pressed && styles.copyButtonPressed]}
+            accessibilityRole="button"
+            accessibilityLabel={t('invite.copyButton')}
+          >
+            <Copy size={16} color={colors.textPrimary} />
+            <Text style={styles.copyButtonText}>{t('invite.copyButton')}</Text>
+          </Pressable>
+        </View>
 
         <Pressable
           onPress={handleEnterTrip}
@@ -172,6 +195,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xl,
     alignSelf: 'stretch',
   },
+  linkActions: { flexDirection: 'row', gap: spacing.sm, alignSelf: 'stretch' },
+  linkAction: { flex: 1, alignSelf: 'auto' },
   copyButtonPressed: { opacity: 0.85 },
   copyButtonText: { ...typography.bodyMedium, color: colors.textPrimary },
   primaryButton: {

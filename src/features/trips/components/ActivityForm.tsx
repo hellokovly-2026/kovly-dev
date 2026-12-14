@@ -214,13 +214,6 @@ export default function ActivityForm({
 
           <CategoryChipPicker label={t('activities.categoryLabel')} value={category} onChange={setCategory} />
 
-          <MomentChipPicker
-            label={t('activities.momentLabel')}
-            hint={t('activities.momentHint')}
-            value={moment}
-            onChange={setMoment}
-          />
-
           <View style={styles.slotSection}>
             <Text style={styles.slotLabel}>{t('activities.slotLabel')}</Text>
             <DayPicker
@@ -241,6 +234,19 @@ export default function ActivityForm({
               />
             )}
           </View>
+
+          {/* « Quand ? » (le moment souhaité) ne sert qu'avant la
+              planification : une fois un créneau choisi, il faisait doublon
+              avec lui (tests par agents, U-8). Placé sous le créneau pour que
+              l'écran ne saute pas ; la valeur reste enregistrée. */}
+          {!slotDay && (
+            <MomentChipPicker
+              label={t('activities.momentLabel')}
+              hint={t('activities.momentHint')}
+              value={moment}
+              onChange={setMoment}
+            />
+          )}
 
           <TextField
             label={t('activities.descriptionLabel')}

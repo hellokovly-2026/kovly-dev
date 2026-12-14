@@ -1,7 +1,7 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { CalendarDays, ChevronLeft } from 'lucide-react-native';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   KeyboardAvoidingView,
@@ -22,7 +22,7 @@ import TextField from '../../../components/TextField';
 import { useAuth } from '../../../hooks/useAuth';
 import { useUnsavedChangesGuard } from '../../../hooks/useUnsavedChangesGuard';
 import type { AppStackParamList } from '../../../navigation/types';
-import { createTrip, joinTrip } from '../../../repositories/tripRepository';
+import { createTrip, getLastMemberProfile, joinTrip } from '../../../repositories/tripRepository';
 import { colors, radii, spacing, typography } from '../../../theme';
 import { MEMBER_COLORS, type MemberColor, type TripDestination } from '../../../types/trip';
 import DateField from '../components/DateField';
@@ -51,6 +51,23 @@ export default function CreateTripScreen() {
   const [endDate, setEndDate] = useState<Date | null>(null);
   const [destinations, setDestinations] = useState<TripDestination[]>([]);
   const [displayName, setDisplayName] = useState(getUserDisplayName(user));
+
+  // Surnom par défaut : celui du dernier Moment, s'il existe et tant qu'on
+  // n'a rien tapé (tests par agents, U-1).
+  useEffect(() => {
+    if (!user) return;
+    const fallback = getUserDisplayName(user);
+    let cancelled = false;
+    getLastMemberProfile(user.uid)
+      .then((member) => {
+        if (cancelled || !member?.displayName) return;
+        setDisplayName((current) => (current === fallback ? member.displayName : current));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
   const [color, setColor] = useState<MemberColor>(MEMBER_COLORS[0]);
   const [photoURL, setPhotoURL] = useState<string | null>(null);
   const [presence, setPresence] = useState<string[] | null>(null);

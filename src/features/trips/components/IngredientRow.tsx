@@ -91,6 +91,7 @@ export default function IngredientRow({ ingredient, existingNames, onChange, onR
             key={category.id}
             category={category.id}
             isSelected={ingredient.category === category.id}
+            isDimmed={!!ingredient.category && ingredient.category !== category.id}
             ingredient={ingredient}
             onPress={onChange}
           />
@@ -126,6 +127,7 @@ function UnitChip({ unit, isSelected, ingredient, onPress }: UnitChipProps) {
 interface CategoryChipProps {
   category: ShoppingCategoryId;
   isSelected: boolean;
+  isDimmed: boolean;
   ingredient: MealIngredient;
   onPress: (ingredient: MealIngredient) => void;
 }
@@ -133,12 +135,12 @@ interface CategoryChipProps {
 // Un tap sur la catégorie déjà sélectionnée la retire (redevient "à
 // catégoriser") — pas de choix par défaut imposé. Le nom du rayon choisi
 // s'affiche au-dessus des icônes, qui gardent toutes la même taille.
-function CategoryChip({ category, isSelected, ingredient, onPress }: CategoryChipProps) {
+function CategoryChip({ category, isSelected, isDimmed, ingredient, onPress }: CategoryChipProps) {
   const { t } = useTranslation();
   return (
     <Tappable
       onPress={() => onPress({ ...ingredient, category: isSelected ? null : category })}
-      style={[styles.categoryChip, isSelected && styles.categoryChipSelected]}
+      style={[styles.categoryChip, isSelected && styles.categoryChipSelected, isDimmed && styles.categoryChipDimmed]}
       accessibilityRole="button"
       accessibilityState={{ selected: isSelected }}
       accessibilityLabel={t(`shopping.categories.${category}`)}
@@ -209,7 +211,10 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: 'transparent',
   },
-  categoryChipSelected: { borderColor: colors.primary },
+  // Rayon choisi bien visible (tests par agents, U-7) : liseré épais et
+  // fond teinté, les autres rayons s'estompent.
+  categoryChipSelected: { borderColor: colors.primary, borderWidth: 3, backgroundColor: colors.primarySoft },
+  categoryChipDimmed: { opacity: 0.4 },
   categoryHint: { ...typography.caption, color: colors.textSecondary, marginLeft: 2, marginRight: spacing.xs },
   categoryHintChosen: { color: colors.primary, fontWeight: '700' },
 });

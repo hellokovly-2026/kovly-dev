@@ -231,11 +231,13 @@ export default function RecipeLinkSection({
             </View>
             <Pressable
               onPress={() => void openRecipe()}
-              style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
+              // Bouton secondaire (contour) : « Proposer » reste le bouton le
+              // plus visible du formulaire (tests par agents, U-5).
+              style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
               accessibilityRole="link"
             >
-              <ExternalLink size={16} color={colors.surface} />
-              <Text style={styles.primaryButtonText}>{t('meals.recipe.open')}</Text>
+              <ExternalLink size={16} color={colors.primary} />
+              <Text style={styles.secondaryButtonText}>{t('meals.recipe.open')}</Text>
             </Pressable>
             <View style={styles.cardActions}>
               <Tappable
@@ -560,6 +562,19 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.85 },
   primaryButtonText: { ...typography.bodyMedium, color: colors.surface },
+  secondaryButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    minHeight: 44,
+    marginTop: spacing.sm + 2,
+    borderRadius: radii.full,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    backgroundColor: colors.surface,
+  },
+  secondaryButtonText: { ...typography.bodyMedium, color: colors.primary },
   cardActions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.xs },
   linkButton: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40 },
   linkButtonText: { ...typography.caption, color: colors.primary, fontWeight: '700' },

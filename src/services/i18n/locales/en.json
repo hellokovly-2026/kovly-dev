@@ -134,6 +134,7 @@
     "title": "Invite participants",
     "readyMessage": "\"{{tripName}}\" has been created. Share this link so participants can join the Moment.",
     "linkLabel": "Moment link",
+    "shareButton": "Share the link",
     "copyButton": "Copy",
     "copiedToast": "Link copied",
     "enterTrip": "Enter the Moment"
@@ -596,6 +597,24 @@
     "ok": "Got it",
     "menuItem": "What's new",
     "releases": {
+      "1_1": {
+        "recipeImport": {
+          "title": "Recipes in one tap",
+          "text": "Paste a recipe link or text: Moments suggests its ingredients."
+        },
+        "shoppingAisles": {
+          "title": "Tidier shopping list",
+          "text": "Items land in their aisle, with rounded quantities."
+        },
+        "plannedMeal": {
+          "title": "Clearer planning",
+          "text": "In the Week view, \"Planned meal\" opens the day's dishes."
+        },
+        "shareInvite": {
+          "title": "Share the invitation",
+          "text": "Send the Moment link via WhatsApp or Messages in one tap."
+        }
+      },
       "1_0": {
         "mealBounds": {
           "title": "Arrival and departure meals",

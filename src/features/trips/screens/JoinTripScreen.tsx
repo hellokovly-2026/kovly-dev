@@ -13,7 +13,7 @@ import FormErrorBanner from '../../../components/FormErrorBanner';
 import TextField from '../../../components/TextField';
 import { useAuth } from '../../../hooks/useAuth';
 import type { AppStackParamList } from '../../../navigation/types';
-import { getTrip, getTripMembers, joinTrip } from '../../../repositories/tripRepository';
+import { getLastMemberProfile, getTrip, getTripMembers, joinTrip } from '../../../repositories/tripRepository';
 import { colors, radii, spacing, typography } from '../../../theme';
 import { MEMBER_COLORS, type Member, type MemberColor, type Trip } from '../../../types/trip';
 import MemberAvatar from '../components/MemberAvatar';
@@ -59,6 +59,23 @@ export default function JoinTripScreen() {
   const [trip, setTrip] = useState<Trip | null>(null);
   const [members, setMembers] = useState<Member[]>([]);
   const [displayName, setDisplayName] = useState(getUserDisplayName(user));
+
+  // Surnom par défaut : celui du dernier Moment, s'il existe et tant qu'on
+  // n'a rien tapé (tests par agents, U-1).
+  useEffect(() => {
+    if (!user) return;
+    const fallback = getUserDisplayName(user);
+    let cancelled = false;
+    getLastMemberProfile(user.uid)
+      .then((member) => {
+        if (cancelled || !member?.displayName) return;
+        setDisplayName((current) => (current === fallback ? member.displayName : current));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
   const [color, setColor] = useState<MemberColor>(MEMBER_COLORS[0]);
   const [photoURL, setPhotoURL] = useState<string | null>(null);
   const [presence, setPresence] = useState<string[] | null>(null);

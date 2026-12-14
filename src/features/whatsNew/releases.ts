@@ -1,4 +1,12 @@
-import { CookingPot, PencilLine, ShoppingBasket, type LucideIcon } from 'lucide-react-native';
+import {
+  CalendarDays,
+  ChefHat,
+  CookingPot,
+  PencilLine,
+  Share2,
+  ShoppingBasket,
+  type LucideIcon,
+} from 'lucide-react-native';
 
 // Nouveautés par version, de la plus récente à la plus ancienne.
 //
@@ -20,6 +28,15 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  {
+    id: '1.1',
+    items: [
+      { key: 'recipeImport', Icon: ChefHat, color: '#C2461F', background: '#FDE6DD' },
+      { key: 'shoppingAisles', Icon: ShoppingBasket, color: '#7A5A2E', background: '#EADBC4' },
+      { key: 'plannedMeal', Icon: CalendarDays, color: '#3B6EA5', background: '#E3ECF6' },
+      { key: 'shareInvite', Icon: Share2, color: '#1E8A73', background: '#E4F5EE' },
+    ],
+  },
   {
     id: '1.0',
     items: [

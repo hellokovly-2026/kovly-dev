@@ -1,4 +1,4 @@
-import { HelpCircle, ThumbsDown, ThumbsUp } from 'lucide-react-native';
+import { Meh, ThumbsDown, ThumbsUp } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
@@ -52,7 +52,9 @@ export default function ActivityVotes({ tripId, activity, members, currentUid, o
 
   const options: VoteOption[] = [
     { value: 'yes', Icon: ThumbsUp, selectedColor: colors.primary },
-    { value: 'maybe', Icon: HelpCircle, selectedColor: colors.textPrimary },
+    // Visage neutre plutôt qu'un « ? », confondu avec le bouton d'aide
+    // de l'en-tête (tests par agents, U-9).
+    { value: 'maybe', Icon: Meh, selectedColor: colors.textPrimary },
     { value: 'no', Icon: ThumbsDown, selectedColor: colors.danger },
   ];
 

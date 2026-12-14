@@ -134,6 +134,7 @@
     "title": "Inviter les participants",
     "readyMessage": "« {{tripName}} » est créé. Partage ce lien pour que les participants puissent rejoindre le Moment.",
     "linkLabel": "Lien du Moment",
+    "shareButton": "Partager le lien",
     "copyButton": "Copier",
     "copiedToast": "Lien copié",
     "enterTrip": "Entrer dans le Moment"
@@ -596,6 +597,24 @@
     "ok": "C'est noté",
     "menuItem": "Nouveautés",
     "releases": {
+      "1_1": {
+        "recipeImport": {
+          "title": "Recettes en un geste",
+          "text": "Colle le lien ou le texte d'une recette : Moments te propose ses ingrédients."
+        },
+        "shoppingAisles": {
+          "title": "Courses mieux rangées",
+          "text": "Les articles arrivent dans leur rayon, avec des quantités arrondies."
+        },
+        "plannedMeal": {
+          "title": "Planning plus clair",
+          "text": "En vue Semaine, « Repas planifié » ouvre le détail des plats du jour."
+        },
+        "shareInvite": {
+          "title": "Partager l'invitation",
+          "text": "Envoie le lien du Moment par WhatsApp ou Messages en un geste."
+        }
+      },
       "1_0": {
         "mealBounds": {
           "title": "Repas d'arrivée et de départ",

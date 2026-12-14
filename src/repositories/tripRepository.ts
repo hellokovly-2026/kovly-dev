@@ -134,6 +134,16 @@ export async function getTripMembers(tripId: string): Promise<Member[]> {
 // confondus. Nécessite le champ `uid` stocké sur chaque document membre
 // (l'ID du document seul ne suffit pas pour une requête collectionGroup) et
 // l'index Firestore défini dans firestore.indexes.json.
+// Profil (surnom, couleur) choisi dans le dernier Moment rejoint : sert de
+// valeur par défaut à la création ou à l'arrivée dans un nouveau Moment,
+// plutôt que le début de l'adresse e-mail (tests par agents, U-1).
+export async function getLastMemberProfile(uid: string): Promise<Member | null> {
+  const membershipDocs = await getDocs(query(collectionGroup(db, 'members'), where('uid', '==', uid)));
+  const members = membershipDocs.docs.map((d) => memberFromFirestore(d.id, d.data()));
+  if (members.length === 0) return null;
+  return members.reduce((latest, member) => (member.joinedAt > latest.joinedAt ? member : latest));
+}
+
 export async function getUserTrips(uid: string): Promise<Trip[]> {
   const membershipsQuery = query(collectionGroup(db, 'members'), where('uid', '==', uid));
   const membershipDocs = await getDocs(membershipsQuery);
