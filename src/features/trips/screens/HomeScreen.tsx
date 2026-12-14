@@ -16,7 +16,7 @@ import { colors, radii, spacing, typography } from '../../../theme';
 import { MEMBER_COLORS, type Member, type Trip, type TripStatus } from '../../../types/trip';
 import MemberAvatar from '../components/MemberAvatar';
 import TripCard from '../components/TripCard';
-import { getInitials, getUserDisplayName } from '../utils';
+import { getInitials, getTripTiming, getUserDisplayName } from '../utils';
 import WhatsNewSheet from '../../whatsNew/WhatsNewSheet';
 
 type HomeNavigationProp = NativeStackNavigationProp<AppStackParamList, 'Home'>;
@@ -165,8 +165,21 @@ export default function HomeScreen() {
     initials: ownMember?.initials ?? getInitials(firstName || getUserDisplayName(user)),
   };
 
-  const activeTrips = trips.filter((trip) => trip.status === 'active');
-  const archivedTrips = trips.filter((trip) => trip.status === 'archived');
+  // Ordre de l'accueil (tests par agents, B-2) : les Moments en cours et à
+  // venir d'abord, du plus proche au plus lointain, puis les Moments
+  // terminés, du plus récent au plus ancien. Les archivés : plus récent
+  // d'abord.
+  const activeTrips = trips
+    .filter((trip) => trip.status === 'active')
+    .sort((a, b) => {
+      const aPast = getTripTiming(a.startDate, a.endDate).kind === 'past';
+      const bPast = getTripTiming(b.startDate, b.endDate).kind === 'past';
+      if (aPast !== bPast) return aPast ? 1 : -1;
+      return aPast ? b.endDate.getTime() - a.endDate.getTime() : a.startDate.getTime() - b.startDate.getTime();
+    });
+  const archivedTrips = trips
+    .filter((trip) => trip.status === 'archived')
+    .sort((a, b) => b.startDate.getTime() - a.startDate.getTime());
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>

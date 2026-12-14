@@ -348,6 +348,20 @@
       "litre": "liter",
       "kg": "kg"
     },
+    "unitsCount": {
+      "pieces_one": "piece",
+      "pieces_other": "pieces",
+      "sachet_one": "packet",
+      "sachet_other": "packets",
+      "boite_one": "box",
+      "boite_other": "boxes",
+      "grammes_one": "gram",
+      "grammes_other": "grams",
+      "litre_one": "liter",
+      "litre_other": "liters",
+      "kg_one": "kg",
+      "kg_other": "kg"
+    },
     "submitButton": "Propose",
     "submitLoading": "Adding…",
     "saveButton": "Save",

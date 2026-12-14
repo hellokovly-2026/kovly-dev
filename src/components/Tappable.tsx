@@ -10,10 +10,24 @@ import { Pressable, StyleSheet, type PressableProps, type View } from 'react-nat
 const DEFAULT_HIT_SLOP = { top: 6, bottom: 6, left: 4, right: 4 };
 
 const Tappable = forwardRef<View, PressableProps>(function Tappable({ style, hitSlop, disabled, ...rest }, ref) {
+  // L'état (coché, sélectionné, déplié) est aussi passé en attributs aria :
+  // sur le web, react-native-web ignore accessibilityState et les lecteurs
+  // d'écran n'annonçaient ni les cases ni les filtres (tests par agents,
+  // A-5). Un aria-* donné explicitement l'emporte.
+  const state = rest.accessibilityState;
+  const ariaState = state
+    ? {
+        'aria-checked': rest['aria-checked'] ?? state.checked,
+        'aria-selected': rest['aria-selected'] ?? state.selected,
+        'aria-expanded': rest['aria-expanded'] ?? state.expanded,
+        'aria-busy': rest['aria-busy'] ?? state.busy,
+      }
+    : null;
   return (
     <Pressable
       ref={ref}
       {...rest}
+      {...ariaState}
       disabled={disabled}
       hitSlop={hitSlop ?? DEFAULT_HIT_SLOP}
       style={(state) => [

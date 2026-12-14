@@ -548,6 +548,8 @@ export default function MealsScreen() {
               onPress={() => setPersonFilter((current) => (current === 'unassigned' ? null : 'unassigned'))}
               style={[styles.personChip, personFilter === 'unassigned' && styles.personChipSelected]}
               accessibilityRole="button"
+              accessibilityLabel={t('shopping.unassigned')}
+              accessibilityState={{ selected: personFilter === 'unassigned' }}
             >
               <Text style={styles.personChipText}>?</Text>
             </Tappable>
@@ -557,6 +559,8 @@ export default function MealsScreen() {
                 onPress={() => setPersonFilter((current) => (current === member.uid ? null : member.uid))}
                 style={[styles.personAvatarWrap, personFilter === member.uid && styles.personAvatarWrapSelected]}
                 accessibilityRole="button"
+                accessibilityLabel={member.displayName}
+                accessibilityState={{ selected: personFilter === member.uid }}
               >
                 <MemberAvatar member={member} size={34} />
               </Tappable>

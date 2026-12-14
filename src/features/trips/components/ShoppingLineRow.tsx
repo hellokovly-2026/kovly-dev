@@ -9,7 +9,7 @@ import type { Member } from '../../../types/trip';
 import type { ShoppingUnit } from '../../../types/meal';
 import MemberAvatar from './MemberAvatar';
 import ShoppingCategoryIcon from './ShoppingCategoryIcon';
-import { formatShoppingQty } from '../shoppingUtils';
+import { formatShoppingQty, roundShoppingQty } from '../shoppingUtils';
 
 interface ShoppingLineRowProps {
   name: string;
@@ -58,13 +58,14 @@ export default function ShoppingLineRow({
           style={[styles.checkbox, done && styles.checkboxDone]}
           accessibilityRole="checkbox"
           accessibilityState={{ checked: done }}
+          accessibilityLabel={name}
         >
           {done && <Check size={13} color={colors.surface} />}
         </Tappable>
 
         <View style={styles.qtyBadge}>
           <Text style={styles.qtyText}>
-            {formattedQty} {t(`meals.units.${unit}`)}
+            {formattedQty} {t(`meals.unitsCount.${unit}`, { count: roundShoppingQty(qty, unit) })}
           </Text>
         </View>
 

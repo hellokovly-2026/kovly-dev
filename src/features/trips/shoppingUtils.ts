@@ -126,7 +126,11 @@ export function findSimilarIngredientName(name: string, existingNames: string[])
 // en français, pas « 1.5 »).
 const COUNTABLE_UNITS = new Set(['pieces', 'sachet', 'boite']);
 
+// Quantité à acheter : les pièces, sachets et boîtes s'achètent entiers.
+export function roundShoppingQty(qty: number, unit: string): number {
+  return COUNTABLE_UNITS.has(unit) ? Math.ceil(Math.round(qty * 1000) / 1000) : qty;
+}
+
 export function formatShoppingQty(qty: number, unit: string, locale: string): string {
-  const value = COUNTABLE_UNITS.has(unit) ? Math.ceil(Math.round(qty * 1000) / 1000) : qty;
-  return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(roundShoppingQty(qty, unit));
 }

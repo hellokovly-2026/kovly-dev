@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { type LayoutChangeEvent, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import Tappable from '../../../components/Tappable';
@@ -117,6 +117,22 @@ export default function WeekCalendar({ days, eventsByDay, locale }: WeekCalendar
   const hours = Array.from({ length: endHour - startHour }, (_, i) => startHour + i);
   const gridHeight = hours.length * ROW_HEIGHT;
 
+  // À l'ouverture, la grille défile jusqu'au premier élément planifié (moins
+  // une demi-heure de marge) : avec des dîners à 19 h 30, la semaine
+  // paraissait vide en s'ouvrant à 8 h (tests par agents, B-9). Une seule
+  // fois, pour ne pas reprendre la main si on a déjà défilé.
+  const verticalScrollRef = useRef<ScrollView>(null);
+  const hasAutoScrolled = useRef(false);
+  const firstStart = allPlanned.length > 0 ? Math.min(...allPlanned.map((e) => e.start)) : null;
+  useEffect(() => {
+    if (hasAutoScrolled.current || firstStart === null) return;
+    hasAutoScrolled.current = true;
+    const y = Math.max(0, ((firstStart - 30) / 60 - startHour) * ROW_HEIGHT);
+    // Laisse la grille se mettre en page avant de défiler (web compris).
+    const id = setTimeout(() => verticalScrollRef.current?.scrollTo({ y, animated: false }), 0);
+    return () => clearTimeout(id);
+  }, [firstStart, startHour]);
+
   return (
     // La mesure se fait sur cette View (dont la largeur suit fidèlement le
     // parent via flexbox), pas sur le ScrollView horizontal juste en dessous
@@ -136,7 +152,7 @@ export default function WeekCalendar({ days, eventsByDay, locale }: WeekCalendar
             ))}
           </View>
 
-          <ScrollView style={styles.verticalScroll} nestedScrollEnabled>
+          <ScrollView ref={verticalScrollRef} style={styles.verticalScroll} nestedScrollEnabled>
             <View style={styles.gridRow}>
               <View style={styles.hourColumn}>
                 {hours.map((hour) => (

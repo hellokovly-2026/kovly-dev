@@ -132,7 +132,7 @@
   },
   "invite": {
     "title": "Inviter les participants",
-    "readyMessage": "« {{tripName}} » est créé. Partage ce lien pour que les participants puissent rejoindre le Moment.",
+    "readyMessage": "« {{tripName}} » est créé. Partage ce lien pour que les participants puissent rejoindre le Moment.",
     "linkLabel": "Lien du Moment",
     "copyButton": "Copier",
     "copiedToast": "Lien copié",
@@ -173,7 +173,7 @@
     "votersEmptyState": "Personne n'a voté dans cette catégorie pour l'instant.",
     "votesSectionLabel": "Qui a voté quoi",
     "participantsLabel": "Participants",
-    "participantsHintDefault": "Par défaut : les votants « Oui ». Touche un nom pour forcer la liste (sans changer son vote).",
+    "participantsHintDefault": "Par défaut : les votants « Oui ». Touche un nom pour forcer la liste (sans changer son vote).",
     "participantsHintForced": "Liste forcée manuellement.",
     "commentLabel": "Commentaire",
     "createModalTitle": "Nouvelle activité",
@@ -224,7 +224,7 @@
     "filterAllMoments": "Tous les moments",
     "filterClear": "Effacer",
     "filterClearOne": "Retirer le filtre {{label}}",
-    "conflictBadge": "Conflit avec « {{names}} »",
+    "conflictBadge": "Conflit avec « {{names}} »",
     "deleteButton": "Supprimer",
     "deleteConfirmTitle": "Supprimer cette activité ?",
     "deleteConfirmMessage": "Cette action est irréversible et supprimera aussi tous ses votes.",
@@ -246,7 +246,7 @@
       "apresmidi": "Après-midi",
       "soir": "Soir"
     },
-    "momentNoneHint": "Sans choix, c'est « peu importe »."
+    "momentNoneHint": "Sans choix, c'est « peu importe »."
   },
   "planning": {
     "dayView": "Jour",
@@ -302,8 +302,8 @@
       "ingredientsTitle": "Ingrédients ({{count}})",
       "inMeal": "Déjà dans ce repas",
       "inMoment": "Déjà dans le Moment",
-      "sameAsDish": "Même ingrédient que dans « {{dish}} »",
-      "similarInMoment": "Déjà dans le Moment : « {{name}} »",
+      "sameAsDish": "Même ingrédient que dans « {{dish}} »",
+      "similarInMoment": "Déjà dans le Moment : « {{name}} »",
       "link": "Rattacher",
       "qtyMissing": "Quantité à préciser",
       "qtyToCheck": "Quantité à vérifier",
@@ -339,7 +339,7 @@
     "shoppingProgressBadge": "Courses {{done}}/{{total}}",
     "removeIngredient": "Retirer",
     "addIngredient": "Ajouter un ingrédient",
-    "similarNameSuggestion": "Proche de « {{name}} » déjà utilisé — utiliser ce nom ?",
+    "similarNameSuggestion": "Proche de « {{name}} » déjà utilisé — utiliser ce nom ?",
     "units": {
       "pieces": "pièces",
       "sachet": "sachet",
@@ -347,6 +347,20 @@
       "grammes": "grammes",
       "litre": "litre",
       "kg": "kg"
+    },
+    "unitsCount": {
+      "pieces_one": "pièce",
+      "pieces_other": "pièces",
+      "sachet_one": "sachet",
+      "sachet_other": "sachets",
+      "boite_one": "boîte",
+      "boite_other": "boîtes",
+      "grammes_one": "gramme",
+      "grammes_other": "grammes",
+      "litre_one": "litre",
+      "litre_other": "litres",
+      "kg_one": "kg",
+      "kg_other": "kg"
     },
     "submitButton": "Proposer",
     "submitLoading": "Ajout…",
@@ -357,7 +371,7 @@
     "deleteConfirmMessage": "Cette action est irréversible et retirera aussi ses ingrédients de la liste de courses.",
     "errors": {
       "missingTitle": "Donne un nom à ce plat.",
-      "incompleteIngredient": "Indique une quantité pour « {{name}} » (ou supprime la ligne vide)."
+      "incompleteIngredient": "Indique une quantité pour « {{name}} » (ou supprime la ligne vide)."
     },
     "deleteMeal": "Supprimer le repas"
   },
@@ -465,7 +479,7 @@
     "tripArchived": "Moment archivé",
     "tripRestored": "Moment réactivé",
     "tripCreated": "Moment créé",
-    "tripJoined": "Bienvenue dans « {{name}} »",
+    "tripJoined": "Bienvenue dans « {{name}} »",
     "error": "Ça n'a pas marché. Réessaie.",
     "tripSaved": "Moment enregistré"
   },
@@ -545,7 +559,7 @@
     "activities": {
       "title": "Les activités",
       "steps": [
-        "Touche « Proposer une activité » pour ajouter une idée.",
+        "Touche « Proposer une activité » pour ajouter une idée.",
         "Chacun vote 👍 ou 👎 : les plus aimées remontent en haut.",
         "Une fois d'accord, planifiez l'activité sur le jour souhaité pour la voir dans le Planning."
       ]
@@ -553,7 +567,7 @@
     "meals": {
       "title": "Les repas",
       "steps": [
-        "Touche « Proposer un repas » pour ajouter un plat avec ses ingrédients.",
+        "Touche « Proposer un repas » pour ajouter un plat avec ses ingrédients.",
         "Colle le lien de la recette ou son texte (Instagram, Marmiton…) : Moments te propose les ingrédients, tu choisis ceux que tu ajoutes.",
         "Le groupe vote 👍 ou 👎.",
         "Une fois d'accord, planifiez le plat sur un déjeuner ou un dîner : ses ingrédients arrivent dans les Courses."
@@ -563,7 +577,7 @@
       "title": "Les courses",
       "steps": [
         "Les ingrédients des repas planifiés arrivent ici, rangés par rayon.",
-        "Si besoin, ajoute tes propres articles avec « Ajouter un article ».",
+        "Si besoin, ajoute tes propres articles avec « Ajouter un article ».",
         "Touche l'icône à côté d'un rayon pour t'en charger : chacun voit qui fait quoi."
       ]
     },
@@ -571,7 +585,7 @@
       "title": "Le planning",
       "steps": [
         "Retrouve ici tout ce qui est planifié, jour par jour, ou toute la semaine d'un coup d'œil.",
-        "En vue Semaine, un repas apparaît en « Repas planifié » : touche-le pour voir tous ses plats dans la vue Jour.",
+        "En vue Semaine, un repas apparaît en « Repas planifié » : touche-le pour voir tous ses plats dans la vue Jour.",
         "Touche une activité ou un plat pour voir le détail."
       ]
     }

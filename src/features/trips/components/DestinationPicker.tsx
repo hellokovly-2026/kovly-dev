@@ -1,7 +1,7 @@
 import { MapPin, Plus, Search, X } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import Tappable from '../../../components/Tappable';
 import { searchDestinations, type DestinationSearchResult } from '../../../services/firebase/functionsService';
@@ -45,6 +45,18 @@ export default function DestinationPicker({ label, value, onChange }: Destinatio
 
     return () => clearTimeout(handle);
   }, [query]);
+
+  // La liste des suggestions s'affiche sous le champ, souvent sous le bas
+  // de l'écran : on la fait défiler jusqu'à être visible dès qu'elle
+  // apparaît (tests par agents, B-1). Sur le web, la vue est un élément du
+  // DOM ; sur téléphone, le clavier et KeyboardAvoidingView s'en chargent.
+  const resultsRef = useRef<View>(null);
+  const hasResults = results.length > 0;
+  useEffect(() => {
+    if (!hasResults || Platform.OS !== 'web') return;
+    const node = resultsRef.current as unknown as { scrollIntoView?: (options: object) => void } | null;
+    node?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+  }, [hasResults]);
 
   function handleSelect(result: DestinationSearchResult) {
     onChange([...value, { name: result.name, country: result.country, lat: result.lat, lng: result.lng }]);
@@ -93,6 +105,7 @@ export default function DestinationPicker({ label, value, onChange }: Destinatio
               value={query}
               onChangeText={setQuery}
               autoCapitalize="words"
+              accessibilityLabel={label}
             />
             {isSearching && <ActivityIndicator size="small" color={colors.primary} />}
           </View>
@@ -105,7 +118,7 @@ export default function DestinationPicker({ label, value, onChange }: Destinatio
             results.length === 0 && <Text style={styles.messageText}>{t('createTrip.noDestinationResults')}</Text>}
 
           {results.length > 0 && (
-            <View style={styles.resultsList}>
+            <View ref={resultsRef} style={styles.resultsList}>
               {results.map((result, index) => (
                 <Tappable
                   key={`${result.name}-${result.lat}-${result.lng}-${index}`}

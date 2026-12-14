@@ -65,6 +65,10 @@ export default function TextField({
           secureTextEntry={isPassword && !isPasswordVisible}
           multiline={multiline}
           textAlignVertical={multiline ? 'top' : undefined}
+          // Le champ porte le nom de son intitulé, pas son texte d'exemple
+          // (« Nom du Moment », pas « ex : Weekend à Cassis ») — tests par
+          // agents, A-4. Un accessibilityLabel passé explicitement l'emporte.
+          accessibilityLabel={required && requiredLabel ? `${label}, ${requiredLabel}` : label}
           {...inputProps}
         />
         {isPassword && (

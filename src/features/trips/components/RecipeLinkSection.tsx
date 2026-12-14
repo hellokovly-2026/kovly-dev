@@ -451,7 +451,7 @@ function ProposalPanel({
       )}
       {lines.map((line, index) => {
         const { parsed, match } = line;
-        const qtyText = parsed.qty > 0 ? `${formatQty(parsed.qty, locale)} ${t(`meals.units.${parsed.unit}`)} · ` : '';
+        const qtyText = parsed.qty > 0 ? `${formatQty(parsed.qty, locale)} ${t(`meals.unitsCount.${parsed.unit}`, { count: parsed.qty })} · ` : '';
         const dish = existingIngredientDishes[normalizeName(match.kind === 'none' ? parsed.name : match.name)];
         return (
           <CheckRow key={`${index}-${parsed.raw}`} checked={line.selected} onPress={() => onToggleLine(index)}>

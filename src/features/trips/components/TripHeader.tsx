@@ -50,7 +50,8 @@ export default function TripHeader({ tripId, sectionTitle, tip }: TripHeaderProp
         accessibilityHint={t('editTrip.open')}
       >
         <View style={styles.nameRow}>
-          <Text style={styles.tripName} numberOfLines={1}>
+          {/* 2 lignes plutôt qu'un titre tronqué (tests par agents, U-16). */}
+          <Text style={styles.tripName} numberOfLines={2}>
             {trip?.name ?? ' '}
           </Text>
           {trip && <ChevronDown size={16} color={colors.textSecondary} />}
@@ -76,6 +77,6 @@ const styles = StyleSheet.create({
   backButton: { width: TOUCH_TARGET, height: TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   titleBlock: { flex: 1, alignItems: 'center', minHeight: TOUCH_TARGET, justifyContent: 'center' },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 2, maxWidth: '100%' },
-  tripName: { ...typography.title, color: colors.textPrimary, flexShrink: 1 },
+  tripName: { ...typography.title, color: colors.textPrimary, flexShrink: 1, textAlign: 'center' },
   dates: { ...typography.caption, color: colors.textSecondary },
 });

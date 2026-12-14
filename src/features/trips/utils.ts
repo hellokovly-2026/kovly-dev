@@ -12,6 +12,16 @@ export function getInitials(name: string): string {
 }
 
 export function formatDateRange(start: Date, end: Date, locale: string): string {
+  // Hors français, on laisse Intl construire la plage dans l'ordre de la
+  // langue (« Jul 21 – 25, 2026 », « Mar 12 – Apr 8, 2027 ») : l'assemblage
+  // à la main donnait un ordre français en anglais (tests par agents,
+  // U-18). Le français garde son rendu habituel « 21 – 25 juil. 2026 ».
+  if (!isFrench(locale)) {
+    const fmt = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }) as Intl.DateTimeFormat & {
+      formatRange?: (a: Date, b: Date) => string;
+    };
+    if (typeof fmt.formatRange === 'function') return fmt.formatRange(start, end);
+  }
   const sameMonth = start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear();
   if (sameMonth) {
     const day = new Intl.DateTimeFormat(locale, { day: 'numeric' });
@@ -57,7 +67,15 @@ export function formatDayLabel(date: Date, locale: string): string {
 // "lun. 13" plutôt que "lun. 13 août" — le voyage donne déjà le contexte du
 // mois.
 export function formatDayShort(date: Date, locale: string): string {
+  // Intl donne « 14 Sun » en anglais pour jour de semaine + numéro : on
+  // remet le jour de la semaine devant, comme on l'attend (« Sun 14 »,
+  // tests par agents, U-17). Le français donne déjà « dim. 14 ».
+  if (locale.toLowerCase().startsWith('en')) return `${formatWeekdayShort(date, locale)} ${formatDayNumber(date, locale)}`;
   return new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric' }).format(date);
+}
+
+function isFrench(locale: string): boolean {
+  return locale.toLowerCase().startsWith('fr');
 }
 
 // Jour de la semaine seul et numéro du jour seul — utilisés séparément (sur
