@@ -171,17 +171,19 @@ export default function PlanningScreen() {
           start: times.startMinutes,
           end: times.endMinutes,
           color: MEAL_COLOR,
-          title: entry.meals.map((meal) => meal.title).join(', '),
+          // « Repas planifié · 3 plats » plutôt que les noms des plats : la
+          // colonne étroite n'en montrait que le premier, comme s'il n'y avait
+          // qu'un plat (retour d'Anaïs, 2026-12-14). Le détail est dans la vue
+          // Jour, ouverte au toucher, et lu par les lecteurs d'écran.
+          title: t('planning.mealBlockTitle'),
+          subtitle: t('planning.mealBlockCount', { count: entry.meals.length }),
+          accessibilityLabel: `${t('planning.mealBlockTitle')}, ${t('planning.mealBlockCount', {
+            count: entry.meals.length,
+          })} : ${entry.meals.map((meal) => meal.title).join(', ')}`,
           hasConflict: conflictNamesByKey.has(entry.key),
-          // Un seul plat : on ouvre sa fiche. Plusieurs : on bascule sur la
-          // vue Jour de ce jour-là, où chaque plat est listé et ouvrable.
           onPress: () => {
-            if (entry.meals.length === 1) {
-              openMeal(entry.meals[0]);
-            } else {
-              setSelectedDay(dayKey);
-              setMode('day');
-            }
+            setSelectedDay(dayKey);
+            setMode('day');
           },
         };
       });
@@ -189,7 +191,7 @@ export default function PlanningScreen() {
     return events;
     // openActivity/openMeal ne dépendent que de tripId et navigation.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entriesByDay, conflictNamesByKey]);
+  }, [entriesByDay, conflictNamesByKey, t]);
 
   const selectedDayEntries = entriesByDay[selectedDay] ?? [];
 

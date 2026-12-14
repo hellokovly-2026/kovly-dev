@@ -62,6 +62,9 @@ export default function TripTabsNavigator() {
       <Tab.Navigator
         tabBar={(props) => <FloatingTabBar {...props} />}
         screenOptions={{ headerShown: false }}
+        // « Retour » (et le retour Android) quitte le Moment au lieu de
+        // repasser par l'onglet Activités (tests par agents).
+        backBehavior="none"
         screenLayout={({ children }) => <TabScreenLayout>{children}</TabScreenLayout>}
       >
         <Tab.Screen

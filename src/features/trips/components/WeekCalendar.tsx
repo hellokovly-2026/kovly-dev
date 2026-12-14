@@ -13,6 +13,10 @@ export interface CalendarEvent {
   end: number;
   color: string;
   title: string;
+  // Ligne secondaire (« 3 plats ») et libellé lu par les lecteurs d'écran
+  // quand le titre seul ne suffit pas (détail des plats d'un repas).
+  subtitle?: string;
+  accessibilityLabel?: string;
   onPress: () => void;
   // Chevauche une autre activité ou un repas (voir findConflicts).
   hasConflict?: boolean;
@@ -158,7 +162,7 @@ export default function WeekCalendar({ days, eventsByDay, locale }: WeekCalendar
                           key={event.id}
                           onPress={event.onPress}
                           accessibilityRole="button"
-                          accessibilityLabel={event.title}
+                          accessibilityLabel={event.accessibilityLabel ?? event.title}
                           style={[
                             styles.event,
                             {
@@ -177,6 +181,11 @@ export default function WeekCalendar({ days, eventsByDay, locale }: WeekCalendar
                           <Text style={[styles.eventName, { color: readableTextOn(event.color) }]} numberOfLines={2}>
                             {event.title}
                           </Text>
+                          {event.subtitle && (
+                            <Text style={[styles.eventTime, { color: readableTextOn(event.color) }]} numberOfLines={1}>
+                              {event.subtitle}
+                            </Text>
+                          )}
                         </Tappable>
                       );
                     })}

@@ -9,6 +9,7 @@ import TextField from '../../../components/TextField';
 import { colors, radii, sectionLabelStyle, spacing, typography } from '../../../theme';
 import { importRecipe, type RecipeImportResult } from '../../../services/firebase/functionsService';
 import type { MealCourseId, MealIngredient } from '../../../types/meal';
+import { guessShoppingCategory } from '../shoppingCategoryGuess';
 import {
   cleanRecipeTitle,
   formatQty,
@@ -190,7 +191,7 @@ export default function RecipeLinkSection({
           match.kind === 'existing' || match.kind === 'inMeal' || (match.kind === 'similar' && line.linked)
             ? match.name
             : parsed.name;
-        return { id: createIngredientId(), name, qty: parsed.qty, unit: parsed.unit, category: null };
+        return { id: createIngredientId(), name, qty: parsed.qty, unit: parsed.unit, category: guessShoppingCategory(name) };
       });
     onApply({
       title: status.useTitle ? status.result.title : null,

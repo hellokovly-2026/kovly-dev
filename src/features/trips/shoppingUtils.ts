@@ -1,5 +1,6 @@
 import type { Meal, MealIngredient } from '../../types/meal';
 import type { AggregatedShoppingLine, ShoppingCategoryId, ShoppingItem } from '../../types/shopping';
+import { guessShoppingCategory } from './shoppingCategoryGuess';
 
 // Identifiant stable d'un ingrédient = nom+unité normalisés — c'est aussi
 // l'id du document Firestore trips/{tripId}/shoppingItems/{key} qui porte
@@ -60,7 +61,9 @@ export function computeShoppingLines(meals: Meal[], itemStates: ShoppingItem[]):
 
   lines.forEach((line, key) => {
     if (line.state?.category) return;
-    const suggested = suggestedCategoryByKey.get(key);
+    // Sinon le rayon de l'ingrédient, sinon un rayon deviné d'après son nom
+    // (tests par agents : tout arrivait en « Non catégorisé »).
+    const suggested = suggestedCategoryByKey.get(key) ?? guessShoppingCategory(line.name);
     if (!suggested) return;
     line.state = { ...(line.state ?? emptyShoppingState(key)), category: suggested };
   });

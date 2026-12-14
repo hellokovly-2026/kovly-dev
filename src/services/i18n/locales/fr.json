@@ -253,6 +253,9 @@
     "weekView": "Semaine",
     "emptyDay": "Rien de planifié ce jour-là. Planifie une activité ou un repas depuis leur onglet.",
     "showActivities": "Activités",
+    "mealBlockTitle": "Repas planifié",
+    "mealBlockCount_one": "{{count}} plat",
+    "mealBlockCount_other": "{{count}} plats",
     "showMeals": "Repas",
     "servings_one": "{{count}} couvert",
     "servings_other": "{{count}} couverts"

@@ -253,6 +253,9 @@
     "weekView": "Week",
     "emptyDay": "Nothing planned that day. Plan an activity or a meal from its tab.",
     "showActivities": "Activities",
+    "mealBlockTitle": "Planned meal",
+    "mealBlockCount_one": "{{count}} dish",
+    "mealBlockCount_other": "{{count}} dishes",
     "showMeals": "Meals",
     "servings_one": "{{count}} serving",
     "servings_other": "{{count}} servings"
