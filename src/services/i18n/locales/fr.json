@@ -325,8 +325,8 @@
     },
     "cooksLabel": "Qui cuisine ?",
     "periods": {
-      "midi": "Midi",
-      "soir": "Soir"
+      "midi": "Déjeuner",
+      "soir": "Dîner"
     },
     "periodLabel": "Créneau",
     "planModalTitle": "Planifier",
