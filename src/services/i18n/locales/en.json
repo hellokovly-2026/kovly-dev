@@ -570,8 +570,9 @@
     "planning": {
       "title": "Planning",
       "steps": [
-        "Everything that is planned, day by day.",
-        "Tap a meal or activity to see the details."
+        "See everything that's planned here, day by day, or the whole week at a glance.",
+        "In the Week view, a meal shows as \"Planned meal\": tap it to see all its dishes in the Day view.",
+        "Tap an activity or a dish to see the details."
       ]
     }
   },

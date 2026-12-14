@@ -570,8 +570,9 @@
     "planning": {
       "title": "Le planning",
       "steps": [
-        "Retrouve ici tout ce qui est planifié, jour par jour.",
-        "Touche un repas ou une activité pour voir le détail."
+        "Retrouve ici tout ce qui est planifié, jour par jour, ou toute la semaine d'un coup d'œil.",
+        "En vue Semaine, un repas apparaît en « Repas planifié » : touche-le pour voir tous ses plats dans la vue Jour.",
+        "Touche une activité ou un plat pour voir le détail."
       ]
     }
   },
