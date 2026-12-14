@@ -29,6 +29,8 @@ export interface RecipeImportResult {
   site: string;
   title: string | null;
   servings: number | null;
+  // Absente si la fonction déployée est plus ancienne.
+  category?: string | null;
   ingredients: string[];
 }
 

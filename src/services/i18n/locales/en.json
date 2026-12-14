@@ -278,7 +278,8 @@
     "servingsCount_one": "{{count}} serving",
     "servingsCount_other": "{{count}} servings",
     "recipeServingsLabel": "Recipe base (servings)",
-    "scaleHint": "Quantities recalculated ×{{ratio}} for the servings needed",
+    "scaleHint_one": "Quantities adjusted for {{count}} person (recipe serves {{base}})",
+    "scaleHint_other": "Quantities adjusted for {{count}} people (recipe serves {{base}})",
     "recipeUrlLabel": "Recipe link",
     "recipeUrlPlaceholder": "https://…",
     "recipe": {
@@ -291,6 +292,7 @@
       "foundOn": "Found on {{site}}",
       "pickHint": "Tick what you want to keep.",
       "titleOption": "Dish name: ",
+      "courseOption": "Dish type: ",
       "servingsOption": "Recipe base: ",
       "servingsCount_one": "{{count}} serving",
       "servingsCount_other": "{{count}} servings",

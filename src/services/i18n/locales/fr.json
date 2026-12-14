@@ -278,7 +278,8 @@
     "servingsCount_one": "{{count}} couvert",
     "servingsCount_other": "{{count}} couverts",
     "recipeServingsLabel": "Base recette (portions)",
-    "scaleHint": "Quantités recalculées ×{{ratio}} pour le nombre de couverts prévus",
+    "scaleHint_one": "Quantités adaptées pour {{count}} personne (recette pour {{base}})",
+    "scaleHint_other": "Quantités adaptées pour {{count}} personnes (recette pour {{base}})",
     "recipeUrlLabel": "Lien recette",
     "recipeUrlPlaceholder": "https://…",
     "recipe": {
@@ -291,6 +292,7 @@
       "foundOn": "Trouvé sur {{site}}",
       "pickHint": "Coche ce que tu veux reprendre.",
       "titleOption": "Nom du plat : ",
+      "courseOption": "Type de plat : ",
       "servingsOption": "Base recette : ",
       "servingsCount_one": "{{count}} portion",
       "servingsCount_other": "{{count}} portions",

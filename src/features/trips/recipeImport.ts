@@ -1,4 +1,4 @@
-import type { ShoppingUnit } from '../../types/meal';
+import type { MealCourseId, ShoppingUnit } from '../../types/meal';
 import { findSimilarIngredientName } from './shoppingUtils';
 
 // Découpe une ligne d'ingrédient d'une recette (« 200 g de chèvre frais »,
@@ -56,9 +56,12 @@ const UNIT_RULES: UnitRule[] = [
   },
 ];
 
-// Unités « de comptage » dont le nom de l'ingrédient suit : « 2 gousses
-// d'ail » → 2 pièces d'ail, sans signaler la ligne.
-const COUNT_WORDS = /^(gousses?|cloves?|tranches?|slices?|feuilles?|brins?|bottes?|branches?)$/i;
+// Unités « de comptage » dont le nom de l'ingrédient suit : « 4 tranches
+// de jambon » → 4 pièces, sans signaler la ligne. Les autres unités
+// approximatives (cuillère, pincée, gousse, brin…) désignent une petite
+// partie d'un article : on en achète 1 (« 2 c. à soupe d'huile » → 1
+// pièce d'huile, pas 2 bouteilles), à vérifier.
+const COUNT_WORDS = /^(tranches?|slices?|bottes?|bouquets?)$/i;
 
 function parseNumber(token: string): number | null {
   const trimmed = token.trim();
@@ -121,7 +124,10 @@ export function parseIngredientLine(raw: string): ParsedIngredientLine {
     const word = unitMatch[0].trim();
     unit = rule.unit;
     if (qty !== null) qty *= rule.factor;
-    if (rule.approximate && !COUNT_WORDS.test(word)) needsCheck = true;
+    if (rule.approximate && !COUNT_WORDS.test(word)) {
+      needsCheck = true;
+      if (rule.unit === 'pieces' && qty !== null) qty = 1;
+    }
     rest = rest.slice(unitMatch[0].length).trim();
     break;
   }
@@ -255,7 +261,13 @@ export function parsePastedRecipe(text: string): PastedRecipe {
     const hasQty = parseIngredientLine(line).qty > 0;
     // Première ligne sans quantité, avant toute liste : nom du plat.
     if (index === 0 && !hasQty && !inIngredients) {
-      title = line.replace(SERVINGS_PATTERN, '').replace(/[\s:–—-]+$/, '').trim() || null;
+      // « Mon cake citron, le goûter du dimanche » → « Mon cake citron ».
+      title =
+        line
+          .replace(SERVINGS_PATTERN, '')
+          .split(/\s*(?:,|;|\||\s[–—-]\s|\.\s|!|\?)\s*/)[0]
+          .replace(/[\s:–—-]+$/, '')
+          .trim() || null;
       return;
     }
     if (ingredients.length >= MAX_PASTED_INGREDIENTS) return;
@@ -269,4 +281,24 @@ export function parsePastedRecipe(text: string): PastedRecipe {
   });
 
   return { title, servings, ingredients };
+}
+
+// Type de plat déduit de la catégorie de la page (« Dessert »,
+// « Entrée »…) ou, à défaut, du nom du plat. null = pas d'avis.
+const DESSERT_WORDS =
+  /(?:^|[^a-zà-ÿ])(desserts?|g[âa]teaux?|cakes?|tartes? (au|aux) (chocolat|citron|pommes?|fraises?|poires?|fruits?)|tartelettes?|crumbles?|mousses? au chocolat|cookies?|brownies?|tiramisu|cr[èe]mes? (br[ûu]l[ée]es?|caramel|dessert)|flans?|clafoutis|cr[êe]pes?|gaufres?|muffins?|madeleines?|financiers?|panna cotta|glaces?|sorbets?|charlottes?|fondants?|moelleux|far breton|riz au lait|[îi]le flottante|meringues?|macarons?|sweet|pudding|pie)(?![a-zà-ÿ])/i;
+const STARTER_WORDS = /(?:^|[^a-zà-ÿ])(entr[ée]es?|starters?|appetizers?|ap[ée]ritifs?|amuse-bouches?|tapas|ver?rines?|soupes?|velout[ée]s?|gaspacho|salades? compos[ée]es?)(?![a-zà-ÿ])/i;
+const MAIN_WORDS = /(?:^|[^a-zà-ÿ])(plats? principa(l|ux)|plats?|main( course| dish)?|dinner|lunch)(?![a-zà-ÿ])/i;
+
+export function guessCourse(category: string | null | undefined, title: string | null | undefined): MealCourseId | null {
+  if (category) {
+    if (DESSERT_WORDS.test(category)) return 'dessert';
+    if (STARTER_WORDS.test(category)) return 'entree';
+    if (MAIN_WORDS.test(category)) return 'plat';
+  }
+  if (title) {
+    if (DESSERT_WORDS.test(title)) return 'dessert';
+    if (STARTER_WORDS.test(title)) return 'entree';
+  }
+  return null;
 }

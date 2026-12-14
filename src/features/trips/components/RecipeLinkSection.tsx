@@ -8,10 +8,11 @@ import Tappable from '../../../components/Tappable';
 import TextField from '../../../components/TextField';
 import { colors, radii, sectionLabelStyle, spacing, typography } from '../../../theme';
 import { importRecipe, type RecipeImportResult } from '../../../services/firebase/functionsService';
-import type { MealIngredient } from '../../../types/meal';
+import type { MealCourseId, MealIngredient } from '../../../types/meal';
 import {
   cleanRecipeTitle,
   formatQty,
+  guessCourse,
   matchIngredient,
   normalizeName,
   parseIngredientLine,
@@ -22,6 +23,7 @@ import {
 
 export interface RecipeImportSelection {
   title: string | null;
+  course: MealCourseId | null;
   servings: number | null;
   ingredients: MealIngredient[];
 }
@@ -33,6 +35,7 @@ interface RecipeLinkSectionProps {
   // qu'avec « Modifier ».
   startInReadMode: boolean;
   currentTitle: string;
+  currentCourse: MealCourseId;
   // Noms des ingrédients déjà saisis dans ce repas / ailleurs dans le Moment.
   mealIngredientNames: string[];
   existingIngredientNames: string[];
@@ -59,6 +62,9 @@ type Status =
       // Proposition tirée d'un texte collé plutôt que d'une page lue.
       fromText: boolean;
       lines: ProposedLine[];
+      // Type de plat déduit (null si rien à proposer ou déjà le bon).
+      course: MealCourseId | null;
+      useCourse: boolean;
       useTitle: boolean;
       useServings: boolean;
     };
@@ -91,6 +97,7 @@ export default function RecipeLinkSection({
   onChangeUrl,
   startInReadMode,
   currentTitle,
+  currentCourse,
   mealIngredientNames,
   existingIngredientNames,
   existingIngredientDishes,
@@ -155,11 +162,15 @@ export default function RecipeLinkSection({
         linked: match.kind === 'similar',
       };
     });
+    const guessed = guessCourse(result.category, result.title);
+    const course = guessed && guessed !== currentCourse ? guessed : null;
     setStatus({
       kind: 'proposal',
       result,
       fromText,
       lines,
+      course,
+      useCourse: !!course,
       useTitle: !!result.title && currentTitle.trim().length === 0,
       useServings: !!result.servings,
     });
@@ -183,6 +194,7 @@ export default function RecipeLinkSection({
       });
     onApply({
       title: status.useTitle ? status.result.title : null,
+      course: status.useCourse ? status.course : null,
       servings: status.useServings ? status.result.servings : null,
       ingredients,
     });
@@ -331,6 +343,7 @@ export default function RecipeLinkSection({
           existingIngredientDishes={existingIngredientDishes}
           onToggleTitle={() => updateProposal((s) => ({ ...s, useTitle: !s.useTitle }))}
           onToggleServings={() => updateProposal((s) => ({ ...s, useServings: !s.useServings }))}
+          onToggleCourse={() => updateProposal((s) => ({ ...s, useCourse: !s.useCourse }))}
           onToggleLine={(index) =>
             updateProposal((s) => ({
               ...s,
@@ -358,6 +371,7 @@ interface ProposalPanelProps {
   existingIngredientDishes: Record<string, string>;
   onToggleTitle: () => void;
   onToggleServings: () => void;
+  onToggleCourse: () => void;
   onToggleLine: (index: number) => void;
   onToggleLinked: (index: number) => void;
   onApply: () => void;
@@ -371,6 +385,7 @@ function ProposalPanel({
   existingIngredientDishes,
   onToggleTitle,
   onToggleServings,
+  onToggleCourse,
   onToggleLine,
   onToggleLinked,
   onApply,
@@ -410,6 +425,14 @@ function ProposalPanel({
           <Text style={styles.rowText}>
             {t('meals.recipe.titleOption')}
             <Text style={styles.rowStrong}>{result.title}</Text>
+          </Text>
+        </CheckRow>
+      )}
+      {status.course && (
+        <CheckRow checked={status.useCourse} onPress={onToggleCourse}>
+          <Text style={styles.rowText}>
+            {t('meals.recipe.courseOption')}
+            <Text style={styles.rowStrong}>{t(`meals.courses.${status.course}`)}</Text>
           </Text>
         </CheckRow>
       )}
@@ -468,7 +491,7 @@ function ProposalPanel({
         );
       })}
 
-      {(hasIngredients || result.title || result.servings) && (
+      {(hasIngredients || result.title || result.servings || status.course) && (
         <Pressable
           onPress={onApply}
           style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}

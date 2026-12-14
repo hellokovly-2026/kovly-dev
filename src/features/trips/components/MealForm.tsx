@@ -215,6 +215,7 @@ export default function MealForm({
   // les lignes vides et s'ajoute aux ingrédients déjà saisis.
   function applyRecipeImport(selection: RecipeImportSelection) {
     if (selection.title) setTitle(selection.title);
+    if (selection.course) setCourse(selection.course);
     if (selection.servings) setRecipeServings(String(selection.servings));
     if (selection.ingredients.length > 0) {
       setIngredients((current) => [
@@ -296,8 +297,8 @@ export default function MealForm({
               />
             </View>
           </View>
-          {recipeServingsNum > 0 && scaleRatio !== 1 && (
-            <Text style={styles.scaleHint}>{t('meals.scaleHint', { ratio: scaleRatio.toFixed(2) })}</Text>
+          {recipeServingsNum > 0 && servingsNum > 0 && scaleRatio !== 1 && (
+            <Text style={styles.scaleHint}>{t('meals.scaleHint', { count: servingsNum, base: recipeServingsNum })}</Text>
           )}
 
           <RecipeLinkSection
@@ -305,6 +306,7 @@ export default function MealForm({
             onChangeUrl={setRecipeUrl}
             startInReadMode={!!initial?.recipeUrl}
             currentTitle={title}
+            currentCourse={course}
             mealIngredientNames={ingredients.map((ingredient) => ingredient.name).filter((name) => name.trim())}
             existingIngredientNames={existingIngredientNames}
             existingIngredientDishes={existingIngredientDishes}

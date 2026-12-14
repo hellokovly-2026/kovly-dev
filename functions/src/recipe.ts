@@ -14,6 +14,9 @@ export interface RecipeImportResult {
   site: string;
   title: string | null;
   servings: number | null;
+  // Catégorie schema.org (« Dessert », « Plat principal »…), sert à
+  // proposer le type de plat. Absente des versions précédentes.
+  category: string | null;
   ingredients: string[];
 }
 
@@ -135,7 +138,18 @@ function parseServings(value: unknown): number | null {
   return null;
 }
 
-function extractJsonLdRecipe(html: string): Pick<RecipeImportResult, 'title' | 'servings' | 'ingredients'> | null {
+function firstText(value: unknown): string | null {
+  const candidates = Array.isArray(value) ? value : [value];
+  for (const candidate of candidates) {
+    const text = cleanText(candidate);
+    if (text) return text;
+  }
+  return null;
+}
+
+function extractJsonLdRecipe(
+  html: string
+): Pick<RecipeImportResult, 'title' | 'servings' | 'category' | 'ingredients'> | null {
   const scripts = html.matchAll(/<script[^>]*type\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi);
   for (const [, raw] of scripts) {
     let data: unknown;
@@ -154,6 +168,7 @@ function extractJsonLdRecipe(html: string): Pick<RecipeImportResult, 'title' | '
     return {
       title: cleanText(recipe.name) || null,
       servings: parseServings(recipe.recipeYield ?? recipe.yield),
+      category: firstText(recipe.recipeCategory),
       ingredients,
     };
   }
@@ -251,8 +266,22 @@ export const importRecipe = onCall(
     const microdata = extractMicrodataIngredients(html);
     const title = structured?.title ?? extractMetaTitle(html);
     if (microdata.length > 0) {
-      return { source: 'structured', site, title, servings: structured?.servings ?? null, ingredients: microdata };
+      return {
+        source: 'structured',
+        site,
+        title,
+        servings: structured?.servings ?? null,
+        category: structured?.category ?? null,
+        ingredients: microdata,
+      };
     }
-    return { source: 'none', site, title, servings: structured?.servings ?? null, ingredients: [] };
+    return {
+      source: 'none',
+      site,
+      title,
+      servings: structured?.servings ?? null,
+      category: structured?.category ?? null,
+      ingredients: [],
+    };
   }
 );
