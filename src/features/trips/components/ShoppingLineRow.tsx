@@ -9,6 +9,7 @@ import type { Member } from '../../../types/trip';
 import type { ShoppingUnit } from '../../../types/meal';
 import MemberAvatar from './MemberAvatar';
 import ShoppingCategoryIcon from './ShoppingCategoryIcon';
+import { formatShoppingQty } from '../shoppingUtils';
 
 interface ShoppingLineRowProps {
   name: string;
@@ -46,8 +47,8 @@ export default function ShoppingLineRow({
   onEdit,
   onDelete,
 }: ShoppingLineRowProps) {
-  const { t } = useTranslation();
-  const formattedQty = Number.isInteger(qty) ? String(qty) : qty.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+  const { t, i18n } = useTranslation();
+  const formattedQty = formatShoppingQty(qty, unit, i18n.language);
 
   return (
     <View style={[styles.card, done && styles.cardDone]}>

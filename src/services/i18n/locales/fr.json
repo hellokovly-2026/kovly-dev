@@ -434,8 +434,8 @@
     "uncheckAll": "Tout décocher",
     "presentCount_one": "{{count}} présent",
     "presentCount_other": "{{count}} présents",
-    "adjustServingsTo_one": "Prévoir {{count}} couvert (au lieu de {{current}})",
-    "adjustServingsTo_other": "Prévoir {{count}} couverts (au lieu de {{current}})"
+    "adjustServingsTo_one": "Prévoir {{count}} couvert, selon les présences (au lieu de {{current}})",
+    "adjustServingsTo_other": "Prévoir {{count}} couverts, selon les présences (au lieu de {{current}})"
   },
   "tripProfile": {
     "open": "Mon profil pour ce Moment",

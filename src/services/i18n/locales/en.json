@@ -434,8 +434,8 @@
     "uncheckAll": "Clear all",
     "presentCount_one": "{{count}} attending",
     "presentCount_other": "{{count}} attending",
-    "adjustServingsTo_one": "Plan for {{count}} person (instead of {{current}})",
-    "adjustServingsTo_other": "Plan for {{count}} people (instead of {{current}})"
+    "adjustServingsTo_one": "Plan {{count}} serving based on who's there (instead of {{current}})",
+    "adjustServingsTo_other": "Plan {{count}} servings based on who's there (instead of {{current}})"
   },
   "tripProfile": {
     "open": "My profile for this Moment",

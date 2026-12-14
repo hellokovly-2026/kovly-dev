@@ -36,7 +36,10 @@ export default function PlanMealModal({
   const [selectedDay, setSelectedDay] = useState('');
   const [selectedPeriod, setSelectedPeriod] = useState<MealPeriodId>('midi');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [adjustServings, setAdjustServings] = useState(true);
+  // Décochée par défaut : ajuster les couverts aux présents reste un choix
+  // explicite, pour ne pas écraser un nombre saisi à la main en
+  // replanifiant (tests par agents, 2026-12-14).
+  const [adjustServings, setAdjustServings] = useState(false);
 
   const tripDays = useMemo(() => getTripDays(trip.startDate, trip.endDate), [trip.startDate, trip.endDate]);
 
@@ -44,7 +47,7 @@ export default function PlanMealModal({
     if (!meal) return;
     setSelectedDay(meal.slot?.day ?? toDayKey(tripDays[0] ?? trip.startDate));
     setSelectedPeriod(meal.slot?.period ?? 'midi');
-    setAdjustServings(true);
+    setAdjustServings(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meal]);
 

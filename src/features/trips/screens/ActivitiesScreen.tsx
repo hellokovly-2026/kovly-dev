@@ -244,7 +244,9 @@ export default function ActivitiesScreen() {
           />
         )}
 
-        {proposedActivities.length === 0 && (
+        {/* État vide seulement s'il n'y a aucune activité du tout (voir
+            MealsScreen). */}
+        {!hasActivities && (
           <EmptyState
             message={t('activities.emptyState')}
             actionLabel={t('activities.proposeButton')}

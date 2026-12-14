@@ -1,7 +1,9 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { useRoute, type RouteProp } from '@react-navigation/native';
+import { useIsFocused, useRoute, type RouteProp } from '@react-navigation/native';
 import { CalendarDays, Compass, UtensilsCrossed, Wallet } from 'lucide-react-native';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import ActivitiesScreen from '../features/trips/screens/ActivitiesScreen';
 import ExpensesScreen from '../features/trips/screens/ExpensesScreen';
@@ -21,6 +23,29 @@ const Tab = createBottomTabNavigator<TripTabsParamList>();
 const ICON_SIZE = 22;
 const ICON_STROKE_WIDTH = 1.75;
 
+// Les onglets inactifs restent montés (on garde leur défilement et leurs
+// données) mais sont seulement empilés sous l'onglet affiché : sur le web,
+// la touche Tab et les lecteurs d'écran y entraient encore (tests par
+// agents, 2026-12-14). Un onglet inactif est donc rendu invisible pour le
+// clavier et l'accessibilité : `visibility: hidden` sur le web (garde la
+// position de défilement, contrairement à `display: none`), attributs
+// d'accessibilité sur iOS / Android.
+const HIDDEN_ON_WEB = { visibility: 'hidden' } as unknown as ViewStyle;
+
+function TabScreenLayout({ children }: { children: ReactNode }) {
+  const isFocused = useIsFocused();
+  return (
+    <View
+      style={[styles.tabScreen, !isFocused && Platform.OS === 'web' && HIDDEN_ON_WEB]}
+      aria-hidden={!isFocused}
+      accessibilityElementsHidden={!isFocused}
+      importantForAccessibility={isFocused ? 'auto' : 'no-hide-descendants'}
+    >
+      {children}
+    </View>
+  );
+}
+
 // Remplace l'ancien TripDetailScreen (hub à boutons empilant les écrans) :
 // une fois "dans" un voyage, on navigue entre ses sections via une barre
 // d'onglets fixe — le pattern standard pour des sections sœurs d'un même
@@ -37,6 +62,7 @@ export default function TripTabsNavigator() {
       <Tab.Navigator
         tabBar={(props) => <FloatingTabBar {...props} />}
         screenOptions={{ headerShown: false }}
+        screenLayout={({ children }) => <TabScreenLayout>{children}</TabScreenLayout>}
       >
         <Tab.Screen
           name="Activities"
@@ -80,3 +106,7 @@ export default function TripTabsNavigator() {
     </TripProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  tabScreen: { flex: 1 },
+});

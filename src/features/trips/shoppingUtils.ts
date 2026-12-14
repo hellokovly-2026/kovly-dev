@@ -116,3 +116,14 @@ export function findSimilarIngredientName(name: string, existingNames: string[])
   }
   return null;
 }
+
+// Quantité affichée dans les Courses : on n'achète pas 1,5 oignon ni 1,5
+// boîte, donc pièces, sachets et boîtes sont arrondis à l'unité supérieure ;
+// les poids et volumes gardent 2 décimales, au format de la langue (« 1,5 »
+// en français, pas « 1.5 »).
+const COUNTABLE_UNITS = new Set(['pieces', 'sachet', 'boite']);
+
+export function formatShoppingQty(qty: number, unit: string, locale: string): string {
+  const value = COUNTABLE_UNITS.has(unit) ? Math.ceil(Math.round(qty * 1000) / 1000) : qty;
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
+}

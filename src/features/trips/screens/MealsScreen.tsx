@@ -450,7 +450,10 @@ export default function MealsScreen() {
       {view === 'repas' ? (
         <ScrollView contentContainerStyle={styles.scrollContent}>
 
-          {proposedMeals.length === 0 && (
+          {/* État vide seulement s'il n'y a aucun repas du tout : avec des
+              repas planifiés, il contredisait « Planifiés · N » et doublait
+              le bouton flottant (tests par agents). */}
+          {proposedMeals.length === 0 && plannedMeals.length === 0 && (
             <EmptyState
               message={t('meals.emptyState')}
               actionLabel={t('meals.proposeButton')}
