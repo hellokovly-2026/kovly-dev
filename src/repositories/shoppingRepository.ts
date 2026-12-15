@@ -42,14 +42,25 @@ async function writeDerivedShoppingItemState(
 ): Promise<void> {
   const ref = doc(db, 'trips', tripId, 'shoppingItems', itemId);
   if (currentState) {
-    await updateDoc(ref, patch);
-    return;
+    try {
+      await updateDoc(ref, patch);
+      return;
+    } catch (error) {
+      // L'état affiché peut exister sans document : rayon deviné d'après
+      // le nom (computeShoppingLines, version 1.1.0). updateDoc échoue alors
+      // et la coche ne faisait rien : on crée le document. Les règles sont
+      // évaluées avant de savoir si le document existe : sans document, la
+      // règle « update » (qui lit resource.data) répond « permission-denied »
+      // et non « not-found ». Si le refus est réel, setDoc échouera aussi.
+      const code = (error as { code?: string }).code;
+      if (code !== 'not-found' && code !== 'permission-denied') throw error;
+    }
   }
   await setDoc(ref, {
     manual: false,
-    done: patch.done ?? false,
-    assignedTo: patch.assignedTo ?? null,
-    category: patch.category ?? null,
+    done: patch.done ?? currentState?.done ?? false,
+    assignedTo: patch.assignedTo !== undefined ? patch.assignedTo : (currentState?.assignedTo ?? null),
+    category: patch.category !== undefined ? patch.category : (currentState?.category ?? null),
   });
 }
 

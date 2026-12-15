@@ -1,7 +1,7 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useIsFocused, useRoute, type RouteProp } from '@react-navigation/native';
 import { CalendarDays, Compass, UtensilsCrossed, Wallet } from 'lucide-react-native';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 
@@ -11,6 +11,8 @@ import MealsScreen from '../features/trips/screens/MealsScreen';
 import PlanningScreen from '../features/trips/screens/PlanningScreen';
 import { TripProvider } from '../features/trips/TripContext';
 import FloatingTabBar from './FloatingTabBar';
+import { CreateActionContext, useCreateActionRegistry } from './createAction';
+import { TabBarSpaceContext } from './tabBarSpace';
 import type { AppStackParamList, TripTabsParamList } from './types';
 
 type TripDetailRouteProp = RouteProp<AppStackParamList, 'TripDetail'>;
@@ -56,11 +58,16 @@ export default function TripTabsNavigator() {
   const { t } = useTranslation();
   const route = useRoute<TripDetailRouteProp>();
   const { tripId } = route.params;
+  // Hauteur de la barre flottante, mesurée ; 80 en attendant la mesure.
+  const [tabBarSpace, setTabBarSpace] = useState(100);
+  const createActions = useCreateActionRegistry();
 
   return (
     <TripProvider tripId={tripId}>
+      <TabBarSpaceContext.Provider value={tabBarSpace}>
+      <CreateActionContext.Provider value={createActions}>
       <Tab.Navigator
-        tabBar={(props) => <FloatingTabBar {...props} />}
+        tabBar={(props) => <FloatingTabBar {...props} onHeightChange={setTabBarSpace} />}
         screenOptions={{ headerShown: false }}
         // « Retour » (et le retour Android) quitte le Moment au lieu de
         // repasser par l'onglet Activités (tests par agents).
@@ -106,6 +113,8 @@ export default function TripTabsNavigator() {
           }}
         />
       </Tab.Navigator>
+      </CreateActionContext.Provider>
+      </TabBarSpaceContext.Provider>
     </TripProvider>
   );
 }

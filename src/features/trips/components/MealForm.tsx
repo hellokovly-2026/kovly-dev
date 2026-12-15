@@ -42,6 +42,9 @@ interface MealFormProps {
   // Présent = édition d'un repas existant (préremplit le formulaire) ;
   // absent = proposition d'un nouveau repas.
   initial?: Meal;
+  // Nouveau repas : moment choisi dans le menu du bouton « Proposer un
+  // repas » (Déjeuner / Dîner / Pas d'avis = null).
+  initialPreferredPeriod?: MealPeriodId | null;
   onCancel: () => void;
   onSubmit: (input: CreateMealInput) => Promise<void>;
   onDirtyChange?: (isDirty: boolean, values: CreateMealInput) => void;
@@ -93,6 +96,7 @@ export default function MealForm({
   existingIngredientNames,
   existingIngredientDishes = {},
   initial,
+  initialPreferredPeriod = null,
   onCancel,
   onSubmit,
   onDirtyChange,
@@ -117,7 +121,12 @@ export default function MealForm({
     initial?.ingredients && initial.ingredients.length > 0 ? initial.ingredients : [createEmptyIngredient()]
   );
   const [slotDay, setSlotDay] = useState(initial?.slot?.day ?? '');
-  const [slotPeriod, setSlotPeriod] = useState<MealPeriodId>(initial?.slot?.period ?? 'midi');
+  const [preferredPeriod, setPreferredPeriod] = useState<MealPeriodId | null>(
+    initial ? initial.preferredPeriod : initialPreferredPeriod
+  );
+  // null tant que ni le repas ni le moment souhaité ne disent déjeuner ou
+  // dîner : planifier un jour demande alors de choisir (2026-12-15).
+  const [slotPeriod, setSlotPeriod] = useState<MealPeriodId | null>(initial?.slot?.period ?? null);
   // En édition, les couverts déjà enregistrés font foi : on ne les écrase pas.
   const [servingsTouched, setServingsTouched] = useState(!!initial);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -129,11 +138,13 @@ export default function MealForm({
   // si le jour choisi l'exclut, on bascule sur l'autre créneau.
   const slotPeriods = slotDay ? MEAL_PERIODS.filter((period) => isMealInTrip(trip, slotDay, period)) : MEAL_PERIODS;
   useEffect(() => {
-    if (slotDay && slotPeriods.length > 0 && !slotPeriods.includes(slotPeriod)) setSlotPeriod(slotPeriods[0]);
+    if (!slotDay) return;
+    if (slotPeriod && slotPeriods.length > 0 && !slotPeriods.includes(slotPeriod)) setSlotPeriod(slotPeriods[0]);
+    else if (!slotPeriod && slotPeriods.length === 1) setSlotPeriod(slotPeriods[0]);
   }, [slotDay, slotPeriods, slotPeriod]);
 
   const slotPresent = useMemo(
-    () => (slotDay ? presentMembers(members, slotDay, slotPeriod) : null),
+    () => (slotDay && slotPeriod ? presentMembers(members, slotDay, slotPeriod) : null),
     [members, slotDay, slotPeriod]
   );
 
@@ -157,7 +168,8 @@ export default function MealForm({
       ingredients: ingredients
         .filter((ingredient) => ingredient.name.trim().length > 0)
         .map((ingredient) => ({ ...ingredient, name: ingredient.name.trim() })),
-      slot: slotDay ? { day: slotDay, period: slotPeriod } : null,
+      slot: slotDay && slotPeriod ? { day: slotDay, period: slotPeriod } : null,
+      preferredPeriod,
     };
   }
 
@@ -176,14 +188,19 @@ export default function MealForm({
         initialIngredients
       ) ||
       slotDay !== (initial?.slot?.day ?? '') ||
-      (slotDay !== '' && slotPeriod !== (initial?.slot?.period ?? 'midi'));
+      (slotDay !== '' && slotPeriod !== (initial?.slot?.period ?? null)) ||
+      preferredPeriod !== (initial ? initial.preferredPeriod : initialPreferredPeriod);
     onDirtyChange(isDirty, buildInput());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [title, course, servings, recipeServings, recipeUrl, cooks, ingredients, slotDay, slotPeriod]);
+  }, [title, course, servings, recipeServings, recipeUrl, cooks, ingredients, slotDay, slotPeriod, preferredPeriod]);
 
   async function handleSubmit() {
     if (!title.trim()) {
       setErrorMessage(t('meals.errors.missingTitle'));
+      return;
+    }
+    if (slotDay && !slotPeriod) {
+      setErrorMessage(t('meals.errors.missingPeriod'));
       return;
     }
     // Une ligne d'ingrédient sans nom est juste une ligne vide non utilisée
@@ -244,7 +261,7 @@ export default function MealForm({
 
       <KeyboardAwareScrollView
         contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
+        keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         enableOnAndroid
         extraScrollHeight={24}
         keyboardOpeningTime={0}>
@@ -271,6 +288,32 @@ export default function MealForm({
           />
 
           <MealCourseChipPicker label={t('meals.courseLabel')} value={course} onChange={setCourse} />
+
+          {/* Moment souhaité, tant que le repas n'est pas planifié : une
+              fois un jour choisi, c'est Déjeuner/Dîner du créneau qui compte. */}
+          {!slotDay && (
+            <View style={styles.preferredSection}>
+              <Text style={styles.sectionLabel}>{t('meals.preferredLabel')}</Text>
+              <View style={styles.chipRow}>
+                {([...MEAL_PERIODS, null] as (MealPeriodId | null)[]).map((period) => {
+                  const isSelected = preferredPeriod === period;
+                  return (
+                    <Tappable
+                      key={period ?? 'none'}
+                      onPress={() => setPreferredPeriod(period)}
+                      style={[styles.periodChip, isSelected && styles.chipSelected]}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: isSelected }}
+                    >
+                      <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
+                        {period ? t(`meals.periods.${period}`) : t('meals.noPreference')}
+                      </Text>
+                    </Tappable>
+                  );
+                })}
+              </View>
+            </View>
+          )}
 
           <View style={styles.servingsRow}>
             <View style={styles.servingsField}>
@@ -345,7 +388,11 @@ export default function MealForm({
             <DayPicker
               days={tripDays}
               selectedDay={slotDay}
-              onSelectDay={setSlotDay}
+              onSelectDay={(day) => {
+                setSlotDay(day);
+                // Le moment souhaité présélectionne Déjeuner ou Dîner.
+                if (day && !slotPeriod && preferredPeriod) setSlotPeriod(preferredPeriod);
+              }}
               locale={i18n.language}
               unplannedLabel={t('activities.slotUnplanned')}
             />
@@ -484,6 +531,7 @@ const styles = StyleSheet.create({
   slotSection: { marginBottom: spacing.md },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   periodRow: { marginTop: spacing.sm },
+  preferredSection: { marginBottom: spacing.md },
   presentRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: spacing.sm },
   presentAvatars: { flexDirection: 'row' },
   presentAvatar: { borderRadius: radii.full, borderWidth: 1.5, borderColor: colors.background },

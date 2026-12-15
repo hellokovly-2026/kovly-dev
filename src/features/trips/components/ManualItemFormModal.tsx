@@ -127,7 +127,7 @@ export default function ManualItemFormModal({
               </Tappable>
             </View>
 
-            <ScrollView keyboardShouldPersistTaps="handled">
+            <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
               <RequiredLegend />
               <TextField
                 label={t('shopping.manualItemNameLabel')}

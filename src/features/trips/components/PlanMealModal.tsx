@@ -34,7 +34,7 @@ export default function PlanMealModal({
 }: PlanMealModalProps) {
   const { t, i18n } = useTranslation();
   const [selectedDay, setSelectedDay] = useState('');
-  const [selectedPeriod, setSelectedPeriod] = useState<MealPeriodId>('midi');
+  const [selectedPeriod, setSelectedPeriod] = useState<MealPeriodId | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   // Décochée par défaut : ajuster les couverts aux présents reste un choix
   // explicite, pour ne pas écraser un nombre saisi à la main en
@@ -46,7 +46,9 @@ export default function PlanMealModal({
   useEffect(() => {
     if (!meal) return;
     setSelectedDay(meal.slot?.day ?? toDayKey(tripDays[0] ?? trip.startDate));
-    setSelectedPeriod(meal.slot?.period ?? 'midi');
+    // Moment souhaité à la proposition (« Plutôt dîner ») présélectionné ;
+    // sans avis, rien : on choisit Déjeuner ou Dîner (2026-12-15).
+    setSelectedPeriod(meal.slot?.period ?? meal.preferredPeriod ?? null);
     setAdjustServings(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [meal]);
@@ -54,16 +56,19 @@ export default function PlanMealModal({
   // Jour d'arrivée / de départ : seul le créneau compris dans le voyage.
   const periods = selectedDay ? MEAL_PERIODS.filter((period) => isMealInTrip(trip, selectedDay, period)) : MEAL_PERIODS;
   useEffect(() => {
-    if (selectedDay && periods.length > 0 && !periods.includes(selectedPeriod)) setSelectedPeriod(periods[0]);
+    if (!selectedDay) return;
+    if (selectedPeriod && periods.length > 0 && !periods.includes(selectedPeriod)) setSelectedPeriod(periods[0]);
+    else if (!selectedPeriod && periods.length === 1) setSelectedPeriod(periods[0]);
   }, [selectedDay, periods, selectedPeriod]);
 
   const present = useMemo(
-    () => (selectedDay ? presentMembers(members, selectedDay, selectedPeriod) : []),
+    () => (selectedDay && selectedPeriod ? presentMembers(members, selectedDay, selectedPeriod) : []),
     [members, selectedDay, selectedPeriod]
   );
   const canAdjust = !!meal && members.length > 0 && present.length > 0 && present.length !== meal.servings;
 
   async function handleSave() {
+    if (!selectedPeriod) return;
     setIsSubmitting(true);
     try {
       await onSubmit(
@@ -147,7 +152,7 @@ export default function PlanMealModal({
 
           <Pressable
             onPress={() => void handleSave()}
-            disabled={isSubmitting}
+            disabled={isSubmitting || !selectedPeriod}
             style={({ pressed }) => [styles.saveButton, (pressed || isSubmitting) && styles.saveButtonPressed]}
             accessibilityRole="button"
           >

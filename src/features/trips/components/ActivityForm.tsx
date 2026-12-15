@@ -169,7 +169,7 @@ export default function ActivityForm({
 
       <KeyboardAwareScrollView
         contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
+        keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         enableOnAndroid
         extraScrollHeight={24}
         keyboardOpeningTime={0}>

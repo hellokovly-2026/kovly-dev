@@ -4,6 +4,7 @@ import { type LayoutChangeEvent, ScrollView, StyleSheet, Text, View } from 'reac
 import Tappable from '../../../components/Tappable';
 import { colors, radii, readableTextOn, spacing, typography } from '../../../theme';
 import { formatDayNumber, formatTimeOfDay, formatWeekdayShort, toDayKey } from '../utils';
+import { useTabBarSpace } from '../../../navigation/tabBarSpace';
 
 // Un bloc du calendrier, quelle que soit sa nature (activité, créneau de
 // repas…) : l'écran appelant traduit ses données dans ce format.
@@ -100,6 +101,7 @@ function layoutDayEvents(dayEvents: CalendarEvent[]): PositionedEvent[] {
 }
 
 export default function WeekCalendar({ days, eventsByDay, locale }: WeekCalendarProps) {
+  const tabBarSpace = useTabBarSpace();
   const [containerWidth, setContainerWidth] = useState(FALLBACK_CONTAINER_WIDTH);
 
   function handleLayout(event: LayoutChangeEvent) {
@@ -152,7 +154,12 @@ export default function WeekCalendar({ days, eventsByDay, locale }: WeekCalendar
             ))}
           </View>
 
-          <ScrollView ref={verticalScrollRef} style={styles.verticalScroll} nestedScrollEnabled>
+          <ScrollView
+            ref={verticalScrollRef}
+            style={styles.verticalScroll}
+            contentContainerStyle={{ paddingBottom: tabBarSpace }}
+            nestedScrollEnabled
+          >
             <View style={styles.gridRow}>
               <View style={styles.hourColumn}>
                 {hours.map((hour) => (

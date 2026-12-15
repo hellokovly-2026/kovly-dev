@@ -74,6 +74,7 @@ export default function TextField({
         {isPassword && (
           <Tappable
             onPress={() => setIsPasswordVisible((visible) => !visible)}
+            keepKeyboard
             hitSlop={10}
             accessibilityRole="button"
             accessibilityLabel={isPasswordVisible ? hidePasswordLabel : showPasswordLabel}

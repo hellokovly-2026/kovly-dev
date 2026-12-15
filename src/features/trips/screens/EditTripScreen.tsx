@@ -139,7 +139,7 @@ export default function EditTripScreen() {
         <ActivityIndicator style={styles.loader} color={colors.primary} />
       ) : (
         <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+          <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
             <RequiredLegend />
             {errorMessage && <FormErrorBanner message={errorMessage} />}
 

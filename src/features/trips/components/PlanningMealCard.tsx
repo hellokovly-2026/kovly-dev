@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors, radii, spacing, typography } from '../../../theme';
-import { MEAL_COLOR, MEAL_COURSES, MEAL_PERIOD_TIMES, type Meal, type MealPeriodId } from '../../../types/meal';
+import { MEAL_COURSE_COLORS, MEAL_COLOR, MEAL_COURSES, MEAL_PERIOD_TIMES, type Meal, type MealPeriodId } from '../../../types/meal';
 import { formatTimeOfDay } from '../utils';
 
 interface PlanningMealCardProps {
@@ -59,8 +59,8 @@ export default function PlanningMealCard({
           accessibilityRole="button"
           accessibilityLabel={`${t(`meals.courses.${meal.course}`)} : ${meal.title}`}
         >
-          <View style={styles.courseTag}>
-            <Text style={styles.courseText}>{t(`meals.courses.${meal.course}`)}</Text>
+          <View style={[styles.courseTag, { backgroundColor: `${MEAL_COURSE_COLORS[meal.course]}1A` }]}>
+            <Text style={[styles.courseText, { color: MEAL_COURSE_COLORS[meal.course] }]}>{t(`meals.courses.${meal.course}`)}</Text>
           </View>
           <View style={styles.mealText}>
             <Text style={styles.mealTitle} numberOfLines={1}>

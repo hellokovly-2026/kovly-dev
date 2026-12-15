@@ -1,15 +1,16 @@
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import * as Clipboard from 'expo-clipboard';
-import { Check, ChevronLeft, Copy, Share2 } from 'lucide-react-native';
+import { CalendarDays, Check, ChevronLeft, Copy, Share2, TriangleAlert } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Animated, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import Tappable from '../../../components/Tappable';
 import type { AppStackParamList } from '../../../navigation/types';
-import { getTrip } from '../../../repositories/tripRepository';
+import { getTrip, getTripMembers } from '../../../repositories/tripRepository';
+import { formatDateRange } from '../utils';
 import { colors, radii, spacing, typography } from '../../../theme';
 
 type InviteRouteProp = RouteProp<AppStackParamList, 'Invite'>;
@@ -29,20 +30,29 @@ function buildInviteLink(tripId: string): string {
 const TOAST_VISIBLE_MS = 1600;
 
 export default function InviteScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigation = useNavigation<InviteNavigationProp>();
   const route = useRoute<InviteRouteProp>();
   const { tripId } = route.params;
 
   const [tripName, setTripName] = useState<string | null>(null);
+  const [tripDates, setTripDates] = useState<{ start: Date; end: Date } | null>(null);
+  const [memberCount, setMemberCount] = useState<number | null>(null);
   const [isToastVisible, setIsToastVisible] = useState(false);
   const toastOpacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     let isMounted = true;
     void getTrip(tripId).then((trip) => {
-      if (isMounted && trip) setTripName(trip.name);
+      if (!isMounted || !trip) return;
+      setTripName(trip.name);
+      setTripDates({ start: trip.startDate, end: trip.endDate });
     });
+    void getTripMembers(tripId)
+      .then((members) => {
+        if (isMounted) setMemberCount(members.length);
+      })
+      .catch(() => {});
     return () => {
       isMounted = false;
     };
@@ -61,12 +71,15 @@ export default function InviteScreen() {
   }
 
   // Feuille de partage du téléphone (WhatsApp, Messages…), comme le montre
-  // le tutoriel (tests par agents, U-2). Sur iOS le lien passe en `url`
-  // (sinon il apparaît deux fois) ; là où le partage n'existe pas (web sans
-  // navigator.share), on copie le lien à la place.
+  // le tutoriel (tests par agents, U-2), avec un petit message qui dit d'où
+  // vient le lien et quoi en faire : le toucher n'ouvre pas encore l'app
+  // (texte validé par Anaïs, 2026-12-14). Le lien est dans le message, pas
+  // en `url` à part, sinon il apparaît deux fois sur iOS. Là où le partage
+  // n'existe pas (web sans navigator.share), on copie le lien à la place.
   async function handleShare() {
+    const message = tripName ? t('invite.shareMessage', { tripName, link }) : link;
     try {
-      await Share.share(Platform.OS === 'ios' ? { url: link } : { message: link });
+      await Share.share({ message });
     } catch {
       await handleCopy();
     }
@@ -95,11 +108,7 @@ export default function InviteScreen() {
 
         <Text style={styles.title}>{t('invite.title')}</Text>
 
-        {tripName ? (
-          <Text style={styles.message}>{t('invite.readyMessage', { tripName })}</Text>
-        ) : (
-          <ActivityIndicator color={colors.primary} style={styles.messageLoading} />
-        )}
+        <Text style={styles.message}>{t('invite.howToJoin')}</Text>
 
         <Text style={styles.linkLabel}>{t('invite.linkLabel')}</Text>
         <View style={styles.linkBox}>
@@ -128,6 +137,26 @@ export default function InviteScreen() {
             <Text style={styles.copyButtonText}>{t('invite.copyButton')}</Text>
           </Pressable>
         </View>
+
+        {/* Le lien n'ouvre pas encore l'app tout seul (pas de lien
+            universel) : on le dit ici, comme dans le message partagé
+            (textes validés par Anaïs, 2026-12-15). */}
+        <View style={styles.notice}>
+          <TriangleAlert size={16} color={colors.warning} />
+          <Text style={styles.noticeText}>{t('invite.pasteNotice')}</Text>
+        </View>
+
+        {tripDates ? (
+          <View style={styles.summaryRow}>
+            <CalendarDays size={15} color={colors.textSecondary} />
+            <Text style={styles.summaryText}>
+              {formatDateRange(tripDates.start, tripDates.end, i18n.language)}
+              {memberCount !== null ? ` · ${t('joinTrip.membersCount', { count: memberCount })}` : ''}
+            </Text>
+          </View>
+        ) : (
+          <ActivityIndicator color={colors.primary} style={styles.messageLoading} />
+        )}
 
         <Pressable
           onPress={handleEnterTrip}
@@ -195,8 +224,21 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xl,
     alignSelf: 'stretch',
   },
-  linkActions: { flexDirection: 'row', gap: spacing.sm, alignSelf: 'stretch' },
-  linkAction: { flex: 1, alignSelf: 'auto' },
+  linkActions: { flexDirection: 'row', gap: spacing.sm, alignSelf: 'stretch', marginBottom: spacing.md },
+  linkAction: { flex: 1, alignSelf: 'auto', marginBottom: 0 },
+  notice: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    alignItems: 'flex-start',
+    alignSelf: 'stretch',
+    backgroundColor: colors.warningSoft,
+    borderRadius: radii.md,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+  },
+  noticeText: { ...typography.caption, color: colors.warning, flex: 1 },
+  summaryRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: spacing.lg },
+  summaryText: { ...typography.caption, color: colors.textSecondary },
   copyButtonPressed: { opacity: 0.85 },
   copyButtonText: { ...typography.bodyMedium, color: colors.textPrimary },
   primaryButton: {

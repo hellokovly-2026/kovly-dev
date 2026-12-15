@@ -18,6 +18,7 @@ import type { TripTabsParamList } from '../../../navigation/types';
 import { setTripExpensesLink, subscribeToTrip } from '../../../repositories/tripRepository';
 import { colors, radii, spacing, typography } from '../../../theme';
 import type { Trip } from '../../../types/trip';
+import { useTabBarSpace } from '../../../navigation/tabBarSpace';
 
 type ExpensesRouteProp = RouteProp<TripTabsParamList, 'Expenses'>;
 type ExpensesNavigationProp = BottomTabNavigationProp<TripTabsParamList, 'Expenses'>;
@@ -45,6 +46,7 @@ function displayHost(link: string): string {
 // le modifier ou le retirer (voir firestore.rules).
 export default function ExpensesScreen() {
   const { t } = useTranslation();
+  const tabBarSpace = useTabBarSpace();
   const navigation = useNavigation<ExpensesNavigationProp>();
   const route = useRoute<ExpensesRouteProp>();
   const { tripId } = route.params;
@@ -131,7 +133,7 @@ export default function ExpensesScreen() {
       {!isLoaded ? (
         <ActivityIndicator style={styles.loader} color={colors.primary} />
       ) : (
-        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: spacing.xl * 2 + tabBarSpace }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           <View style={styles.heroIcon}>
             <Wallet size={28} color={colors.primary} />
           </View>

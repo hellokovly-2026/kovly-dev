@@ -19,6 +19,7 @@ import type {
   Meal,
   MealCourseId,
   MealIngredient,
+  MealPeriodId,
   MealSlot,
   MealVote,
   MealVoteValue,
@@ -47,6 +48,7 @@ function mealFromFirestore(id: string, data: Record<string, unknown>): Meal {
       category: normalizeShoppingCategory(ingredient.category),
     })),
     slot: (data.slot as MealSlot | null) ?? null,
+    preferredPeriod: data.preferredPeriod === 'midi' || data.preferredPeriod === 'soir' ? (data.preferredPeriod as MealPeriodId) : null,
     proposedBy: data.proposedBy as string,
     proposedByName: data.proposedByName as string,
     proposedAt: timestampToDate(data.proposedAt),
@@ -79,6 +81,7 @@ export async function createMeal(
     cooks: input.cooks ?? [],
     ingredients: input.ingredients,
     slot: input.slot ?? null,
+    preferredPeriod: input.preferredPeriod ?? null,
     proposedBy: uid,
     proposedByName,
     proposedAt: serverTimestamp(),
@@ -145,6 +148,7 @@ export async function updateMeal(
     cooks: input.cooks ?? [],
     ingredients: input.ingredients,
     slot: input.slot ?? null,
+    preferredPeriod: input.preferredPeriod ?? null,
   };
   const patch = base
     ? Object.fromEntries(

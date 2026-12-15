@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react-native';
 import { StyleSheet, Text } from 'react-native';
 
 import { colors, radii, spacing, typography } from '../theme';
+import { useTabBarSpace } from '../navigation/tabBarSpace';
 import { useToastClearance } from './FeedbackProvider';
 import Tappable from './Tappable';
 
@@ -20,8 +21,10 @@ export const FLOATING_ADD_BUTTON_SPACE = 88;
 export default function FloatingAddButton({ label, onPress }: FloatingAddButtonProps) {
   // Les messages (toasts) s'affichent au-dessus du bouton, pas dessus.
   useToastClearance(FLOATING_ADD_BUTTON_SPACE - spacing.md);
+  // Au-dessus de la barre d'onglets, qui flotte sur le contenu.
+  const tabBarSpace = useTabBarSpace();
   return (
-    <Tappable onPress={onPress} style={styles.button} accessibilityRole="button" accessibilityLabel={label}>
+    <Tappable onPress={onPress} style={[styles.button, { bottom: spacing.md + tabBarSpace }]} accessibilityRole="button" accessibilityLabel={label}>
       <Plus size={20} color={colors.surface} strokeWidth={2.25} />
       <Text style={styles.label}>{label}</Text>
     </Tappable>

@@ -8,7 +8,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useFeedback } from '../../../components/FeedbackProvider';
 import EmptyState from '../../../components/EmptyState';
-import FloatingAddButton, { FLOATING_ADD_BUTTON_SPACE } from '../../../components/FloatingAddButton';
 import Tappable from '../../../components/Tappable';
 import TripHeader from '../components/TripHeader';
 
@@ -35,6 +34,7 @@ import {
   MEAL_PERIODS,
   type CreateMealInput,
   type Meal,
+  type MealPeriodId,
   type MealSlot,
   type MealVoteValue,
   type ShoppingUnit,
@@ -44,6 +44,7 @@ import type { Member, Trip } from '../../../types/trip';
 import ManualItemFormModal, { type ManualItemInput } from '../components/ManualItemFormModal';
 import MealCard from '../components/MealCard';
 import MealForm from '../components/MealForm';
+import ProposeMealMenu from '../components/ProposeMealMenu';
 import MemberAvatar from '../components/MemberAvatar';
 import ShoppingAssignModal from '../components/ShoppingAssignModal';
 import ShoppingCategoryGroup from '../components/ShoppingCategoryGroup';
@@ -53,6 +54,10 @@ import type { TripMealBounds } from '../presence';
 import { buildIngredientDishes } from '../recipeImport';
 import { computeShoppingLines } from '../shoppingUtils';
 import { getUserDisplayName } from '../utils';
+import FadeInItem from '../../../components/FadeInItem';
+import { animateNextLayout } from '../../../components/animateLayout';
+import { useCreateAction } from '../../../navigation/createAction';
+import { useTabBarSpace } from '../../../navigation/tabBarSpace';
 
 type MealsRouteProp = RouteProp<TripTabsParamList, 'Meals'>;
 // Typée contre la pile racine (pas la liste des onglets) car cet écran doit
@@ -86,6 +91,7 @@ function mealVoteScore(meal: Meal): number {
 // references/vacances-copains/App.jsx.
 export default function MealsScreen() {
   const { t } = useTranslation();
+  const tabBarSpace = useTabBarSpace();
   const navigation = useNavigation<MealsNavigationProp>();
   const route = useRoute<MealsRouteProp>();
   const { tripId } = route.params;
@@ -94,6 +100,8 @@ export default function MealsScreen() {
 
   const [view, setView] = useState<MealsView>('repas');
   const [repasMode, setRepasMode] = useState<RepasMode>('list');
+  const [isProposeMenuOpen, setIsProposeMenuOpen] = useState(false);
+  const [newMealPeriod, setNewMealPeriod] = useState<MealPeriodId | null>(null);
   const [trip, setTrip] = useState<Trip | null>(null);
   const [meals, setMeals] = useState<Meal[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
@@ -103,6 +111,20 @@ export default function MealsScreen() {
   const [assignTarget, setAssignTarget] = useState<DisplayRow | null>(null);
   const [categoryTarget, setCategoryTarget] = useState<DisplayRow | null>(null);
   const [manualItemTarget, setManualItemTarget] = useState<'add' | ShoppingItem | null>(null);
+  // Bouton + de la barre du bas : un repas côté Repas (menu Déjeuner /
+  // Dîner / Pas d'avis), un article côté Courses.
+  useCreateAction(
+    'Meals',
+    view === 'repas' ? t('meals.proposeButton') : t('shopping.addManualItemTitle'),
+    () => {
+      if (view === 'repas') {
+        setRepasMode('list');
+        setIsProposeMenuOpen(true);
+      } else {
+        setManualItemTarget('add');
+      }
+    }
+  );
   const [bulkAssignCategoryId, setBulkAssignCategoryId] = useState<string | null>(null);
   // Rayons dépliés : tout est replié en arrivant sur Courses, pour voir
   // d'un coup d'œil la liste des rayons et ce qui reste dans chacun.
@@ -194,6 +216,7 @@ export default function MealsScreen() {
   );
 
   function toggleMealSection(section: MealSectionId) {
+    animateNextLayout();
     setCollapsedMealSections((current) => {
       const next = new Set(current);
       if (next.has(section)) {
@@ -299,12 +322,15 @@ export default function MealsScreen() {
   }
 
   function handleToggleDone(row: DisplayRow) {
+    animateNextLayout();
     if (row.isManual) {
       const item = findManualItem(row.id);
       if (!item) return;
-      void updateManualShoppingItem(tripId, row.id, { done: !item.done });
+      updateManualShoppingItem(tripId, row.id, { done: !item.done }).catch(() => showToast(t('toast.error'), 'error'));
     } else {
-      void toggleShoppingItemDone(tripId, row.id, findDerivedState(row.id));
+      toggleShoppingItemDone(tripId, row.id, findDerivedState(row.id)).catch(() =>
+        showToast(t('toast.error'), 'error')
+      );
     }
   }
 
@@ -355,6 +381,7 @@ export default function MealsScreen() {
   }
 
   function toggleCategoryExpanded(categoryId: string) {
+    animateNextLayout();
     setExpandedCategories((current) => {
       const next = new Set(current);
       if (next.has(categoryId)) next.delete(categoryId);
@@ -367,6 +394,7 @@ export default function MealsScreen() {
   const allExpanded = visibleCategoryIds.every((id) => expandedCategories.has(id));
 
   function toggleAllCategories() {
+    animateNextLayout();
     setExpandedCategories(allExpanded ? new Set() : new Set(visibleCategoryIds));
   }
 
@@ -414,6 +442,7 @@ export default function MealsScreen() {
         members={members}
         existingIngredientNames={existingIngredientNames}
         existingIngredientDishes={existingIngredientDishes}
+        initialPreferredPeriod={newMealPeriod}
         onCancel={() => setRepasMode('list')}
         onSubmit={handleCreateMeal}
       />
@@ -448,7 +477,7 @@ export default function MealsScreen() {
       </View>
 
       {view === 'repas' ? (
-        <ScrollView contentContainerStyle={styles.scrollContent}>
+        <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: spacing.lg + tabBarSpace }]}>
 
           {/* État vide seulement s'il n'y a aucun repas du tout : avec des
               repas planifiés, il contredisait « Planifiés · N » et doublait
@@ -457,7 +486,7 @@ export default function MealsScreen() {
             <EmptyState
               message={t('meals.emptyState')}
               actionLabel={t('meals.proposeButton')}
-              onAction={() => setRepasMode('create')}
+              onAction={() => setIsProposeMenuOpen(true)}
             />
           )}
 
@@ -483,21 +512,22 @@ export default function MealsScreen() {
             <>
 
               {user &&
-                proposedMeals.map((meal) => (
-                  <MealCard
-                    key={meal.id}
-                    tripId={tripId}
-                    meal={meal}
-                    members={membersByUid}
-                    currentUid={user.uid}
-                    isNew={false}
-                    shoppingProgress={shoppingProgressByMealId.get(meal.id) ?? null}
-                    trip={mealTrip}
-                    onPress={handleOpenMeal}
-                    onVote={handleVote}
-                    onPlan={handlePlan}
-                    onOpenShopping={() => openShopping()}
-                  />
+                proposedMeals.map((meal, index) => (
+                  <FadeInItem key={meal.id} index={index}>
+                    <MealCard
+                      tripId={tripId}
+                      meal={meal}
+                      members={membersByUid}
+                      currentUid={user.uid}
+                      isNew={false}
+                      shoppingProgress={shoppingProgressByMealId.get(meal.id) ?? null}
+                      trip={mealTrip}
+                      onPress={handleOpenMeal}
+                      onVote={handleVote}
+                      onPlan={handlePlan}
+                      onOpenShopping={() => openShopping()}
+                    />
+                  </FadeInItem>
                 ))}
             </>
           )}
@@ -522,27 +552,28 @@ export default function MealsScreen() {
 
               {!collapsedMealSections.has('planned') &&
                 user &&
-                plannedMeals.map((meal) => (
-                  <MealCard
-                    key={meal.id}
-                    tripId={tripId}
-                    meal={meal}
-                    members={membersByUid}
-                    currentUid={user.uid}
-                    isNew={false}
-                    shoppingProgress={shoppingProgressByMealId.get(meal.id) ?? null}
-                    trip={mealTrip}
-                    onPress={handleOpenMeal}
-                    onVote={handleVote}
-                    onPlan={handlePlan}
-                    onOpenShopping={() => openShopping()}
-                  />
+                plannedMeals.map((meal, index) => (
+                  <FadeInItem key={meal.id} index={index}>
+                    <MealCard
+                      tripId={tripId}
+                      meal={meal}
+                      members={membersByUid}
+                      currentUid={user.uid}
+                      isNew={false}
+                      shoppingProgress={shoppingProgressByMealId.get(meal.id) ?? null}
+                      trip={mealTrip}
+                      onPress={handleOpenMeal}
+                      onVote={handleVote}
+                      onPlan={handlePlan}
+                      onOpenShopping={() => openShopping()}
+                    />
+                  </FadeInItem>
                 ))}
             </>
           )}
         </ScrollView>
       ) : (
-        <ScrollView contentContainerStyle={styles.scrollContent}>
+        <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: spacing.lg + tabBarSpace }]}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.personFilterRow}>
             <Tappable
               onPress={() => setPersonFilter((current) => (current === 'unassigned' ? null : 'unassigned'))}
@@ -581,50 +612,53 @@ export default function MealsScreen() {
             </Tappable>
           </View>
 
-          {[...SHOPPING_CATEGORIES.map((c) => c.id), 'uncategorized'].map((categoryId) => {
+          {[...SHOPPING_CATEGORIES.map((c) => c.id), 'uncategorized']
+            .filter((categoryId) => (rowsByCategory.get(categoryId)?.length ?? 0) > 0)
+            .map((categoryId, index) => {
             const rows = rowsByCategory.get(categoryId);
             if (!rows || rows.length === 0) return null;
             const category = SHOPPING_CATEGORIES.find((c) => c.id === categoryId);
             const doneCount = rows.filter((row) => row.done).length;
 
             return (
-              <ShoppingCategoryGroup
-                key={categoryId}
-                category={category?.id ?? null}
-                label={category ? t(`shopping.categories.${category.id}`) : t('shopping.categories.uncategorized')}
-                doneCount={doneCount}
-                totalCount={rows.length}
-                isExpanded={expandedCategories.has(categoryId)}
-                onToggleExpanded={() => toggleCategoryExpanded(categoryId)}
-                onBulkAssignPress={() => setBulkAssignCategoryId(categoryId)}
-              >
-                {rows.map((row) => (
-                  <ShoppingLineRow
-                    key={row.id}
-                    name={row.name}
-                    qty={row.qty}
-                    unit={row.unit}
-                    done={row.done}
-                    assignedMember={row.assignedTo ? (membersByUid[row.assignedTo] ?? null) : null}
-                    category={row.category}
-                    isManual={row.isManual}
-                    dishes={row.dishes}
-                    onToggleDone={() => handleToggleDone(row)}
-                    onAssignPress={() => setAssignTarget(row)}
-                    onCategoryPress={() => setCategoryTarget(row)}
-                    onOpenDish={(mealId) => navigation.navigate('MealDetail', { tripId, mealId })}
-                    onEdit={
-                      row.isManual
-                        ? () => {
-                            const item = findManualItem(row.id);
-                            if (item) setManualItemTarget(item);
-                          }
-                        : undefined
-                    }
-                    onDelete={row.isManual ? () => void handleDeleteManualItem(row.id) : undefined}
-                  />
-                ))}
-              </ShoppingCategoryGroup>
+              <FadeInItem key={categoryId} index={index}>
+                <ShoppingCategoryGroup
+                  category={category?.id ?? null}
+                  label={category ? t(`shopping.categories.${category.id}`) : t('shopping.categories.uncategorized')}
+                  doneCount={doneCount}
+                  totalCount={rows.length}
+                  isExpanded={expandedCategories.has(categoryId)}
+                  onToggleExpanded={() => toggleCategoryExpanded(categoryId)}
+                  onBulkAssignPress={() => setBulkAssignCategoryId(categoryId)}
+                >
+                  {rows.map((row) => (
+                    <ShoppingLineRow
+                      key={row.id}
+                      name={row.name}
+                      qty={row.qty}
+                      unit={row.unit}
+                      done={row.done}
+                      assignedMember={row.assignedTo ? (membersByUid[row.assignedTo] ?? null) : null}
+                      category={row.category}
+                      isManual={row.isManual}
+                      dishes={row.dishes}
+                      onToggleDone={() => handleToggleDone(row)}
+                      onAssignPress={() => setAssignTarget(row)}
+                      onCategoryPress={() => setCategoryTarget(row)}
+                      onOpenDish={(mealId) => navigation.navigate('MealDetail', { tripId, mealId })}
+                      onEdit={
+                        row.isManual
+                          ? () => {
+                              const item = findManualItem(row.id);
+                              if (item) setManualItemTarget(item);
+                            }
+                          : undefined
+                      }
+                      onDelete={row.isManual ? () => void handleDeleteManualItem(row.id) : undefined}
+                    />
+                  ))}
+                </ShoppingCategoryGroup>
+              </FadeInItem>
             );
           })}
 
@@ -677,10 +711,15 @@ export default function MealsScreen() {
         onSubmit={handleManualItemSubmit}
       />
 
-      {/* Liste vide : l'état vide porte déjà l'action, pas de doublon. */}
-      {view === 'repas' && proposedMeals.length + plannedMeals.length > 0 && (
-        <FloatingAddButton label={t('meals.proposeButton')} onPress={() => setRepasMode('create')} />
-      )}
+      <ProposeMealMenu
+        visible={view === 'repas' && isProposeMenuOpen}
+        onClose={() => setIsProposeMenuOpen(false)}
+        onChoose={(period) => {
+          setNewMealPeriod(period);
+          setIsProposeMenuOpen(false);
+          setRepasMode('create');
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -699,7 +738,7 @@ const styles = StyleSheet.create({
   segmentButtonSelected: { backgroundColor: colors.surface, shadowColor: colors.shadow, shadowOpacity: 0.1, shadowRadius: 6 },
   segmentText: { ...typography.bodyMedium, color: colors.textSecondary },
   segmentTextSelected: { color: colors.textPrimary },
-  scrollContent: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: FLOATING_ADD_BUTTON_SPACE },
+  scrollContent: { padding: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.lg },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',

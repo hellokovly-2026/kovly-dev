@@ -8,7 +8,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useFeedback } from '../../../components/FeedbackProvider';
 import EmptyState from '../../../components/EmptyState';
-import FloatingAddButton, { FLOATING_ADD_BUTTON_SPACE } from '../../../components/FloatingAddButton';
 import Tappable from '../../../components/Tappable';
 import TripHeader from '../components/TripHeader';
 import { groupPlannedMeals } from '../mealSlots';
@@ -38,6 +37,10 @@ import ActivityCard from '../components/ActivityCard';
 import ActivityFilters from '../components/ActivityFilters';
 import ActivityForm from '../components/ActivityForm';
 import { findConflicts, getUserDisplayName } from '../utils';
+import FadeInItem from '../../../components/FadeInItem';
+import { animateNextLayout } from '../../../components/animateLayout';
+import { useCreateAction } from '../../../navigation/createAction';
+import { useTabBarSpace } from '../../../navigation/tabBarSpace';
 
 type SectionId = 'proposed' | 'planned';
 
@@ -54,6 +57,9 @@ function totalVotes(activity: Activity): number {
 
 export default function ActivitiesScreen() {
   const { t } = useTranslation();
+  const tabBarSpace = useTabBarSpace();
+  // Bouton + de la barre du bas.
+  useCreateAction('Activities', t('activities.proposeButton'), () => setMode('create'));
   const navigation = useNavigation<ActivitiesNavigationProp>();
   const route = useRoute<ActivitiesRouteProp>();
   const { tripId } = route.params;
@@ -170,6 +176,7 @@ export default function ActivitiesScreen() {
   );
 
   function toggleSection(section: SectionId) {
+    animateNextLayout();
     setCollapsedSections((current) => {
       const next = new Set(current);
       if (next.has(section)) {
@@ -233,7 +240,7 @@ export default function ActivitiesScreen() {
     <SafeAreaView style={styles.container} edges={['top']}>
       <TripHeader tripId={tripId} sectionTitle={t('activities.title')} tip="activities" />
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: spacing.lg + tabBarSpace }]}>
         {/* Filtrer une liste vide n'a pas de sens : filtres masqués. */}
         {hasActivities && (
           <ActivityFilters
@@ -279,20 +286,21 @@ export default function ActivitiesScreen() {
             )}
 
             {user &&
-              filteredProposedActivities.map((activity) => (
-                <ActivityCard
-                  key={activity.id}
-                  tripId={tripId}
-                  activity={activity}
-                  members={membersByUid}
-                  currentUid={user.uid}
-                  isNew={isNewProposal(activity)}
-                  tripStartDate={tripStartDate}
-                  tripEndDate={tripEndDate}
-                  onPress={handleOpenDetail}
-                  onVote={handleVote}
-                  onPlan={handlePlan}
-                />
+              filteredProposedActivities.map((activity, index) => (
+                <FadeInItem key={activity.id} index={index}>
+                  <ActivityCard
+                    tripId={tripId}
+                    activity={activity}
+                    members={membersByUid}
+                    currentUid={user.uid}
+                    isNew={isNewProposal(activity)}
+                    tripStartDate={tripStartDate}
+                    tripEndDate={tripEndDate}
+                    onPress={handleOpenDetail}
+                    onVote={handleVote}
+                    onPlan={handlePlan}
+                  />
+                </FadeInItem>
               ))}
           </>
         )}
@@ -322,21 +330,22 @@ export default function ActivitiesScreen() {
                 )}
 
                 {user &&
-                  filteredPlannedActivities.map((activity) => (
-                    <ActivityCard
-                      key={activity.id}
-                      tripId={tripId}
-                      activity={activity}
-                      members={membersByUid}
-                      currentUid={user.uid}
-                      isNew={false}
-                      conflictingActivityNames={(conflictsByActivityId.get(activity.id) ?? []).map((a) => a.name)}
-                      tripStartDate={tripStartDate}
-                      tripEndDate={tripEndDate}
-                      onPress={handleOpenDetail}
-                      onVote={handleVote}
-                      onPlan={handlePlan}
-                    />
+                  filteredPlannedActivities.map((activity, index) => (
+                    <FadeInItem key={activity.id} index={index}>
+                      <ActivityCard
+                        tripId={tripId}
+                        activity={activity}
+                        members={membersByUid}
+                        currentUid={user.uid}
+                        isNew={false}
+                        conflictingActivityNames={(conflictsByActivityId.get(activity.id) ?? []).map((a) => a.name)}
+                        tripStartDate={tripStartDate}
+                        tripEndDate={tripEndDate}
+                        onPress={handleOpenDetail}
+                        onVote={handleVote}
+                        onPlan={handlePlan}
+                      />
+                    </FadeInItem>
                   ))}
               </>
             )}
@@ -344,17 +353,13 @@ export default function ActivitiesScreen() {
         )}
       </ScrollView>
 
-      {/* Liste vide : l'état vide porte déjà l'action, pas de doublon. */}
-      {hasActivities && (
-        <FloatingAddButton label={t('activities.proposeButton')} onPress={() => setMode('create')} />
-      )}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  scrollContent: { padding: spacing.lg, paddingBottom: FLOATING_ADD_BUTTON_SPACE },
+  scrollContent: { padding: spacing.lg, paddingBottom: spacing.lg },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',

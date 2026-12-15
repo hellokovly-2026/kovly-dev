@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import Tappable from '../../../components/Tappable';
 import { colors, radii, spacing, typography } from '../../../theme';
-import type { Meal, MealSlot, MealVoteValue } from '../../../types/meal';
+import { MEAL_COURSE_COLORS, type Meal, type MealSlot, type MealVoteValue } from '../../../types/meal';
 import type { Member } from '../../../types/trip';
 import type { TripMealBounds } from '../presence';
 import { formatDayShort, parseDayKey } from '../utils';
@@ -13,10 +13,6 @@ import MealVotes from './MealVotes';
 import MemberAvatar from './MemberAvatar';
 import PlanMealModal from './PlanMealModal';
 
-// Couleur d'accent unique pour l'identité "repas" (badge type de plat,
-// bordure de carte) — la référence utilise un seul ton (teal) pour tous les
-// badges de plat plutôt qu'une couleur par catégorie comme les activités.
-const MEAL_ACCENT_COLOR = '#2FA69A';
 // Même bleu que les activités planifiées, pour rester cohérent dans toute
 // l'app : "planifié" = bleu, peu importe le type d'entité.
 const PLANNED_BADGE_COLOR = colors.info;
@@ -62,7 +58,7 @@ export default function MealCard({
   return (
     <Tappable
       onPress={() => onPress(meal)}
-      style={[styles.card, { borderLeftColor: MEAL_ACCENT_COLOR }]}
+      style={[styles.card, { borderLeftColor: MEAL_COURSE_COLORS[meal.course] }]}
       accessibilityRole="button"
       accessibilityLabel={meal.title}
     >
@@ -82,12 +78,17 @@ export default function MealCard({
       </View>
 
       <View style={styles.tagsRow}>
-        <View style={[styles.courseTag, { backgroundColor: MEAL_ACCENT_COLOR }]}>
+        <View style={[styles.courseTag, { backgroundColor: MEAL_COURSE_COLORS[meal.course] }]}>
           <Text style={styles.courseText}>{t(`meals.courses.${meal.course}`)}</Text>
         </View>
         <View style={styles.servingsTag}>
           <Text style={styles.servingsText}>{t('meals.servingsCount', { count: meal.servings })}</Text>
         </View>
+        {!meal.slot && meal.preferredPeriod && (
+          <View style={styles.preferredTag}>
+            <Text style={styles.preferredTagText}>{t(`meals.preferredBadge_${meal.preferredPeriod}`)}</Text>
+          </View>
+        )}
         {meal.slot && (
           <View style={styles.slotTag}>
             <Text style={styles.slotTagText}>
@@ -208,6 +209,14 @@ const styles = StyleSheet.create({
     backgroundColor: `${PLANNED_BADGE_COLOR}1A`,
   },
   slotTagText: { ...typography.caption, color: PLANNED_BADGE_COLOR, fontWeight: '700' },
+  preferredTag: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: radii.full,
+    backgroundColor: colors.warningSoft,
+  },
+  preferredTagText: { ...typography.caption, color: colors.warning, fontWeight: '700' },
   shoppingTag: {
     flexDirection: 'row',
     alignItems: 'center',

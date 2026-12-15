@@ -1,4 +1,7 @@
 {
+  "tabs": {
+    "create": "Proposer"
+  },
   "common": {
     "cancel": "Annuler",
     "comingSoon": "Cet écran arrive bientôt.",
@@ -131,9 +134,12 @@
     }
   },
   "invite": {
-    "title": "Inviter les participants",
+    "title": "Invite les participants",
+    "howToJoin": "Envoie ce lien au groupe. Chacun installe Moments et copie-colle le lien dans « Rejoindre un Moment existant ».",
+    "pasteNotice": "Pour l'instant, toucher le lien dans WhatsApp ou Messages n'ouvre pas l'app : il faut le copier, puis le coller dans Moments.",
     "readyMessage": "« {{tripName}} » est créé. Partage ce lien pour que les participants puissent rejoindre le Moment.",
     "linkLabel": "Lien du Moment",
+    "shareMessage": "Rejoins « {{tripName}} » sur Moments : activités, repas et courses, on organise tout ensemble !\nColle ce lien dans « Rejoindre un Moment existant » :\n{{link}}",
     "shareButton": "Partager le lien",
     "copyButton": "Copier",
     "copiedToast": "Lien copié",
@@ -272,6 +278,11 @@
     "editModalTitle": "Modifier le repas",
     "titleLabel": "Nom du plat",
     "titlePlaceholder": "ex : Pâtes au pesto",
+    "preferredLabel": "Plutôt pour",
+    "noPreference": "Pas d'avis",
+    "proposeMenuTitle": "C'est plutôt pour…",
+    "preferredBadge_midi": "Plutôt déjeuner",
+    "preferredBadge_soir": "Plutôt dîner",
     "courseLabel": "Type de plat",
     "courses": {
       "entree": "Entrée",
@@ -338,9 +349,23 @@
     "ingredientQtyPlaceholder": "Qté",
     "shoppingDoneBadge": "Courses faites",
     "shoppingProgressBadge": "Courses {{done}}/{{total}}",
-    "removeIngredient": "Retirer",
+    "removeIngredientNamed": "Supprimer {{name}}",
+    "ingredientQtyLabel": "Quantité de {{name}}",
+    "ingredientUnitLabel": "Unité : {{unit}}",
+    "unitMenuTitle": "Unité",
+    "removeIngredient": "Supprimer",
     "addIngredient": "Ajouter un ingrédient",
     "similarNameSuggestion": "Proche de « {{name}} » déjà utilisé — utiliser ce nom ?",
+    "unitsShort": {
+      "pieces": "pièces",
+      "sachet": "sachet",
+      "boite": "boîte",
+      "grammes": "g",
+      "litre": "L",
+      "kg": "kg"
+    },
+    "categorySheetTitle": "Rayon",
+    "categorySheetFor": "Pour « {{name}} »",
     "units": {
       "pieces": "pièces",
       "sachet": "sachet",
@@ -371,6 +396,7 @@
     "deleteConfirmTitle": "Supprimer ce repas ?",
     "deleteConfirmMessage": "Cette action est irréversible et retirera aussi ses ingrédients de la liste de courses.",
     "errors": {
+      "missingPeriod": "Choisis déjeuner ou dîner pour ce jour.",
       "missingTitle": "Donne un nom à ce plat.",
       "incompleteIngredient": "Indique une quantité pour « {{name}} » (ou supprime la ligne vide)."
     },

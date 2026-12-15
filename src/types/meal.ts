@@ -28,6 +28,15 @@ export const MEAL_COLOR = '#E39B2D';
 export const MEAL_COURSES = ['entree', 'plat', 'dessert'] as const;
 export type MealCourseId = (typeof MEAL_COURSES)[number];
 
+// Une couleur par type de plat (rebord de carte et badge, choix d'Anaïs du
+// 2026-12-15) : on repère d'un coup d'œil la composition des repas. Tons
+// assez foncés pour un texte blanc lisible sur le badge.
+export const MEAL_COURSE_COLORS: Record<MealCourseId, string> = {
+  entree: '#1F8A7F',
+  plat: '#B8621A',
+  dessert: '#B8467A',
+};
+
 // Unités disponibles pour un ingrédient (reprend UNITS de la référence).
 export const SHOPPING_UNITS = ['pieces', 'sachet', 'boite', 'grammes', 'litre', 'kg'] as const;
 export type ShoppingUnit = (typeof SHOPPING_UNITS)[number];
@@ -68,6 +77,11 @@ export interface Meal {
   cooks: string[];
   ingredients: MealIngredient[];
   slot: MealSlot | null;
+  // Moment souhaité tant que le repas n'est pas planifié (« Plutôt
+  // déjeuner / dîner »), null = pas d'avis. Présélectionne le créneau à la
+  // planification. Champ facultatif ajouté le 2026-12-15 : les repas plus
+  // anciens n'en ont pas.
+  preferredPeriod: MealPeriodId | null;
   proposedBy: string;
   proposedByName: string;
   proposedAt: Date;
@@ -90,4 +104,5 @@ export interface CreateMealInput {
   cooks?: string[];
   ingredients: MealIngredient[];
   slot?: MealSlot | null;
+  preferredPeriod?: MealPeriodId | null;
 }

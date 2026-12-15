@@ -24,6 +24,7 @@ import PlanningActivityCard from '../components/PlanningActivityCard';
 import PlanningMealCard from '../components/PlanningMealCard';
 import WeekCalendar, { type CalendarEvent } from '../components/WeekCalendar';
 import { findConflicts, getTripDays, toDayKey } from '../utils';
+import { useTabBarSpace } from '../../../navigation/tabBarSpace';
 
 type PlanningRouteProp = RouteProp<TripTabsParamList, 'Planning'>;
 // Typée contre la pile racine (pas la liste des onglets) car cet écran doit
@@ -47,6 +48,7 @@ type PlanningEntry =
 // "Activités" / "Repas" permettent de n'afficher que l'un ou l'autre.
 export default function PlanningScreen() {
   const { t, i18n } = useTranslation();
+  const tabBarSpace = useTabBarSpace();
   const navigation = useNavigation<PlanningNavigationProp>();
   const route = useRoute<PlanningRouteProp>();
   const { tripId } = route.params;
@@ -244,7 +246,7 @@ export default function PlanningScreen() {
       </View>
 
       {mode === 'day' ? (
-        <ScrollView contentContainerStyle={styles.dayScrollContent}>
+        <ScrollView contentContainerStyle={[styles.dayScrollContent, { paddingBottom: spacing.xl + tabBarSpace }]}>
           <DayStrip
             days={tripDays}
             selectedDay={selectedDay}

@@ -1,4 +1,7 @@
 {
+  "tabs": {
+    "create": "Propose"
+  },
   "common": {
     "cancel": "Cancel",
     "comingSoon": "This screen is coming soon.",
@@ -131,9 +134,12 @@
     }
   },
   "invite": {
-    "title": "Invite participants",
+    "title": "Invite the participants",
+    "howToJoin": "Send this link to the group. Everyone installs Moments and pastes the link into \"Join an existing Moment\".",
+    "pasteNotice": "For now, tapping the link in WhatsApp or Messages doesn't open the app: copy it, then paste it into Moments.",
     "readyMessage": "\"{{tripName}}\" has been created. Share this link so participants can join the Moment.",
     "linkLabel": "Moment link",
+    "shareMessage": "Join \"{{tripName}}\" on Moments: activities, meals and shopping, we plan it all together!\nPaste this link into \"Join an existing Moment\":\n{{link}}",
     "shareButton": "Share the link",
     "copyButton": "Copy",
     "copiedToast": "Link copied",
@@ -272,6 +278,11 @@
     "editModalTitle": "Edit meal",
     "titleLabel": "Dish name",
     "titlePlaceholder": "e.g. Pesto pasta",
+    "preferredLabel": "Rather for",
+    "noPreference": "No preference",
+    "proposeMenuTitle": "It's rather for…",
+    "preferredBadge_midi": "Rather lunch",
+    "preferredBadge_soir": "Rather dinner",
     "courseLabel": "Course",
     "courses": {
       "entree": "Starter",
@@ -338,9 +349,23 @@
     "ingredientQtyPlaceholder": "Qty",
     "shoppingDoneBadge": "Shopping done",
     "shoppingProgressBadge": "Shopping {{done}}/{{total}}",
-    "removeIngredient": "Remove",
+    "removeIngredientNamed": "Delete {{name}}",
+    "ingredientQtyLabel": "Quantity of {{name}}",
+    "ingredientUnitLabel": "Unit: {{unit}}",
+    "unitMenuTitle": "Unit",
+    "removeIngredient": "Delete",
     "addIngredient": "Add an ingredient",
     "similarNameSuggestion": "Close to \"{{name}}\" already used — use this name?",
+    "unitsShort": {
+      "pieces": "pcs",
+      "sachet": "packet",
+      "boite": "box",
+      "grammes": "g",
+      "litre": "L",
+      "kg": "kg"
+    },
+    "categorySheetTitle": "Aisle",
+    "categorySheetFor": "For \"{{name}}\"",
     "units": {
       "pieces": "pieces",
       "sachet": "packet",
@@ -371,6 +396,7 @@
     "deleteConfirmTitle": "Delete this meal?",
     "deleteConfirmMessage": "This can't be undone and will also remove its ingredients from the shopping list.",
     "errors": {
+      "missingPeriod": "Choose lunch or dinner for this day.",
       "missingTitle": "Give this dish a name.",
       "incompleteIngredient": "Enter a quantity for \"{{name}}\" (or remove the empty line)."
     },
