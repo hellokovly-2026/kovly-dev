@@ -623,6 +623,24 @@
     "ok": "Got it",
     "menuItem": "What's new",
     "releases": {
+      "1_2": {
+        "mealPeriod": {
+          "title": "Lunch or dinner?",
+          "text": "Suggest a meal for lunch, dinner or no preference: it lands at the right time in the Planning."
+        },
+        "ingredientLine": {
+          "title": "Ingredients on one line",
+          "text": "Quantity, unit, name and aisle side by side. Swipe a line left to delete it."
+        },
+        "centerPlus": {
+          "title": "One + to add anything",
+          "text": "In the middle of the bottom bar: an activity, a meal or an item depending on the tab."
+        },
+        "shoppingFixed": {
+          "title": "Shopping fixed",
+          "text": "Ticking an item works again, and each course has its color: starter, main, dessert."
+        }
+      },
       "1_1": {
         "recipeImport": {
           "title": "Recipes in one tap",

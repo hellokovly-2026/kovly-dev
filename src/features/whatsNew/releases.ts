@@ -2,9 +2,13 @@ import {
   CalendarDays,
   ChefHat,
   CookingPot,
+  ListChecks,
   PencilLine,
+  Plus,
+  Rows3,
   Share2,
   ShoppingBasket,
+  SunMoon,
   type LucideIcon,
 } from 'lucide-react-native';
 
@@ -28,6 +32,15 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  {
+    id: '1.2',
+    items: [
+      { key: 'mealPeriod', Icon: SunMoon, color: '#9A6410', background: '#FBEEDB' },
+      { key: 'ingredientLine', Icon: Rows3, color: '#C2461F', background: '#FDE6DD' },
+      { key: 'centerPlus', Icon: Plus, color: '#3B6EA5', background: '#E3ECF6' },
+      { key: 'shoppingFixed', Icon: ListChecks, color: '#1E8A73', background: '#E4F5EE' },
+    ],
+  },
   {
     id: '1.1',
     items: [

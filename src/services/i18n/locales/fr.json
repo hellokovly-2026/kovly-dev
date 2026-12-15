@@ -623,6 +623,24 @@
     "ok": "C'est noté",
     "menuItem": "Nouveautés",
     "releases": {
+      "1_2": {
+        "mealPeriod": {
+          "title": "Midi ou soir ?",
+          "text": "Propose un repas pour le déjeuner, le dîner ou sans préférence : il se place au bon moment du Planning."
+        },
+        "ingredientLine": {
+          "title": "Ingrédients sur une ligne",
+          "text": "Quantité, unité, nom et rayon côte à côte. Glisse une ligne vers la gauche pour la supprimer."
+        },
+        "centerPlus": {
+          "title": "Un + pour tout ajouter",
+          "text": "Au centre de la barre du bas : une activité, un repas ou un article selon l'onglet."
+        },
+        "shoppingFixed": {
+          "title": "Courses réparées",
+          "text": "Cocher un article remarche, et chaque plat a sa couleur : entrée, plat, dessert."
+        }
+      },
       "1_1": {
         "recipeImport": {
           "title": "Recettes en un geste",
