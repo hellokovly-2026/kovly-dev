@@ -510,6 +510,16 @@
     "error": "Ça n'a pas marché. Réessaie.",
     "tripSaved": "Moment enregistré"
   },
+  "tripMembers": {
+    "count_one": "{{count}} participant",
+    "count_other": "{{count}} participants",
+    "openHint": "Ouvre la liste des participants",
+    "title": "Participants",
+    "me": "{{name}} (toi)",
+    "organizer": "A créé le Moment",
+    "invite": "Inviter des participants",
+    "close": "Fermer"
+  },
   "editTrip": {
     "open": "Ouvre la fiche du Moment pour la modifier",
     "title": "Fiche du Moment",

@@ -86,6 +86,14 @@ export default function InviteScreen() {
   }
 
   function handleEnterTrip() {
+    // Ouvert depuis la liste des participants du Moment : on y revient
+    // plutôt que d'empiler le même Moment une deuxième fois.
+    const { routes, index } = navigation.getState();
+    const previous = routes[index - 1];
+    if (previous?.name === 'TripDetail' && (previous.params as { tripId?: string } | undefined)?.tripId === tripId) {
+      navigation.goBack();
+      return;
+    }
     navigation.replace('TripDetail', { tripId });
   }
 

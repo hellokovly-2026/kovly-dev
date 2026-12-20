@@ -11,6 +11,7 @@ import type { AppStackParamList } from '../../../navigation/types';
 import { colors, spacing, TOUCH_TARGET, typography } from '../../../theme';
 import { useCurrentTrip } from '../TripContext';
 import { formatDateRange } from '../utils';
+import TripMembersRow from './TripMembersRow';
 import TripProfileButton from './TripProfileButton';
 
 interface TripHeaderProps {
@@ -31,37 +32,41 @@ export default function TripHeader({ tripId, sectionTitle, tip }: TripHeaderProp
   const trip = useCurrentTrip();
 
   return (
-    <View style={styles.header}>
-      <Tappable
-        onPress={() => navigation.goBack()}
-        style={styles.backButton}
-        accessibilityRole="button"
-        accessibilityLabel={t('common.back')}
-      >
-        <ChevronLeft size={22} color={colors.textPrimary} />
-      </Tappable>
-      {/* Toucher le nom ouvre la fiche du voyage (nom, dates, repas…). */}
-      <Tappable
-        onPress={() => navigation.navigate('EditTrip', { tripId })}
-        disabled={!trip}
-        style={styles.titleBlock}
-        accessibilityRole="button"
-        accessibilityLabel={trip ? `${sectionTitle}, ${trip.name}` : sectionTitle}
-        accessibilityHint={t('editTrip.open')}
-      >
-        <View style={styles.nameRow}>
-          {/* 2 lignes plutôt qu'un titre tronqué (tests par agents, U-16). */}
-          <Text style={styles.tripName} numberOfLines={2}>
-            {trip?.name ?? ' '}
+    <View>
+      <View style={styles.header}>
+        <Tappable
+          onPress={() => navigation.goBack()}
+          style={styles.backButton}
+          accessibilityRole="button"
+          accessibilityLabel={t('common.back')}
+        >
+          <ChevronLeft size={22} color={colors.textPrimary} />
+        </Tappable>
+        {/* Toucher le nom ouvre la fiche du voyage (nom, dates, repas…). */}
+        <Tappable
+          onPress={() => navigation.navigate('EditTrip', { tripId })}
+          disabled={!trip}
+          style={styles.titleBlock}
+          accessibilityRole="button"
+          accessibilityLabel={trip ? `${sectionTitle}, ${trip.name}` : sectionTitle}
+          accessibilityHint={t('editTrip.open')}
+        >
+          <View style={styles.nameRow}>
+            {/* 2 lignes plutôt qu'un titre tronqué (tests par agents, U-16). */}
+            <Text style={styles.tripName} numberOfLines={2}>
+              {trip?.name ?? ' '}
+            </Text>
+            {trip && <ChevronDown size={16} color={colors.textSecondary} />}
+          </View>
+          <Text style={styles.dates} numberOfLines={1}>
+            {trip ? formatDateRange(trip.startDate, trip.endDate, i18n.language) : ' '}
           </Text>
-          {trip && <ChevronDown size={16} color={colors.textSecondary} />}
-        </View>
-        <Text style={styles.dates} numberOfLines={1}>
-          {trip ? formatDateRange(trip.startDate, trip.endDate, i18n.language) : ' '}
-        </Text>
-      </Tappable>
-      {tip && <TripTipButton tip={tip} />}
-      <TripProfileButton tripId={tripId} />
+        </Tappable>
+        {tip && <TripTipButton tip={tip} />}
+        <TripProfileButton tripId={tripId} />
+      </View>
+      {/* Qui est inscrit au Moment, visible depuis chaque onglet. */}
+      <TripMembersRow tripId={tripId} />
     </View>
   );
 }

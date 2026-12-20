@@ -510,6 +510,16 @@
     "error": "That didn't work. Try again.",
     "tripSaved": "Moment saved"
   },
+  "tripMembers": {
+    "count_one": "{{count}} participant",
+    "count_other": "{{count}} participants",
+    "openHint": "Opens the list of participants",
+    "title": "Participants",
+    "me": "{{name}} (you)",
+    "organizer": "Created the Moment",
+    "invite": "Invite participants",
+    "close": "Close"
+  },
   "editTrip": {
     "open": "Opens the Moment details to edit them",
     "title": "Moment details",
