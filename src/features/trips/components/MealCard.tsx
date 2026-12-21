@@ -1,7 +1,8 @@
-import { CalendarPlus, ChefHat, CircleCheckBig, ShoppingCart } from 'lucide-react-native';
+import * as WebBrowser from 'expo-web-browser';
+import { CalendarDays, CalendarPlus, ChevronRight, CircleCheckBig, Link2, ShoppingCart } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
 
 import Tappable from '../../../components/Tappable';
 import { colors, radii, spacing, typography } from '../../../theme';
@@ -12,10 +13,7 @@ import { formatDayShort, parseDayKey } from '../utils';
 import MealVotes from './MealVotes';
 import MemberAvatar from './MemberAvatar';
 import PlanMealModal from './PlanMealModal';
-
-// Même bleu que les activités planifiées, pour rester cohérent dans toute
-// l'app : "planifié" = bleu, peu importe le type d'entité.
-const PLANNED_BADGE_COLOR = colors.info;
+import { normalizeRecipeUrl } from './RecipeLinkSection';
 
 interface MealCardProps {
   tripId: string;
@@ -54,99 +52,114 @@ export default function MealCard({
   const { t, i18n } = useTranslation();
   const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
   const cooks = meal.cooks.map((uid) => members[uid]).filter((member): member is Member => !!member);
+  const courseColor = MEAL_COURSE_COLORS[meal.course];
+  const shoppingDone = !!shoppingProgress && shoppingProgress.total > 0 && shoppingProgress.done === shoppingProgress.total;
 
+  async function openRecipe() {
+    if (!meal.recipeUrl) return;
+    const target = normalizeRecipeUrl(meal.recipeUrl);
+    if (Platform.OS === 'web') {
+      await Linking.openURL(target);
+      return;
+    }
+    await WebBrowser.openBrowserAsync(target);
+  }
+
+  // Disposition reprise de la carte repas de vacances-copains : moment,
+  // type de plat et courses en haut ; nom en grand ; jour, cuisinier·e·s,
+  // couverts et recette ; votes et ingrédients en pied de carte. Pas de
+  // suppression ici : elle se fait depuis la fiche du repas.
   return (
-    <Tappable
-      onPress={() => onPress(meal)}
-      style={[styles.card, { borderLeftColor: MEAL_COURSE_COLORS[meal.course] }]}
-      accessibilityRole="button"
-      accessibilityLabel={meal.title}
-    >
-      <View style={styles.headerRow}>
-        <Text style={styles.headerLine}>
-          <Text style={styles.name}>{meal.title}</Text>
-          <Text style={styles.proposedByInline}>
-            {' '}
-            · {t('activities.proposedBy', { name: meal.proposedByName })}
-          </Text>
-        </Text>
+    <Tappable onPress={() => onPress(meal)} style={styles.card} accessibilityRole="button" accessibilityLabel={meal.title}>
+      <View style={styles.topRow}>
+        {meal.slot ? (
+          <View style={styles.momentBadge}>
+            <Text style={styles.momentBadgeText}>{t(`meals.card.moment.${meal.slot.period}`)}</Text>
+          </View>
+        ) : (
+          meal.preferredPeriod && (
+            <View style={styles.preferredBadge}>
+              <Text style={styles.preferredBadgeText}>{t(`meals.preferredBadge_${meal.preferredPeriod}`)}</Text>
+            </View>
+          )
+        )}
+        <View style={[styles.courseTag, { backgroundColor: `${courseColor}1A` }]}>
+          <Text style={[styles.courseText, { color: courseColor }]}>{t(`meals.courses.${meal.course}`)}</Text>
+        </View>
         {isNew && (
           <View style={styles.newBadge}>
             <Text style={styles.newBadgeText}>{t('activities.newBadge')}</Text>
           </View>
         )}
-      </View>
-
-      <View style={styles.tagsRow}>
-        <View style={[styles.courseTag, { backgroundColor: MEAL_COURSE_COLORS[meal.course] }]}>
-          <Text style={styles.courseText}>{t(`meals.courses.${meal.course}`)}</Text>
-        </View>
-        <View style={styles.servingsTag}>
-          <Text style={styles.servingsText}>{t('meals.servingsCount', { count: meal.servings })}</Text>
-        </View>
-        {!meal.slot && meal.preferredPeriod && (
-          <View style={styles.preferredTag}>
-            <Text style={styles.preferredTagText}>{t(`meals.preferredBadge_${meal.preferredPeriod}`)}</Text>
-          </View>
-        )}
-        {meal.slot && (
-          <View style={styles.slotTag}>
-            <Text style={styles.slotTagText}>
-              {formatDayShort(parseDayKey(meal.slot.day), i18n.language)} · {t(`meals.periods.${meal.slot.period}`)}
-            </Text>
-          </View>
-        )}
+        <View style={styles.spacer} />
         {shoppingProgress && shoppingProgress.total > 0 && (
           <Tappable
             onPress={onOpenShopping}
-            style={[styles.shoppingTag, shoppingProgress.done === shoppingProgress.total && styles.shoppingTagDone]}
+            style={[styles.shoppingTag, shoppingDone && styles.shoppingTagDone]}
             accessibilityRole="button"
-            accessibilityLabel={t('shopping.coursesTab')}
+            accessibilityLabel={t('meals.shoppingProgressBadge', { done: shoppingProgress.done, total: shoppingProgress.total })}
           >
-            {shoppingProgress.done === shoppingProgress.total ? (
-              <CircleCheckBig size={12} color={colors.primary} />
+            {shoppingDone ? (
+              <CircleCheckBig size={13} color={colors.success} />
             ) : (
-              <ShoppingCart size={12} color={colors.textSecondary} />
+              <ShoppingCart size={13} color={colors.warning} />
             )}
-            <Text
-              style={[
-                styles.shoppingTagText,
-                shoppingProgress.done === shoppingProgress.total && styles.shoppingTagTextDone,
-              ]}
-            >
-              {shoppingProgress.done === shoppingProgress.total
-                ? t('meals.shoppingDoneBadge')
-                : t('meals.shoppingProgressBadge', { done: shoppingProgress.done, total: shoppingProgress.total })}
+            <Text style={[styles.shoppingTagText, shoppingDone && styles.shoppingTagTextDone]}>
+              {shoppingDone ? t('meals.shoppingDoneBadge') : t('meals.card.shoppingTodo')}
             </Text>
           </Tappable>
         )}
       </View>
 
-      {cooks.length > 0 && (
-        <View style={styles.cookRow}>
-          <ChefHat size={13} color={colors.textSecondary} />
-          <View style={styles.cookAvatars}>
+      <Text style={styles.name}>{meal.title}</Text>
+
+      <View style={styles.metaRow}>
+        <Tappable
+          onPress={() => setIsPlanModalOpen(true)}
+          style={[styles.whenChip, !meal.slot && styles.whenChipToPlan]}
+          accessibilityRole="button"
+          accessibilityLabel={meal.slot ? t('activities.replanButton') : t('activities.planButton')}
+        >
+          {meal.slot ? (
+            <CalendarDays size={14} color={colors.textSecondary} />
+          ) : (
+            <CalendarPlus size={14} color={colors.primary} />
+          )}
+          <Text style={[styles.whenText, !meal.slot && styles.whenTextToPlan]}>
+            {meal.slot
+              ? `${formatDayShort(parseDayKey(meal.slot.day), i18n.language)} · ${t(`meals.periods.${meal.slot.period}`)}`
+              : t('activities.planButton')}
+          </Text>
+        </Tappable>
+
+        {cooks.length > 0 && (
+          <View
+            style={styles.cookAvatars}
+            accessible
+            accessibilityLabel={cooks.map((member) => member.displayName).join(', ')}
+          >
             {cooks.map((member, index) => (
-              <MemberAvatar key={member.uid} member={member} size={16} overlap={index > 0} />
+              <MemberAvatar key={member.uid} member={member} size={22} overlap={index > 0} />
             ))}
           </View>
-          <Text style={styles.cookText}>{cooks.map((member) => member.displayName).join(', ')}</Text>
-        </View>
-      )}
+        )}
 
-      <Text style={styles.ingredientsCount}>{t('meals.ingredientsCount', { count: meal.ingredients.length })}</Text>
+        <Text style={styles.metaText}>{t('meals.servingsCount', { count: meal.servings })}</Text>
+
+        {!!meal.recipeUrl && (
+          <Tappable onPress={() => void openRecipe()} style={styles.recipeLink} accessibilityRole="link" hitSlop={6}>
+            <Link2 size={14} color={colors.primary} />
+            <Text style={styles.recipeLinkText}>{t('meals.card.recipe')}</Text>
+          </Tappable>
+        )}
+      </View>
 
       <View style={styles.footerRow}>
         <MealVotes tripId={tripId} meal={meal} members={members} currentUid={currentUid} onVote={onVote} />
-
-        <View style={styles.footerActions}>
-          <Tappable onPress={() => setIsPlanModalOpen(true)} style={styles.planButton} accessibilityRole="button">
-            <CalendarPlus size={14} color={colors.textPrimary} />
-            <Text style={styles.planButtonText}>
-              {meal.slot ? t('activities.replanButton') : t('activities.planButton')}
-            </Text>
-          </Tappable>
-        </View>
+        <Tappable onPress={() => onPress(meal)} style={styles.ingredientsLink} accessibilityRole="button" hitSlop={6}>
+          <Text style={styles.ingredientsText}>{t('meals.ingredientsCount', { count: meal.ingredients.length })}</Text>
+          <ChevronRight size={15} color={colors.primary} />
+        </Tappable>
       </View>
 
       <PlanMealModal
@@ -164,7 +177,6 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
     borderRadius: radii.lg,
-    borderLeftWidth: 4,
     padding: spacing.md,
     marginBottom: spacing.md,
     shadowColor: colors.shadow,
@@ -173,10 +185,24 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     elevation: 2,
   },
-  headerRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs },
-  headerLine: { flex: 1, flexShrink: 1 },
-  name: { ...typography.h2, color: colors.textPrimary },
-  proposedByInline: { ...typography.caption, color: colors.textSecondary },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexWrap: 'wrap' },
+  spacer: { flex: 1 },
+  momentBadge: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: radii.sm,
+    backgroundColor: colors.textPrimary,
+  },
+  momentBadgeText: { ...typography.label, color: colors.surface, textTransform: 'uppercase', letterSpacing: 0.6 },
+  preferredBadge: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: radii.sm,
+    backgroundColor: colors.surfaceMuted,
+  },
+  preferredBadgeText: { ...typography.label, color: colors.textSecondary },
+  courseTag: { paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radii.full },
+  courseText: { ...typography.label },
   newBadge: {
     paddingHorizontal: spacing.xs,
     paddingVertical: 2,
@@ -184,57 +210,37 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
   },
   newBadgeText: { ...typography.caption, color: colors.surface, fontSize: 12, fontWeight: '700' },
-  tagsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginTop: spacing.xs },
-  courseTag: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-    borderRadius: radii.full,
-  },
-  courseText: { ...typography.caption, color: colors.surface, fontWeight: '600' },
-  servingsTag: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-    borderRadius: radii.full,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  servingsText: { ...typography.caption, color: colors.textSecondary, fontWeight: '600' },
-  slotTag: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-    borderRadius: radii.full,
-    backgroundColor: `${PLANNED_BADGE_COLOR}1A`,
-  },
-  slotTagText: { ...typography.caption, color: PLANNED_BADGE_COLOR, fontWeight: '700' },
-  preferredTag: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-    borderRadius: radii.full,
-    backgroundColor: colors.warningSoft,
-  },
-  preferredTagText: { ...typography.caption, color: colors.warning, fontWeight: '700' },
   shoppingTag: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    alignSelf: 'flex-start',
+    minHeight: 28,
     paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
     borderRadius: radii.full,
-    borderWidth: 1,
+    backgroundColor: colors.warningSoft,
+  },
+  shoppingTagDone: { backgroundColor: colors.successSoft },
+  shoppingTagText: { ...typography.label, color: colors.warning },
+  shoppingTagTextDone: { color: colors.success },
+  name: { ...typography.h2, color: colors.textPrimary, marginTop: spacing.sm, marginBottom: spacing.sm },
+  metaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
+  whenChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 32,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radii.sm,
+    borderWidth: 1.5,
     borderColor: colors.border,
   },
-  shoppingTagDone: { borderColor: colors.primary, backgroundColor: `${colors.primary}1A` },
-  shoppingTagText: { ...typography.caption, color: colors.textSecondary, fontWeight: '600' },
-  shoppingTagTextDone: { color: colors.primary },
-  cookRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.sm },
+  whenChipToPlan: { borderColor: colors.primary },
+  whenText: { ...typography.caption, color: colors.textPrimary },
+  whenTextToPlan: { color: colors.primary, fontWeight: '700' },
   cookAvatars: { flexDirection: 'row', alignItems: 'center' },
-  cookText: { ...typography.caption, color: colors.textSecondary },
-  ingredientsCount: { ...typography.caption, color: colors.textSecondary, marginTop: spacing.xs },
+  metaText: { ...typography.caption, color: colors.textSecondary },
+  recipeLink: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  recipeLinkText: { ...typography.caption, color: colors.primary, fontWeight: '700' },
   footerRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -242,18 +248,8 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     paddingTop: spacing.sm,
     borderTopWidth: 1,
-    borderTopColor: colors.border,
+    borderTopColor: colors.surfaceMuted,
   },
-  footerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  planButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    minHeight: 32,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radii.full,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  planButtonText: { ...typography.caption, color: colors.textPrimary, fontWeight: '600' },
+  ingredientsLink: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 32 },
+  ingredientsText: { ...typography.caption, color: colors.primary, fontWeight: '700' },
 });

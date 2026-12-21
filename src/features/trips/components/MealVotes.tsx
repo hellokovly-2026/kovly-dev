@@ -1,5 +1,5 @@
 import { ThumbsDown, ThumbsUp } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -8,7 +8,7 @@ import { subscribeToMealVotes } from '../../../repositories/mealRepository';
 import { colors, radii, spacing, typography } from '../../../theme';
 import type { Meal, MealVote, MealVoteValue } from '../../../types/meal';
 import type { Member } from '../../../types/trip';
-import MemberAvatar from './MemberAvatar';
+import VotersListModal from './VotersListModal';
 
 interface MealVotesProps {
   tripId: string;
@@ -24,13 +24,15 @@ interface VoteOption {
   selectedColor: string;
 }
 
-const MAX_VISIBLE_VOTERS = 2;
-
 // Même principe que ActivityVotes, mais à deux sens seulement (Oui/Non) —
-// "Pourquoi pas" n'a pas de sens pour un repas.
+// "Pourquoi pas" n'a pas de sens pour un repas. Le bouton montre seulement
+// le nombre ; un appui long ouvre la liste de qui a voté quoi.
 export default function MealVotes({ tripId, meal, members, currentUid, onVote }: MealVotesProps) {
   const { t } = useTranslation();
   const [votes, setVotes] = useState<MealVote[]>([]);
+  const [votersModalValue, setVotersModalValue] = useState<MealVoteValue | null>(null);
+  // Évite qu'un appui long ouvre la liste ET enregistre un vote au relâchement.
+  const longPressFiredRef = useRef(false);
 
   useEffect(() => {
     const unsubscribe = subscribeToMealVotes(tripId, meal.id, setVotes);
@@ -53,15 +55,23 @@ export default function MealVotes({ tripId, meal, members, currentUid, onVote }:
     <View style={styles.row}>
       {options.map(({ value, Icon, selectedColor }) => {
         const isSelected = myVote === value;
-        const voters = votes.filter((vote) => vote.value === value);
-        const visibleVoters = voters.slice(0, MAX_VISIBLE_VOTERS);
-        const overflow = voters.length - visibleVoters.length;
         const label = t(`meals.vote${value === 'yes' ? 'Yes' : 'No'}`);
 
         return (
           <Tappable
             key={value}
-            onPress={() => onVote(meal.id, value)}
+            onPress={() => {
+              if (longPressFiredRef.current) {
+                longPressFiredRef.current = false;
+                return;
+              }
+              onVote(meal.id, value);
+            }}
+            onLongPress={() => {
+              longPressFiredRef.current = true;
+              setVotersModalValue(value);
+            }}
+            delayLongPress={400}
             style={[styles.button, isSelected && { backgroundColor: selectedColor, borderColor: selectedColor }]}
             accessibilityRole="button"
             accessibilityState={{ selected: isSelected }}
@@ -69,19 +79,23 @@ export default function MealVotes({ tripId, meal, members, currentUid, onVote }:
           >
             <Icon size={14} color={isSelected ? colors.surface : colors.textSecondary} />
             <Text style={[styles.count, isSelected && styles.countSelected]}>{countByValue[value]}</Text>
-            {visibleVoters.length > 0 && (
-              <View style={styles.avatarsRow}>
-                {visibleVoters.map((vote, index) => {
-                  const member = members[vote.uid];
-                  if (!member) return null;
-                  return <MemberAvatar key={vote.uid} member={member} size={13} overlap={index > 0} />;
-                })}
-                {overflow > 0 && <Text style={[styles.overflowText, isSelected && styles.countSelected]}>+{overflow}</Text>}
-              </View>
-            )}
           </Tappable>
         );
       })}
+
+      <VotersListModal
+        visible={votersModalValue !== null}
+        initialTab={votersModalValue ?? 'yes'}
+        tabs={options.map(({ value }) => ({
+          value,
+          label: t(`meals.vote${value === 'yes' ? 'Yes' : 'No'}`),
+          voters: votes
+            .filter((vote) => vote.value === value)
+            .map((vote) => members[vote.uid])
+            .filter((member): member is Member => Boolean(member)),
+        }))}
+        onClose={() => setVotersModalValue(null)}
+      />
     </View>
   );
 }
@@ -102,6 +116,4 @@ const styles = StyleSheet.create({
   },
   count: { ...typography.caption, color: colors.textPrimary, fontWeight: '600' },
   countSelected: { color: colors.surface },
-  avatarsRow: { flexDirection: 'row', alignItems: 'center', marginLeft: 2 },
-  overflowText: { ...typography.caption, fontSize: 12, color: colors.textSecondary, marginLeft: 3 },
 });

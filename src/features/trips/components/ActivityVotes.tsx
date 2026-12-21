@@ -8,7 +8,6 @@ import { subscribeToVotes } from '../../../repositories/activityRepository';
 import { colors, radii, spacing, typography } from '../../../theme';
 import type { Activity, Vote, VoteValue } from '../../../types/activity';
 import type { Member } from '../../../types/trip';
-import MemberAvatar from './MemberAvatar';
 import VotersListModal from './VotersListModal';
 
 interface ActivityVotesProps {
@@ -28,10 +27,8 @@ interface VoteOption {
   selectedColor: string;
 }
 
-const MAX_VISIBLE_VOTERS = 2;
-
-// Icônes compactes plutôt que 3 pills texte pleine largeur : un seul rang
-// icône+compteur+avatars par option, groupées à gauche du pied de carte
+// Icônes compactes plutôt que 3 pills texte pleine largeur : icône +
+// compteur seulement (qui a voté quoi : appui long), une option par bouton, groupées à gauche du pied de carte
 // (le bouton Planifier et la suppression occupent la droite, voir
 // ActivityCard) — beaucoup plus discret que la version précédente.
 export default function ActivityVotes({ tripId, activity, members, currentUid, onVote }: ActivityVotesProps) {
@@ -68,9 +65,6 @@ export default function ActivityVotes({ tripId, activity, members, currentUid, o
     <View style={styles.row}>
       {options.map(({ value, Icon, selectedColor }) => {
         const isSelected = myVote === value;
-        const voters = votes.filter((vote) => vote.value === value);
-        const visibleVoters = voters.slice(0, MAX_VISIBLE_VOTERS);
-        const overflow = voters.length - visibleVoters.length;
         const label = t(`activities.vote${value === 'yes' ? 'Yes' : value === 'no' ? 'No' : 'Maybe'}`);
 
         return (
@@ -95,16 +89,6 @@ export default function ActivityVotes({ tripId, activity, members, currentUid, o
           >
             <Icon size={14} color={isSelected ? colors.surface : colors.textSecondary} />
             <Text style={[styles.count, isSelected && styles.countSelected]}>{countByValue[value]}</Text>
-            {visibleVoters.length > 0 && (
-              <View style={styles.avatarsRow}>
-                {visibleVoters.map((vote, index) => {
-                  const member = members[vote.uid];
-                  if (!member) return null;
-                  return <MemberAvatar key={vote.uid} member={member} size={13} overlap={index > 0} />;
-                })}
-                {overflow > 0 && <Text style={[styles.overflowText, isSelected && styles.countSelected]}>+{overflow}</Text>}
-              </View>
-            )}
           </Tappable>
         );
       })}
@@ -142,6 +126,4 @@ const styles = StyleSheet.create({
   },
   count: { ...typography.caption, color: colors.textPrimary, fontWeight: '600' },
   countSelected: { color: colors.surface },
-  avatarsRow: { flexDirection: 'row', alignItems: 'center', marginLeft: 2 },
-  overflowText: { ...typography.caption, fontSize: 12, color: colors.textSecondary, marginLeft: 3 },
 });

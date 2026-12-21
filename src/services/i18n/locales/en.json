@@ -348,6 +348,14 @@
     "ingredientsCount_other": "{{count}} ingredients",
     "ingredientNamePlaceholder": "Ingredient name",
     "ingredientQtyPlaceholder": "Qty",
+    "card": {
+      "shoppingTodo": "To buy",
+      "recipe": "recipe",
+      "moment": {
+        "midi": "Lunch",
+        "soir": "Dinner"
+      }
+    },
     "shoppingDoneBadge": "Shopping done",
     "shoppingProgressBadge": "Shopping {{done}}/{{total}}",
     "removeIngredientNamed": "Delete {{name}}",
