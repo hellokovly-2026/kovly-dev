@@ -306,6 +306,7 @@
       "readHint": "Moments te propose le nom du plat et les ingrédients, tu choisis ce que tu ajoutes.",
       "foundOn": "Trouvé sur {{site}}",
       "pickHint": "Coche ce que tu veux reprendre.",
+      "readByAi": "Lu par l’IA de Moments : vérifie les quantités avant d’ajouter.",
       "titleOption": "Nom du plat : ",
       "courseOption": "Type de plat : ",
       "servingsOption": "Base recette : ",

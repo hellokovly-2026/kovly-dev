@@ -306,6 +306,7 @@
       "readHint": "Moments suggests the dish name and ingredients, and you choose what to add.",
       "foundOn": "Found on {{site}}",
       "pickHint": "Tick what you want to keep.",
+      "readByAi": "Read by Moments’ AI: check the quantities before adding.",
       "titleOption": "Dish name: ",
       "courseOption": "Dish type: ",
       "servingsOption": "Recipe base: ",

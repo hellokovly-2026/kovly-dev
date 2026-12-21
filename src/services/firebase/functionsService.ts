@@ -1,5 +1,7 @@
 import { getFunctions, httpsCallable } from 'firebase/functions';
 
+import type { ShoppingUnit } from '../../types/meal';
+
 import { firebaseApp } from './config';
 
 export interface DestinationSearchResult {
@@ -32,11 +34,25 @@ export interface RecipeImportResult {
   // Absente si la fonction déployée est plus ancienne.
   category?: string | null;
   ingredients: string[];
+  // Présents quand l'agent IA a lu la page ou le texte (repli) : ingrédients
+  // déjà découpés, dans les unités de l'app.
+  readBy?: 'ai';
+  aiIngredients?: { raw: string; name: string; qty: number; unit: ShoppingUnit; needsCheck: boolean }[];
 }
 
-const importRecipeCallable = httpsCallable<{ url: string }, RecipeImportResult>(functions, 'importRecipe');
+const importRecipeCallable = httpsCallable<{ url: string } | { text: string }, RecipeImportResult>(
+  functions,
+  'importRecipe'
+);
 
 export async function importRecipe(url: string): Promise<RecipeImportResult> {
   const response = await importRecipeCallable({ url });
+  return response.data;
+}
+
+// Texte collé que les règles de l'app n'ont pas su découper : lu par
+// l'agent IA de la Cloud Function.
+export async function importRecipeText(text: string): Promise<RecipeImportResult> {
+  const response = await importRecipeCallable({ text });
   return response.data;
 }

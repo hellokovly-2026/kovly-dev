@@ -1,5 +1,7 @@
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
+import { anthropicApiKey, htmlToText, readRecipeWithAi, toLegacyLine, type AiIngredient } from './recipeAi';
+
 // Lecture d'une page de recette : passe par une Cloud Function (pas de CORS
 // côté web, pas d'appel tiers depuis le client). Ne fait que télécharger la
 // page et en extraire les données brutes (nom, portions, lignes
@@ -18,6 +20,29 @@ export interface RecipeImportResult {
   // proposer le type de plat. Absente des versions précédentes.
   category: string | null;
   ingredients: string[];
+  // Présents seulement quand l'agent IA a lu la page ou le texte (repli) :
+  // ingrédients déjà découpés dans les unités de l'app. `ingredients`
+  // garde des lignes équivalentes pour les versions de l'app qui les
+  // ignorent (1.2.0).
+  readBy?: 'ai';
+  aiIngredients?: AiIngredient[];
+}
+
+const MAX_PASTED_TEXT = 8000;
+
+async function aiResult(text: string, site: string, fallbackTitle: string | null): Promise<RecipeImportResult | null> {
+  const recipe = await readRecipeWithAi(text);
+  if (!recipe) return null;
+  return {
+    source: 'structured',
+    site,
+    title: recipe.title ?? fallbackTitle,
+    servings: recipe.servings,
+    category: recipe.category,
+    ingredients: recipe.ingredients.map(toLegacyLine),
+    readBy: 'ai',
+    aiIngredients: recipe.ingredients,
+  };
 }
 
 const FETCH_TIMEOUT_MS = 8000;
@@ -192,7 +217,13 @@ function extractMetaTitle(html: string): string | null {
     html.match(/<meta[^>]+property\s*=\s*["']og:title["'][^>]*content\s*=\s*["']([^"']*)["']/i) ??
     html.match(/<meta[^>]+content\s*=\s*["']([^"']*)["'][^>]*property\s*=\s*["']og:title["']/i);
   const title = og?.[1] ?? html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1];
-  return cleanText(title) || null;
+  // Une légende Instagram entière peut servir de titre : on n'en garde que
+  // la première ligne, sans « X sur Instagram : " ».
+  const firstLine = decodeEntities(title ?? '')
+    .split(/\r?\n/)[0]
+    .replace(/^.{0,60}\s(sur|on)\s(Instagram|TikTok|Facebook)\s?:\s*["“]?/i, '')
+    .replace(/["”]\s*$/, '');
+  return cleanText(firstLine).slice(0, 80) || null;
 }
 
 async function readLimited(response: Response): Promise<string> {
@@ -214,10 +245,18 @@ async function readLimited(response: Response): Promise<string> {
 }
 
 export const importRecipe = onCall(
-  { region: 'europe-west1', timeoutSeconds: 20 },
+  { region: 'europe-west1', timeoutSeconds: 60, secrets: [anthropicApiKey], maxInstances: 10 },
   async (request): Promise<RecipeImportResult> => {
     if (!request.auth) {
       throw new HttpsError('unauthenticated', 'Connecte-toi pour lire une recette.');
+    }
+
+    // Texte collé que l'app n'a pas su découper (envoyé seulement par les
+    // versions de l'app qui ont l'agent recette).
+    if (typeof request.data?.text === 'string') {
+      const text = request.data.text.trim().slice(0, MAX_PASTED_TEXT);
+      const fromAi = text ? await aiResult(text, '', null) : null;
+      return fromAi ?? { source: 'none', site: '', title: null, servings: null, category: null, ingredients: [] };
     }
 
     const rawUrl = typeof request.data?.url === 'string' ? request.data.url.trim() : '';
@@ -275,6 +314,9 @@ export const importRecipe = onCall(
         ingredients: microdata,
       };
     }
+    // Ni fiche recette ni microdonnées (petit blog) : l'agent IA lit la page.
+    const fromAi = await aiResult(htmlToText(html), site, title);
+    if (fromAi) return fromAi;
     return {
       source: 'none',
       site,

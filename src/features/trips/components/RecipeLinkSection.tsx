@@ -7,7 +7,7 @@ import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, View
 import Tappable from '../../../components/Tappable';
 import TextField from '../../../components/TextField';
 import { colors, radii, sectionLabelStyle, spacing, typography } from '../../../theme';
-import { importRecipe, type RecipeImportResult } from '../../../services/firebase/functionsService';
+import { importRecipe, importRecipeText, type RecipeImportResult } from '../../../services/firebase/functionsService';
 import type { MealCourseId, MealIngredient } from '../../../types/meal';
 import { guessShoppingCategory } from '../shoppingCategoryGuess';
 import {
@@ -138,23 +138,37 @@ export default function RecipeLinkSection({
     }
   }
 
-  function readPastedText() {
+  async function readPastedText() {
     const pasted = parsePastedRecipe(pastedText);
-    showProposal(
-      {
-        source: pasted.ingredients.length > 0 ? 'structured' : 'none',
-        site: '',
-        title: pasted.title,
-        servings: pasted.servings,
-        ingredients: pasted.ingredients,
-      },
-      true
-    );
+    const local: RecipeImportResult = {
+      source: pasted.ingredients.length > 0 ? 'structured' : 'none',
+      site: '',
+      title: pasted.title,
+      servings: pasted.servings,
+      ingredients: pasted.ingredients,
+    };
+    if (pasted.ingredients.length > 0) {
+      showProposal(local, true);
+      return;
+    }
+    // Rien trouvé par les règles de l'app (texte écrit d'une traite,
+    // tournures libres) : repli sur l'agent IA de la Cloud Function.
+    setStatus({ kind: 'loading' });
+    try {
+      const fromAi = await importRecipeText(pastedText);
+      showProposal(fromAi.ingredients.length > 0 ? fromAi : local, true);
+    } catch {
+      showProposal(local, true);
+    }
   }
 
   function showProposal(result: RecipeImportResult, fromText: boolean) {
-    const lines = result.ingredients.map((raw): ProposedLine => {
-      const parsed = parseIngredientLine(raw);
+    // Lu par l'agent IA : ingrédients déjà découpés ; sinon, découpage des
+    // lignes brutes par les règles de l'app.
+    const parsedLines: ParsedIngredientLine[] = result.aiIngredients
+      ? result.aiIngredients.map((item) => ({ ...item, needsCheck: item.needsCheck || item.qty <= 0 }))
+      : result.ingredients.map(parseIngredientLine);
+    const lines = parsedLines.map((parsed): ProposedLine => {
       const match = matchIngredient(parsed.name, mealIngredientNames, existingIngredientNames);
       return {
         parsed,
@@ -307,7 +321,7 @@ export default function RecipeLinkSection({
           />
           <Text style={[styles.hint, styles.pasteHint]}>{t('meals.recipe.pasteHint')}</Text>
           {pastedText.trim().length > 0 && (
-            <Tappable onPress={readPastedText} style={styles.outlineButton} accessibilityRole="button">
+            <Tappable onPress={() => void readPastedText()} style={styles.outlineButton} accessibilityRole="button">
               <Sparkles size={16} color={colors.primary} />
               <Text style={styles.outlineButtonText}>{t('meals.recipe.pasteRead')}</Text>
             </Tappable>
@@ -410,6 +424,7 @@ function ProposalPanel({
           <Text style={styles.proposalTitle}>
             {status.fromText ? t('meals.recipe.foundInText') : t('meals.recipe.foundOn', { site: result.site })}
           </Text>
+          {result.readBy === 'ai' && <Text style={styles.aiNote}>{t('meals.recipe.readByAi')}</Text>}
           <Text style={styles.hint}>{t('meals.recipe.pickHint')}</Text>
         </>
       ) : (
@@ -592,6 +607,7 @@ const styles = StyleSheet.create({
   },
   outlineButtonText: { ...typography.bodyMedium, color: colors.primary },
   hint: { ...typography.caption, color: colors.textSecondary, marginTop: spacing.xs },
+  aiNote: { ...typography.caption, color: colors.warning, marginTop: spacing.xs },
   loadingRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.xs },
   notice: { borderRadius: radii.sm, padding: spacing.sm, marginTop: spacing.sm },
   noticeDanger: { backgroundColor: colors.dangerSoft },
