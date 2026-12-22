@@ -33,6 +33,8 @@ interface TextFieldProps
   showPasswordLabel?: string;
   hidePasswordLabel?: string;
   errorText?: string;
+  // Hauteur minimale de la zone de saisie (champs multilignes).
+  minInputHeight?: number;
 }
 
 export default function TextField({
@@ -45,6 +47,7 @@ export default function TextField({
   hidePasswordLabel = 'Hide password',
   errorText,
   multiline,
+  minInputHeight,
   ...inputProps
 }: TextFieldProps) {
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
@@ -60,7 +63,7 @@ export default function TextField({
       </Text>
       <View style={[styles.inputRow, multiline && styles.inputRowMultiline, errorText ? styles.inputRowError : null]}>
         <TextInput
-          style={styles.input}
+          style={[styles.input, minInputHeight ? { minHeight: minInputHeight } : null]}
           placeholderTextColor={colors.textSecondary}
           secureTextEntry={isPassword && !isPasswordVisible}
           multiline={multiline}

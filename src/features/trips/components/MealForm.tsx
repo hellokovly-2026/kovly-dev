@@ -6,11 +6,14 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import RequiredLegend from '../../../components/RequiredLegend';
+import SelectField from '../../../components/SelectField';
+import ServingsStepper from '../../../components/ServingsStepper';
 import Tappable from '../../../components/Tappable';
 import FormErrorBanner from '../../../components/FormErrorBanner';
 import TextField from '../../../components/TextField';
 import { colors, radii, sectionLabelStyle, spacing, typography } from '../../../theme';
 import {
+  MEAL_COURSES,
   MEAL_PERIODS,
   type CreateMealInput,
   type Meal,
@@ -20,12 +23,13 @@ import {
   type MealVoteValue,
 } from '../../../types/meal';
 import type { Member } from '../../../types/trip';
+import { hasQuantities, roundQty, scaleIngredients, toStoredQuantities } from '../mealQuantities';
 import { isMealInTrip, presentMembers, type TripMealBounds } from '../presence';
 import { getTripDays } from '../utils';
 import IngredientRow from './IngredientRow';
-import MealCourseChipPicker from './MealCourseChipPicker';
 import MealVotes from './MealVotes';
 import RecipeLinkSection, { type RecipeImportSelection } from './RecipeLinkSection';
+import RecipeStartStep from './RecipeStartStep';
 import MemberAvatar from './MemberAvatar';
 import DayPicker from './DayPicker';
 
@@ -108,13 +112,27 @@ export default function MealForm({
   const { t, i18n } = useTranslation();
   const membersByUid = useMemo(() => Object.fromEntries(members.map((m) => [m.uid, m])), [members]);
   // Par défaut, un repas non planifié est prévu pour tous les inscrits ; dès
-  // qu'on choisit un créneau, les couverts suivent les présents à ce repas
+  // qu'on choisit un créneau, le nombre de personnes suit les présents à ce repas
   // (jours de présence de chacun) tant qu'on ne les a pas saisis à la main.
   const defaultServings = members.length || 1;
   const [title, setTitle] = useState(initial?.title ?? '');
   const [course, setCourse] = useState<MealCourseId>(initial?.course ?? 'plat');
   const [servings, setServings] = useState(String(initial?.servings ?? defaultServings));
-  const [recipeServings, setRecipeServings] = useState(String(initial?.recipeServings ?? defaultServings));
+  // Nombre de personnes pour lequel les quantités sont écrites. L'écran n'en
+  // montre qu'un à régler (servings) : le changer recalcule les quantités.
+  const [recipeServings, setRecipeServings] = useState(String(initial?.recipeServings || initial?.servings || defaultServings));
+  // La base vient d'une recette : on la garde, et on la rappelle à l'écran.
+  const [fromRecipe, setFromRecipe] = useState(
+    !!initial && (!!initial.recipeUrl || (initial.recipeServings || initial.servings) !== initial.servings)
+  );
+  const [recipeImported, setRecipeImported] = useState(false);
+  // « Garder la recette pour N » choisi à l'import : pas d'alerte sur l'écart
+  // avec les présents, juste le rappel et de quoi changer d'avis.
+  const [keptRecipe, setKeptRecipe] = useState(false);
+  // Dernier recalcul, pour l'expliquer et pouvoir garder les quantités d'avant.
+  const [rescale, setRescale] = useState<{ previous: number; reason: 'user' | 'slot' } | null>(null);
+  // Nouveau repas : étape 1 (recette) puis étape 2 (ce formulaire).
+  const [step, setStep] = useState<'recipe' | 'form'>(initial ? 'form' : 'recipe');
   const [recipeUrl, setRecipeUrl] = useState(initial?.recipeUrl ?? '');
   const [cooks, setCooks] = useState<string[]>(initial?.cooks ?? []);
   const [ingredients, setIngredients] = useState<MealIngredient[]>(
@@ -148,24 +166,61 @@ export default function MealForm({
     [members, slotDay, slotPeriod]
   );
 
+  // Tant qu'on n'y a pas touché, le nombre de personnes suit les présents.
+  const expectedPeople = slotPresent ? Math.max(1, slotPresent.length) : defaultServings;
   useEffect(() => {
-    if (slotPresent && !servingsTouched) setServings(String(Math.max(1, slotPresent.length)));
+    if (!servingsTouched) changePeople(expectedPeople, 'slot');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [slotPresent]);
+  }, [expectedPeople]);
 
-  const servingsNum = Number(servings) || 0;
-  const recipeServingsNum = Number(recipeServings) || 0;
-  const scaleRatio = recipeServingsNum > 0 ? servingsNum / recipeServingsNum : 1;
+  const servingsNum = Number(servings) || 1;
+  const recipeServingsNum = Number(recipeServings) || servingsNum;
+  // Facteur entre la quantité stockée (pour la base) et celle affichée.
+  const scaleRatio = servingsNum / recipeServingsNum;
+
+  function changePeople(next: number, reason: 'user' | 'slot') {
+    if (next === servingsNum) return;
+    setServings(String(next));
+    if (!hasQuantities(ingredients)) {
+      if (!fromRecipe) setRecipeServings(String(next));
+      setRescale(null);
+      return;
+    }
+    const previous = rescale?.previous ?? servingsNum;
+    setRescale(previous === next ? null : { previous, reason });
+  }
+
+  // Présents au créneau choisi, sinon tout le groupe.
+  const headcount = slotPresent ? slotPresent.length : defaultServings;
+  const isHeadcountMismatch = headcount > 0 && headcount !== servingsNum;
+  const isRecipeKept = keptRecipe && servingsNum === recipeServingsNum;
+
+  function matchHeadcount() {
+    setServingsTouched(false);
+    setKeptRecipe(false);
+    changePeople(headcount, 'user');
+  }
+
+  // « Garder les quantités pour N » : on revient au nombre d'avant, pour que
+  // « Quantités pour N personnes » dise toujours vrai. Le rappel de la recette
+  // et l'écart avec les présents restent affichés.
+  function keepPreviousQuantities() {
+    if (!rescale) return;
+    setServingsTouched(true);
+    setServings(String(rescale.previous));
+    setRescale(null);
+  }
 
   function buildInput(): CreateMealInput {
+    const stored = toStoredQuantities(ingredients, servingsNum, recipeServingsNum, fromRecipe);
     return {
       title: title.trim(),
       course,
-      servings: servingsNum || 1,
-      recipeServings: recipeServingsNum || 1,
+      servings: stored.servings,
+      recipeServings: stored.recipeServings,
       recipeUrl: recipeUrl.trim() || null,
       cooks,
-      ingredients: ingredients
+      ingredients: stored.ingredients
         .filter((ingredient) => ingredient.name.trim().length > 0)
         .map((ingredient) => ({ ...ingredient, name: ingredient.name.trim() })),
       slot: slotDay && slotPeriod ? { day: slotDay, period: slotPeriod } : null,
@@ -179,8 +234,8 @@ export default function MealForm({
     const isDirty =
       title.trim() !== (initial?.title ?? '') ||
       course !== (initial?.course ?? 'plat') ||
-      (servingsNum || 1) !== (initial?.servings ?? defaultServings) ||
-      (recipeServingsNum || 1) !== (initial?.recipeServings ?? defaultServings) ||
+      servingsNum !== (initial?.servings ?? defaultServings) ||
+      recipeServingsNum !== (initial?.recipeServings || initial?.servings || defaultServings) ||
       (recipeUrl.trim() || null) !== (initial?.recipeUrl ?? null) ||
       !sameMembers(cooks, initial?.cooks ?? []) ||
       !ingredientsEqual(
@@ -225,6 +280,7 @@ export default function MealForm({
   }
 
   function updateIngredient(index: number, updated: MealIngredient) {
+    if (updated.qty !== ingredients[index]?.qty) setRescale(null);
     setIngredients((current) => current.map((ingredient, i) => (i === index ? updated : ingredient)));
   }
 
@@ -233,30 +289,56 @@ export default function MealForm({
   function applyRecipeImport(selection: RecipeImportSelection) {
     if (selection.title) setTitle(selection.title);
     if (selection.course) setCourse(selection.course);
-    if (selection.servings) setRecipeServings(String(selection.servings));
-    if (selection.ingredients.length > 0) {
-      setIngredients((current) => [
-        ...current.filter((ingredient) => ingredient.name.trim().length > 0),
-        ...selection.ingredients,
-      ]);
+    // Nouvelle base : les ingrédients déjà saisis sont reconvertis pour garder
+    // la même quantité affichée ; les importés sont écrits pour la recette.
+    const newBase = selection.servings && selection.servings > 0 ? selection.servings : servingsNum;
+    setRecipeServings(String(newBase));
+    setFromRecipe(true);
+    setRecipeImported(true);
+    setRescale(null);
+    if (selection.quantityChoice === 'keep') {
+      setServings(String(newBase));
+      setServingsTouched(true);
+      setKeptRecipe(true);
+    } else if (selection.quantityChoice === 'adapt' || keptRecipe) {
+      setServings(String(expectedPeople));
+      setServingsTouched(false);
+      setKeptRecipe(false);
     }
+    setIngredients((current) => [
+      ...scaleIngredients(
+        current.filter((ingredient) => ingredient.name.trim().length > 0),
+        newBase / recipeServingsNum
+      ),
+      ...selection.ingredients,
+    ]);
   }
+
+  // Ingrédients du formulaire : il en faut toujours au moins une ligne.
+  useEffect(() => {
+    if (ingredients.length === 0) setIngredients([createEmptyIngredient()]);
+  }, [ingredients.length]);
 
   function removeIngredient(index: number) {
     setIngredients((current) => (current.length > 1 ? current.filter((_, i) => i !== index) : current));
   }
 
+  const isRecipeStep = step === 'recipe';
+  const isNewMeal = !initial;
+
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <Tappable
-        onPress={onCancel}
+        onPress={isNewMeal && !isRecipeStep ? () => setStep('recipe') : onCancel}
         style={styles.backButton}
         hitSlop={6}
         accessibilityRole="button"
         accessibilityLabel={t('common.back')}
       >
         <ChevronLeft size={20} color={colors.textPrimary} />
-        <Text style={styles.backLabel}>{t('common.back')}</Text>
+        <Text style={styles.backLabel}>
+          {isNewMeal && !isRecipeStep ? t('meals.start.backToStep1') : t('common.back')}
+        </Text>
       </Tappable>
 
       <KeyboardAwareScrollView
@@ -266,6 +348,28 @@ export default function MealForm({
         extraScrollHeight={24}
         keyboardOpeningTime={0}>
           <Text style={styles.title}>{initial ? t('meals.editModalTitle') : t('meals.createModalTitle')}</Text>
+          {isNewMeal && (
+            <Text style={styles.stepText}>{t('meals.start.stepOf', { step: isRecipeStep ? 1 : 2 })}</Text>
+          )}
+
+          {isRecipeStep ? (
+            <RecipeStartStep
+              currentTitle={title}
+              currentCourse={course}
+              mealIngredientNames={ingredients.map((ingredient) => ingredient.name).filter((name) => name.trim())}
+              existingIngredientNames={existingIngredientNames}
+              existingIngredientDishes={existingIngredientDishes}
+              defaultServings={servingsNum}
+              groupPeople={expectedPeople}
+              onApply={(selection, url) => {
+                applyRecipeImport(selection);
+                if (url) setRecipeUrl(url);
+                setStep('form');
+              }}
+              onSkip={() => setStep('form')}
+            />
+          ) : (
+          <>
           <RequiredLegend />
 
           {initial && tripId && currentUid && onVote && (
@@ -287,77 +391,164 @@ export default function MealForm({
             onChangeText={setTitle}
           />
 
-          <MealCourseChipPicker label={t('meals.courseLabel')} value={course} onChange={setCourse} />
-
-          {/* Moment souhaité, tant que le repas n'est pas planifié : une
-              fois un jour choisi, c'est Déjeuner/Dîner du créneau qui compte. */}
-          {!slotDay && (
-            <View style={styles.preferredSection}>
-              <Text style={styles.sectionLabel}>{t('meals.preferredLabel')}</Text>
-              <View style={styles.chipRow}>
-                {([...MEAL_PERIODS, null] as (MealPeriodId | null)[]).map((period) => {
-                  const isSelected = preferredPeriod === period;
-                  return (
-                    <Tappable
-                      key={period ?? 'none'}
-                      onPress={() => setPreferredPeriod(period)}
-                      style={[styles.periodChip, isSelected && styles.chipSelected]}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: isSelected }}
-                    >
-                      <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
-                        {period ? t(`meals.periods.${period}`) : t('meals.noPreference')}
-                      </Text>
-                    </Tappable>
-                  );
-                })}
-              </View>
-            </View>
-          )}
-
-          <View style={styles.servingsRow}>
-            <View style={styles.servingsField}>
-              <TextField
-                label={t('meals.servingsLabel')}
-                labelTone="section"
-                placeholder="4"
-                value={servings}
-                onChangeText={(value) => {
-                  setServings(value);
-                  setServingsTouched(true);
-                }}
-                keyboardType="numeric"
+          {/* Type de plat et moment souhaité côte à côte, en listes
+              déroulantes. Le moment n'est demandé que tant que le repas n'est
+              pas planifié : une fois un jour choisi, c'est Déjeuner/Dîner du
+              créneau qui compte. */}
+          <View style={styles.selectRow}>
+            <SelectField
+              label={t('meals.courseLabel')}
+              value={course}
+              options={MEAL_COURSES.map((id) => ({ value: id, label: t(`meals.courses.${id}`) }))}
+              onChange={setCourse}
+            />
+            {!slotDay ? (
+              <SelectField<MealPeriodId | null>
+                label={t('meals.preferredLabel')}
+                value={preferredPeriod}
+                options={([...MEAL_PERIODS, null] as (MealPeriodId | null)[]).map((period) => ({
+                  value: period,
+                  label: period ? t(`meals.periods.${period}`) : t('meals.noPreference'),
+                }))}
+                onChange={setPreferredPeriod}
               />
-            </View>
-            <View style={styles.servingsField}>
-              <TextField
-                label={t('meals.recipeServingsLabel')}
-                labelTone="section"
-                placeholder="4"
-                value={recipeServings}
-                onChangeText={setRecipeServings}
-                keyboardType="numeric"
-              />
+            ) : (
+              <View style={styles.selectSpacer} />
+            )}
+          </View>
+
+          <View style={styles.headcount}>
+            <Users size={18} color={colors.textPrimary} />
+            <View style={styles.headcountTexts}>
+              <Text style={styles.headcountText}>
+                {t('meals.headcount', { count: headcount })}
+              </Text>
+              <Text style={styles.headcountSource}>
+                {slotPresent
+                  ? t('meals.headcountPresence')
+                  : slotDay
+                    ? t('meals.headcountPeriod')
+                    : t('meals.headcountGroup')}
+              </Text>
             </View>
           </View>
-          {recipeServingsNum > 0 && servingsNum > 0 && scaleRatio !== 1 && (
-            <Text style={styles.scaleHint}>{t('meals.scaleHint', { count: servingsNum, base: recipeServingsNum })}</Text>
-          )}
 
+          {(!isNewMeal || recipeUrl.trim().length > 0) && (
           <RecipeLinkSection
             url={recipeUrl}
             onChangeUrl={setRecipeUrl}
-            startInReadMode={!!initial?.recipeUrl}
+            startInReadMode={!!(initial?.recipeUrl || recipeUrl.trim())}
             currentTitle={title}
             currentCourse={course}
             mealIngredientNames={ingredients.map((ingredient) => ingredient.name).filter((name) => name.trim())}
             existingIngredientNames={existingIngredientNames}
             existingIngredientDishes={existingIngredientDishes}
+            defaultServings={servingsNum}
+            groupPeople={expectedPeople}
             onApply={applyRecipeImport}
           />
+          )}
+
+          <View style={styles.ingredientsSection}>
+            <Text style={styles.sectionLabel}>{t('meals.ingredientsLabel')}</Text>
+            <View style={styles.quantitiesRow}>
+              <Text style={styles.quantitiesLabel}>{t('meals.quantitiesFor')}</Text>
+              <ServingsStepper
+                value={servingsNum}
+                onChange={(value) => {
+                  setServingsTouched(true);
+                  changePeople(value, 'user');
+                }}
+                unitLabel={t('meals.recipe.servingsPeople', { count: servingsNum })}
+                lessLabel={t('meals.servingsLess')}
+                moreLabel={t('meals.servingsMore')}
+                accessibilityLabel={t('meals.quantitiesFor')}
+              />
+            </View>
+            {isRecipeKept && (
+              <View style={styles.keptRecipe}>
+                <Text style={[styles.quantitiesHint, styles.quantitiesHintStrong, styles.keptRecipeText]}>
+                  {t('meals.keptRecipe', { count: servingsNum })}
+                </Text>
+                {isHeadcountMismatch && (
+                  <Tappable onPress={matchHeadcount} style={styles.noticeButton} accessibilityRole="button">
+                    <Text style={styles.adjustText}>{t('meals.adaptFor', { count: headcount })}</Text>
+                  </Tappable>
+                )}
+              </View>
+            )}
+            {!isRecipeKept && fromRecipe && (recipeImported || recipeServingsNum !== servingsNum) && (
+              <Text style={styles.quantitiesHint}>
+                {recipeImported || recipeUrl.trim()
+                  ? t('meals.fromRecipe', { count: recipeServingsNum })
+                  : t('meals.originalQuantities', { count: recipeServingsNum })}
+                {recipeServingsNum !== servingsNum && (
+                  <Text style={styles.quantitiesHintStrong}> {t('meals.adjustedFor', { count: servingsNum })}</Text>
+                )}
+              </Text>
+            )}
+            {rescale ? (
+              <View style={styles.quantitiesNotice} accessibilityLiveRegion="polite">
+                <Text style={styles.quantitiesNoticeText}>
+                  {rescale.reason === 'slot'
+                    ? t('meals.rescaledSlot', { count: servingsNum })
+                    : t('meals.rescaled', { count: servingsNum })}
+                </Text>
+                <Tappable onPress={keepPreviousQuantities} style={styles.noticeButton} accessibilityRole="button">
+                  <Text style={styles.adjustText}>{t('meals.keepQuantities', { count: rescale.previous })}</Text>
+                </Tappable>
+              </View>
+            ) : (
+              isHeadcountMismatch && !isRecipeKept && (
+                <View style={[styles.quantitiesNotice, styles.quantitiesNoticeWarning]}>
+                  <Text style={styles.quantitiesNoticeText}>
+                    {t('meals.headcountMismatch', { count: headcount, planned: servingsNum })}{' '}
+                    {headcount > servingsNum ? t('meals.mismatchShort') : t('meals.mismatchLeftovers')}
+                  </Text>
+                  <Tappable onPress={matchHeadcount} style={styles.noticeButton} accessibilityRole="button">
+                    <Text style={styles.adjustText}>{t('meals.recalculateFor', { count: headcount })}</Text>
+                  </Tappable>
+                </View>
+              )
+            )}
+            {ingredients.map((ingredient, index) => (
+              <IngredientRow
+                key={ingredient.id}
+                ingredient={scaleRatio === 1 ? ingredient : { ...ingredient, qty: roundQty(ingredient.qty * scaleRatio, 2) }}
+                existingNames={existingIngredientNames}
+                onChange={(updated) => {
+                  if (scaleRatio === 1) {
+                    updateIngredient(index, updated);
+                    return;
+                  }
+                  // Quantité inchangée (nom, unité ou rayon modifié) : on garde
+                  // la valeur stockée telle quelle, sans arrondi.
+                  const shownQty = roundQty(ingredient.qty * scaleRatio, 2);
+                  updateIngredient(
+                    index,
+                    updated.qty === shownQty
+                      ? { ...updated, qty: ingredient.qty }
+                      : { ...updated, qty: roundQty(updated.qty / scaleRatio, 4) }
+                  );
+                }}
+                onRemove={() => removeIngredient(index)}
+              />
+            ))}
+            <Tappable
+              onPress={() => setIngredients((current) => [...current, createEmptyIngredient()])}
+              style={styles.addIngredientButton}
+              accessibilityRole="button"
+            >
+              <Plus size={16} color={colors.primary} />
+              <Text style={styles.addIngredientText}>{t('meals.addIngredient')}</Text>
+            </Tappable>
+          </View>
 
           <View style={styles.cookSection}>
-            <Text style={styles.sectionLabel}>{t('meals.cooksLabel')}</Text>
+            <Text style={styles.sectionLabel}>
+              {t('meals.cooksLabel')}
+              {cooks.length === 0 && <Text style={styles.sectionHint}> · {t('meals.cooksUndecided')}</Text>}
+            </Text>
             <View style={styles.cookRow}>
               {members.map((member) => {
                 const isSelected = cooks.includes(member.uid);
@@ -429,42 +620,16 @@ export default function MealForm({
                   ))}
                 </View>
                 <Text style={styles.presentText}>{t('presence.presentAtMeal', { count: slotPresent.length })}</Text>
-                {slotPresent.length > 0 && servingsNum !== slotPresent.length && (
-                  <Tappable
-                    onPress={() => {
-                      setServings(String(slotPresent.length));
-                      setServingsTouched(false);
-                    }}
-                    style={styles.adjustButton}
-                    hitSlop={6}
-                    accessibilityRole="button"
-                  >
-                    <Text style={styles.adjustText}>{t('presence.adjustServings')}</Text>
+                {isHeadcountMismatch && !isRecipeKept && (
+                  <Tappable onPress={matchHeadcount} style={styles.adjustButton} hitSlop={6} accessibilityRole="button">
+                    <Text style={styles.adjustText}>{t('meals.recalculateFor', { count: headcount })}</Text>
                   </Tappable>
                 )}
               </View>
             )}
-          </View>
-
-          <View style={styles.ingredientsSection}>
-            <Text style={styles.sectionLabel}>{t('meals.ingredientsLabel')}</Text>
-            {ingredients.map((ingredient, index) => (
-              <IngredientRow
-                key={ingredient.id}
-                ingredient={ingredient}
-                existingNames={existingIngredientNames}
-                onChange={(updated) => updateIngredient(index, updated)}
-                onRemove={() => removeIngredient(index)}
-              />
-            ))}
-            <Tappable
-              onPress={() => setIngredients((current) => [...current, createEmptyIngredient()])}
-              style={styles.addIngredientButton}
-              accessibilityRole="button"
-            >
-              <Plus size={16} color={colors.primary} />
-              <Text style={styles.addIngredientText}>{t('meals.addIngredient')}</Text>
-            </Tappable>
+            {rescale?.reason === 'slot' && (
+              <Text style={styles.slotNotice}>{t('meals.rescaledSlot', { count: servingsNum })}</Text>
+            )}
           </View>
 
           <Pressable
@@ -490,6 +655,8 @@ export default function MealForm({
               <Text style={styles.deleteButtonText}>{t('meals.deleteMeal')}</Text>
             </Tappable>
           )}
+          </>
+          )}
       </KeyboardAwareScrollView>
     </SafeAreaView>
   );
@@ -508,9 +675,45 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   votesSectionLabel: { ...typography.caption, color: colors.textSecondary, marginBottom: spacing.xs },
-  servingsRow: { flexDirection: 'row', gap: spacing.sm },
-  servingsField: { flex: 1 },
-  scaleHint: { ...typography.caption, color: colors.primary, marginTop: -spacing.sm, marginBottom: spacing.md },
+  headcount: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.surfaceMuted,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 2,
+    marginBottom: spacing.md,
+  },
+  headcountTexts: { flex: 1 },
+  headcountText: { ...typography.body, color: colors.textPrimary, fontWeight: '700' },
+  headcountSource: { ...typography.caption, color: colors.textSecondary },
+  quantitiesRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
+  },
+  quantitiesLabel: { ...typography.body, color: colors.textPrimary },
+  quantitiesHint: { ...typography.caption, color: colors.textSecondary, marginBottom: spacing.sm },
+  keptRecipe: { marginBottom: spacing.xs },
+  keptRecipeText: { marginBottom: 0 },
+  quantitiesHintStrong: { color: colors.textPrimary, fontWeight: '700' },
+  quantitiesNotice: {
+    backgroundColor: colors.successSoft,
+    borderRadius: radii.sm,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm + 2,
+    marginBottom: spacing.sm,
+  },
+  quantitiesNoticeWarning: { backgroundColor: colors.warningSoft },
+  quantitiesNoticeText: { ...typography.body, color: colors.textPrimary },
+  noticeButton: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  slotNotice: { ...typography.caption, color: colors.textPrimary, marginTop: spacing.sm },
+  stepText: { ...typography.caption, color: colors.textSecondary, marginBottom: spacing.md },
+  sectionHint: { ...typography.caption, color: colors.textSecondary, fontWeight: '400', textTransform: 'none' },
   sectionLabel: { ...sectionLabelStyle, marginBottom: spacing.xs },
   cookSection: { marginBottom: spacing.md },
   cookRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
@@ -532,6 +735,8 @@ const styles = StyleSheet.create({
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   periodRow: { marginTop: spacing.sm },
   preferredSection: { marginBottom: spacing.md },
+  selectRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
+  selectSpacer: { flex: 1 },
   presentRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: spacing.sm },
   presentAvatars: { flexDirection: 'row' },
   presentAvatar: { borderRadius: radii.full, borderWidth: 1.5, borderColor: colors.background },

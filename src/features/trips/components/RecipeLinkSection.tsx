@@ -4,30 +4,25 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import ServingsStepper from '../../../components/ServingsStepper';
 import Tappable from '../../../components/Tappable';
 import TextField from '../../../components/TextField';
 import { colors, radii, sectionLabelStyle, spacing, typography } from '../../../theme';
-import { importRecipe, importRecipeText, type RecipeImportResult } from '../../../services/firebase/functionsService';
-import type { MealCourseId, MealIngredient } from '../../../types/meal';
-import { guessShoppingCategory } from '../shoppingCategoryGuess';
+import type { MealCourseId } from '../../../types/meal';
+import { formatQty, normalizeName } from '../recipeImport';
+import QuantityChoiceSheet from './QuantityChoiceSheet';
 import {
-  cleanRecipeTitle,
-  formatQty,
-  guessCourse,
-  matchIngredient,
-  normalizeName,
-  parseIngredientLine,
-  parsePastedRecipe,
-  type IngredientMatch,
-  type ParsedIngredientLine,
-} from '../recipeImport';
+  clampServings,
+  looksLikeUrl,
+  MAX_RECIPE_SERVINGS,
+  normalizeRecipeUrl,
+  useRecipeReader,
+  type ProposalStatus,
+  type RecipeImportSelection,
+} from './useRecipeReader';
 
-export interface RecipeImportSelection {
-  title: string | null;
-  course: MealCourseId | null;
-  servings: number | null;
-  ingredients: MealIngredient[];
-}
+export { normalizeRecipeUrl };
+export type { RecipeImportSelection };
 
 interface RecipeLinkSectionProps {
   url: string;
@@ -42,43 +37,10 @@ interface RecipeLinkSectionProps {
   existingIngredientNames: string[];
   // Nom normalisé → titre d'un plat du Moment qui l'utilise déjà.
   existingIngredientDishes: Record<string, string>;
+  defaultServings: number;
+  // Personnes attendues au repas (présents au créneau, sinon tout le groupe).
+  groupPeople: number;
   onApply: (selection: RecipeImportSelection) => void;
-}
-
-interface ProposedLine {
-  parsed: ParsedIngredientLine;
-  match: IngredientMatch;
-  selected: boolean;
-  // Rattacher au nom proche existant (match.kind === 'similar').
-  linked: boolean;
-}
-
-type Status =
-  | { kind: 'idle' }
-  | { kind: 'loading' }
-  | { kind: 'error' }
-  | {
-      kind: 'proposal';
-      result: RecipeImportResult;
-      // Proposition tirée d'un texte collé plutôt que d'une page lue.
-      fromText: boolean;
-      lines: ProposedLine[];
-      // Type de plat déduit (null si rien à proposer ou déjà le bon).
-      course: MealCourseId | null;
-      useCourse: boolean;
-      useTitle: boolean;
-      useServings: boolean;
-    };
-
-// Ajoute https:// si on a collé « www.site.fr/… ».
-export function normalizeRecipeUrl(value: string): string {
-  const trimmed = value.trim();
-  if (!trimmed) return '';
-  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-}
-
-function looksLikeUrl(value: string): boolean {
-  return /^(https?:\/\/)?[^\s/]+\.[^\s/]{2,}/i.test(value.trim());
 }
 
 function siteOf(url: string): string {
@@ -87,10 +49,6 @@ function siteOf(url: string): string {
   } catch {
     return url;
   }
-}
-
-function createIngredientId(): string {
-  return `ing-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 export default function RecipeLinkSection({
@@ -102,14 +60,33 @@ export default function RecipeLinkSection({
   mealIngredientNames,
   existingIngredientNames,
   existingIngredientDishes,
+  defaultServings,
+  groupPeople,
   onApply,
 }: RecipeLinkSectionProps) {
   const { t, i18n } = useTranslation();
   const [editing, setEditing] = useState(!startInReadMode);
-  const [status, setStatus] = useState<Status>({ kind: 'idle' });
   // Texte collé (légende Instagram, message, cahier de famille…).
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pastedText, setPastedText] = useState('');
+  const { status, setStatus, readUrl, readText, updateProposal, apply, selectedCount, pendingChoice, cancelChoice } =
+    useRecipeReader({
+    currentTitle,
+    currentCourse,
+    mealIngredientNames,
+    existingIngredientNames,
+    defaultServings,
+    groupPeople,
+    onApply: (selection, fromText) => {
+      onApply(selection);
+      if (fromText) {
+        setPastedText('');
+        setPasteOpen(false);
+      } else {
+        setEditing(false);
+      }
+    },
+  });
 
   const trimmedUrl = url.trim();
   const showCard = !editing && trimmedUrl.length > 0;
@@ -124,108 +101,22 @@ export default function RecipeLinkSection({
   }
 
   async function readRecipe() {
-    if (!looksLikeUrl(trimmedUrl)) {
-      setStatus({ kind: 'error' });
-      return;
-    }
     setPasteOpen(false);
-    setStatus({ kind: 'loading' });
-    try {
-      const raw = await importRecipe(normalizeRecipeUrl(trimmedUrl));
-      showProposal({ ...raw, title: raw.title ? cleanRecipeTitle(raw.title) || raw.title : null }, false);
-    } catch {
-      setStatus({ kind: 'error' });
-    }
+    await readUrl(trimmedUrl);
   }
 
   async function readPastedText() {
-    const pasted = parsePastedRecipe(pastedText);
-    const local: RecipeImportResult = {
-      source: pasted.ingredients.length > 0 ? 'structured' : 'none',
-      site: '',
-      title: pasted.title,
-      servings: pasted.servings,
-      ingredients: pasted.ingredients,
-    };
-    if (pasted.ingredients.length > 0) {
-      showProposal(local, true);
-      return;
-    }
-    // Rien trouvé par les règles de l'app (texte écrit d'une traite,
-    // tournures libres) : repli sur l'agent IA de la Cloud Function.
-    setStatus({ kind: 'loading' });
-    try {
-      const fromAi = await importRecipeText(pastedText);
-      showProposal(fromAi.ingredients.length > 0 ? fromAi : local, true);
-    } catch {
-      showProposal(local, true);
-    }
+    await readText(pastedText);
   }
-
-  function showProposal(result: RecipeImportResult, fromText: boolean) {
-    // Lu par l'agent IA : ingrédients déjà découpés ; sinon, découpage des
-    // lignes brutes par les règles de l'app.
-    const parsedLines: ParsedIngredientLine[] = result.aiIngredients
-      ? result.aiIngredients.map((item) => ({ ...item, needsCheck: item.needsCheck || item.qty <= 0 }))
-      : result.ingredients.map(parseIngredientLine);
-    const lines = parsedLines.map((parsed): ProposedLine => {
-      const match = matchIngredient(parsed.name, mealIngredientNames, existingIngredientNames);
-      return {
-        parsed,
-        match,
-        selected: match.kind !== 'inMeal' && parsed.qty > 0,
-        linked: match.kind === 'similar',
-      };
-    });
-    const guessed = guessCourse(result.category, result.title);
-    const course = guessed && guessed !== currentCourse ? guessed : null;
-    setStatus({
-      kind: 'proposal',
-      result,
-      fromText,
-      lines,
-      course,
-      useCourse: !!course,
-      useTitle: !!result.title && currentTitle.trim().length === 0,
-      useServings: !!result.servings,
-    });
-  }
-
-  function updateProposal(update: (current: Extract<Status, { kind: 'proposal' }>) => Status) {
-    setStatus((current) => (current.kind === 'proposal' ? update(current) : current));
-  }
-
-  function apply() {
-    if (status.kind !== 'proposal') return;
-    const ingredients = status.lines
-      .filter((line) => line.selected)
-      .map((line): MealIngredient => {
-        const { match, parsed } = line;
-        const name =
-          match.kind === 'existing' || match.kind === 'inMeal' || (match.kind === 'similar' && line.linked)
-            ? match.name
-            : parsed.name;
-        return { id: createIngredientId(), name, qty: parsed.qty, unit: parsed.unit, category: guessShoppingCategory(name) };
-      });
-    onApply({
-      title: status.useTitle ? status.result.title : null,
-      course: status.useCourse ? status.course : null,
-      servings: status.useServings ? status.result.servings : null,
-      ingredients,
-    });
-    setStatus({ kind: 'idle' });
-    if (status.fromText) {
-      setPastedText('');
-      setPasteOpen(false);
-    } else {
-      setEditing(false);
-    }
-  }
-
-  const selectedCount = status.kind === 'proposal' ? status.lines.filter((line) => line.selected).length : 0;
 
   return (
     <View style={styles.section}>
+      <QuantityChoiceSheet
+        pending={pendingChoice}
+        groupPeople={groupPeople}
+        onChoose={apply}
+        onCancel={cancelChoice}
+      />
       {showCard ? (
         <>
           <Text style={styles.sectionLabel}>{t('meals.recipeUrlLabel')}</Text>
@@ -359,7 +250,7 @@ export default function RecipeLinkSection({
           selectedCount={selectedCount}
           existingIngredientDishes={existingIngredientDishes}
           onToggleTitle={() => updateProposal((s) => ({ ...s, useTitle: !s.useTitle }))}
-          onToggleServings={() => updateProposal((s) => ({ ...s, useServings: !s.useServings }))}
+          onChangeServings={(value) => updateProposal((s) => ({ ...s, servingsValue: clampServings(value) }))}
           onToggleCourse={() => updateProposal((s) => ({ ...s, useCourse: !s.useCourse }))}
           onToggleLine={(index) =>
             updateProposal((s) => ({
@@ -373,7 +264,7 @@ export default function RecipeLinkSection({
               lines: s.lines.map((line, i) => (i === index ? { ...line, linked: !line.linked } : line)),
             }))
           }
-          onApply={apply}
+          onApply={() => apply()}
           onIgnore={() => setStatus({ kind: 'idle' })}
         />
       )}
@@ -382,47 +273,63 @@ export default function RecipeLinkSection({
 }
 
 interface ProposalPanelProps {
-  status: Extract<Status, { kind: 'proposal' }>;
+  status: ProposalStatus;
   locale: string;
   selectedCount: number;
   existingIngredientDishes: Record<string, string>;
   onToggleTitle: () => void;
-  onToggleServings: () => void;
+  onChangeServings: (value: number) => void;
   onToggleCourse: () => void;
   onToggleLine: (index: number) => void;
   onToggleLinked: (index: number) => void;
   onApply: () => void;
   onIgnore: () => void;
+  // Page « Recette trouvée » de l'étape 1 : libellés propres et bouton
+  // « Continuer » toujours présent (même sans rien à reprendre).
+  applyLabel?: string;
+  ignoreLabel?: string;
+  alwaysShowApply?: boolean;
 }
 
-function ProposalPanel({
+export function ProposalPanel({
   status,
   locale,
   selectedCount,
   existingIngredientDishes,
   onToggleTitle,
-  onToggleServings,
+  onChangeServings,
   onToggleCourse,
   onToggleLine,
   onToggleLinked,
   onApply,
   onIgnore,
+  applyLabel: applyLabelOverride,
+  ignoreLabel,
+  alwaysShowApply = false,
 }: ProposalPanelProps) {
   const { t } = useTranslation();
-  const { result, lines, useTitle, useServings } = status;
+  const { result, lines, useTitle, servingsValue, servingsFound } = status;
+  // Nombre lu dans la recette : simple rappel, « Corriger » ouvre le compteur
+  // si la lecture s'est trompée. Adapter les quantités se décide juste après.
+  const [isFixingServings, setIsFixingServings] = useState(false);
   const hasIngredients = lines.length > 0;
 
   const applyLabel = useMemo(() => {
+    if (applyLabelOverride) return applyLabelOverride;
     if (selectedCount > 0) return t('meals.recipe.addIngredients', { count: selectedCount });
     return t('meals.recipe.apply');
-  }, [selectedCount, t]);
+  }, [applyLabelOverride, selectedCount, t]);
 
   return (
     <View style={[styles.card, hasIngredients ? styles.proposalCard : styles.noDataCard]}>
       {hasIngredients ? (
         <>
           <Text style={styles.proposalTitle}>
-            {status.fromText ? t('meals.recipe.foundInText') : t('meals.recipe.foundOn', { site: result.site })}
+            {status.fromPhoto
+              ? t('meals.recipe.foundInPhoto')
+              : status.fromText
+                ? t('meals.recipe.foundInText')
+                : t('meals.recipe.foundOn', { site: result.site })}
           </Text>
           {result.readBy === 'ai' && <Text style={styles.aiNote}>{t('meals.recipe.readByAi')}</Text>}
           <Text style={styles.hint}>{t('meals.recipe.pickHint')}</Text>
@@ -430,10 +337,18 @@ function ProposalPanel({
       ) : (
         <>
           <Text style={styles.proposalTitle}>
-            {status.fromText ? t('meals.recipe.noDataTextTitle') : t('meals.recipe.noDataTitle')}
+            {status.fromPhoto
+              ? t('meals.recipe.noDataPhotoTitle')
+              : status.fromText
+                ? t('meals.recipe.noDataTextTitle')
+                : t('meals.recipe.noDataTitle')}
           </Text>
           <Text style={styles.hint}>
-            {status.fromText ? t('meals.recipe.noDataTextBody') : t('meals.recipe.noDataBody')}
+            {status.fromPhoto
+              ? t('meals.recipe.noDataPhotoBody')
+              : status.fromText
+                ? t('meals.recipe.noDataTextBody')
+                : t('meals.recipe.noDataBody')}
           </Text>
         </>
       )}
@@ -454,13 +369,41 @@ function ProposalPanel({
           </Text>
         </CheckRow>
       )}
-      {result.servings && (
-        <CheckRow checked={useServings} onPress={onToggleServings}>
-          <Text style={styles.rowText}>
-            {t('meals.recipe.servingsOption')}
-            <Text style={styles.rowStrong}>{t('meals.recipe.servingsCount', { count: result.servings })}</Text>
+      {hasIngredients && servingsFound && !isFixingServings && (
+        <View style={[styles.servingsRow, styles.servingsRead]}>
+          <Text style={[styles.rowText, styles.servingsReadText]}>
+            {t('meals.recipe.servingsRead')}
+            <Text style={styles.rowStrong}>
+              {servingsValue}
+              {'\u00a0'}
+              {t('meals.recipe.servingsPeople', { count: servingsValue })}
+            </Text>
           </Text>
-        </CheckRow>
+          <Tappable
+            onPress={() => setIsFixingServings(true)}
+            style={styles.servingsFix}
+            accessibilityRole="button"
+            accessibilityLabel={t('meals.recipe.servingsFixLabel')}
+          >
+            <Text style={styles.linkButtonText}>{t('meals.recipe.servingsFix')}</Text>
+          </Tappable>
+        </View>
+      )}
+      {hasIngredients && (!servingsFound || isFixingServings) && (
+        <View style={styles.servingsRow}>
+          <Text style={[styles.rowText, styles.servingsLabel]}>
+            {servingsFound ? t('meals.recipe.servingsFor') : t('meals.recipe.servingsMissing')}
+          </Text>
+          <ServingsStepper
+            value={servingsValue}
+            onChange={onChangeServings}
+            max={MAX_RECIPE_SERVINGS}
+            unitLabel={t('meals.recipe.servingsPeople', { count: servingsValue })}
+            lessLabel={t('meals.servingsLess')}
+            moreLabel={t('meals.servingsMore')}
+            accessibilityLabel={t('meals.recipe.servingsFor')}
+          />
+        </View>
       )}
 
       {hasIngredients && (
@@ -509,7 +452,7 @@ function ProposalPanel({
         );
       })}
 
-      {(hasIngredients || result.title || result.servings || status.course) && (
+      {(alwaysShowApply || hasIngredients || result.title || result.servings || status.course) && (
         <Pressable
           onPress={onApply}
           style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
@@ -519,7 +462,7 @@ function ProposalPanel({
         </Pressable>
       )}
       <Tappable onPress={onIgnore} style={styles.ignoreButton} accessibilityRole="button">
-        <Text style={styles.linkButtonText}>{t('meals.recipe.ignore')}</Text>
+        <Text style={styles.linkButtonText}>{ignoreLabel ?? t('meals.recipe.ignore')}</Text>
       </Tappable>
     </View>
   );
@@ -638,6 +581,11 @@ const styles = StyleSheet.create({
   checkContent: { flex: 1, minWidth: 0 },
   lineTexts: { gap: 4, alignItems: 'flex-start' },
   rowText: { ...typography.body, color: colors.textPrimary },
+  servingsRow: { paddingVertical: spacing.sm, borderTopWidth: 1, borderTopColor: colors.surfaceMuted },
+  servingsLabel: { fontWeight: '600', marginBottom: spacing.xs },
+  servingsRead: { flexDirection: 'row', alignItems: 'center', paddingVertical: 0, minHeight: 44, gap: spacing.sm },
+  servingsReadText: { flex: 1 },
+  servingsFix: { minHeight: 44, justifyContent: 'center' },
   rowStrong: { fontWeight: '700' },
   badgeMuted: {
     ...typography.caption,

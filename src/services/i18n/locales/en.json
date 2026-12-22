@@ -3,6 +3,8 @@
     "create": "Propose"
   },
   "common": {
+    "close": "Close",
+    "selectHint": "Double tap to choose",
     "cancel": "Cancel",
     "comingSoon": "This screen is coming soon.",
     "back": "Back",
@@ -268,6 +270,46 @@
     "servings_other": "{{count}} servings"
   },
   "meals": {
+    "headcount_zero": "Nobody is at this meal",
+    "headcount_one": "There is {{count}} person for this meal",
+    "headcount_other": "There are {{count}} of you for this meal",
+    "headcountPresence": "Based on who's there",
+    "headcountPeriod": "The whole group: choose lunch or dinner to count who's there",
+    "headcountGroup": "The whole group, until a day is chosen",
+    "quantitiesFor": "Quantities for",
+    "fromRecipe_one": "Based on a recipe for {{count}} person.",
+    "fromRecipe_other": "Based on a recipe for {{count}} people.",
+    "originalQuantities_one": "Original quantities for {{count}} person.",
+    "originalQuantities_other": "Original quantities for {{count}} people.",
+    "adjustedFor_one": "Quantities are adjusted for {{count}} person.",
+    "adjustedFor_other": "Quantities are adjusted for {{count}} people.",
+    "rescaled_one": "Now for {{count}} person: the quantities change, and so does the shopping list.",
+    "rescaled_other": "Now for {{count}} people: the quantities change, and so does the shopping list.",
+    "rescaledSlot_one": "There is {{count}} person for this meal: the quantities change, and so does the shopping list.",
+    "rescaledSlot_other": "There are {{count}} of you for this meal: the quantities change, and so does the shopping list.",
+    "keepQuantities_one": "Keep the quantities for {{count}} person",
+    "keepQuantities_other": "Keep the quantities for {{count}} people",
+    "headcountMismatch_one": "There is {{count}} person for this meal, but the quantities are for {{planned}}.",
+    "headcountMismatch_other": "There are {{count}} of you for this meal, but the quantities are for {{planned}}.",
+    "mismatchShort": "You may run short.",
+    "mismatchLeftovers": "There will be leftovers.",
+    "keptRecipe_one": "You kept the recipe's quantities, for {{count}} person.",
+    "keptRecipe_other": "You kept the recipe's quantities, for {{count}} people.",
+    "adaptFor": "Adjust for {{count}}",
+    "quantityChoice": {
+      "title_one": "The recipe is for {{recipe}}, there is {{count}} person",
+      "title_other": "The recipe is for {{recipe}}, there are {{count}} of you",
+      "question": "Which quantities do you want for this meal?",
+      "adapt_one": "Adjust for {{count}} person",
+      "adapt_other": "Adjust for {{count}} people",
+      "adaptHint": "Just enough for your group",
+      "keep_one": "Keep the recipe for {{count}} person",
+      "keep_other": "Keep the recipe for {{count}} people",
+      "keepMoreHint": "To make the whole dish or have leftovers",
+      "keepLessHint": "For example, if there are other dishes too",
+      "later": "Not sure how many? You can still adjust it in the next step."
+    },
+    "recalculateFor": "Recalculate for {{count}}",
     "proposeButton": "Propose a meal",
     "sectionTitle": "Proposals",
     "plannedSectionTitle": "Planned",
@@ -289,12 +331,10 @@
       "plat": "Main",
       "dessert": "Dessert"
     },
-    "servingsLabel": "Servings needed",
     "servingsCount_one": "{{count}} serving",
     "servingsCount_other": "{{count}} servings",
-    "recipeServingsLabel": "Recipe base (servings)",
-    "scaleHint_one": "Quantities adjusted for {{count}} person (recipe serves {{base}})",
-    "scaleHint_other": "Quantities adjusted for {{count}} people (recipe serves {{base}})",
+    "servingsLess": "One person fewer",
+    "servingsMore": "One more person",
     "recipeUrlLabel": "Recipe link",
     "recipeUrlPlaceholder": "https://…",
     "recipe": {
@@ -309,9 +349,13 @@
       "readByAi": "Read by Moments’ AI: check the quantities before adding.",
       "titleOption": "Dish name: ",
       "courseOption": "Dish type: ",
-      "servingsOption": "Recipe base: ",
-      "servingsCount_one": "{{count}} serving",
-      "servingsCount_other": "{{count}} servings",
+      "servingsFor": "This recipe is for",
+      "servingsPeople_one": "person",
+      "servingsPeople_other": "people",
+      "servingsRead": "Recipe for ",
+      "servingsFix": "Correct",
+      "servingsFixLabel": "Correct the number of people the recipe is for",
+      "servingsMissing": "The recipe doesn't say how many people it's for. How many, do you think?",
       "ingredientsTitle": "Ingredients ({{count}})",
       "inMeal": "Already in this meal",
       "inMoment": "Already in the Moment",
@@ -333,6 +377,9 @@
       "noDataTextBody": "Put one ingredient per line, with its quantity, then try again.",
       "ignore": "Ignore",
       "noDataTitle": "No ingredient list on this page",
+      "foundInPhoto": "Found in your photo",
+      "noDataPhotoTitle": "No ingredients read in this photo",
+      "noDataPhotoBody": "Take the ingredient list flat and readable, then try again.",
       "noDataBody": "The recipe link is kept, but add the ingredients by hand.",
       "error": "Couldn't read this page. Check the link or try again later."
     },
@@ -348,6 +395,28 @@
     "ingredientsCount_other": "{{count}} ingredients",
     "ingredientNamePlaceholder": "Ingredient name",
     "ingredientQtyPlaceholder": "Qty",
+    "start": {
+      "stepOf": "Step {{step}} of 2",
+      "question": "Got a recipe?",
+      "placeholder": "Paste your recipe's URL or copy-paste its text.",
+      "read": "Read the recipe",
+      "noRecipeTitle": "No recipe?",
+      "noRecipeBody": "Fill in the name and ingredients directly.",
+      "foundTitle": "Recipe found",
+      "continueWith_one": "Continue with {{count}} ingredient",
+      "continueWith_other": "Continue with {{count}} ingredients",
+      "continue": "Continue",
+      "editPhoto": "‹ Choose another photo or recipe",
+      "editSource": "‹ Edit the link or text",
+      "takePhoto": "Take a photo",
+      "choosePhoto": "Choose a photo",
+      "photoHint": "A cookbook page, a handwritten card, a screenshot…",
+      "photoPermission": "Allow access to the camera or your photos in your phone's settings, then try again.",
+      "photoTooBig": "This photo is too large. Choose another one or take it again.",
+      "photoError": "Couldn't read this photo. Try again in a moment.",
+      "backToStep1": "Step 1"
+    },
+    "cooksUndecided": "Not decided yet",
     "card": {
       "shoppingTodo": "To buy",
       "recipe": "recipe",
@@ -482,13 +551,12 @@
     "presentAtMeal_zero": "Nobody at this meal",
     "presentAtMeal_one": "{{count}} person at this meal",
     "presentAtMeal_other": "{{count}} people at this meal",
-    "adjustServings": "Adjust servings",
     "checkAll": "Select all",
     "uncheckAll": "Clear all",
     "presentCount_one": "{{count}} attending",
     "presentCount_other": "{{count}} attending",
-    "adjustServingsTo_one": "Plan {{count}} serving based on who's there (instead of {{current}})",
-    "adjustServingsTo_other": "Plan {{count}} servings based on who's there (instead of {{current}})"
+    "adjustServingsTo_one": "Recalculate quantities for {{count}} person attending (instead of {{current}})",
+    "adjustServingsTo_other": "Recalculate quantities for the {{count}} people attending (instead of {{current}})"
   },
   "tripProfile": {
     "open": "My profile for this Moment",
@@ -606,16 +674,16 @@
       "title": "Activities",
       "steps": [
         "Tap “Propose an activity” to add an idea.",
-        "Everyone votes 👍 or 👎: the favourites rise to the top.",
+        "Everyone votes 👍 or 👎: the favourites rise to the top. Press and hold to see who voted for what.",
         "Once you agree, schedule the activity on the day you want to see it in the Planning."
       ]
     },
     "meals": {
       "title": "Meals",
       "steps": [
-        "Tap “Propose a meal” to add a dish with its ingredients.",
-        "Paste the recipe link or its text (Instagram, Marmiton…): Moments suggests the ingredients, and you choose which ones to add.",
-        "The group votes 👍 or 👎.",
+        "Tap the + at the bottom to propose a meal.",
+        "Paste a recipe link or text, or take a photo of it: you choose which ingredients to keep. No recipe? Fill them in directly.",
+        "The group votes 👍 or 👎. Press and hold to see who voted for what.",
         "Once you agree, schedule the dish for a lunch or dinner: its ingredients go to Shopping."
       ]
     },
@@ -642,6 +710,24 @@
     "ok": "Got it",
     "menuItem": "What's new",
     "releases": {
+      "1_3": {
+        "recipePhoto": {
+          "title": "Snap your recipe",
+          "text": "Take a photo of a cookbook page or a recipe card: Moments reads the ingredients, you choose which to keep."
+        },
+        "recipeFirst": {
+          "title": "A meal in 2 steps",
+          "text": "Start with the recipe: link, text or photo. You choose to adjust the quantities to your group or keep the recipe's."
+        },
+        "whoVoted": {
+          "title": "Who voted for what?",
+          "text": "Press and hold 👍 or 👎 on an activity or a meal to see the list."
+        },
+        "members": {
+          "title": "Who's coming?",
+          "text": "Tap the participants under the Moment name to see everyone and invite people."
+        }
+      },
       "1_2": {
         "mealPeriod": {
           "title": "Lunch or dinner?",

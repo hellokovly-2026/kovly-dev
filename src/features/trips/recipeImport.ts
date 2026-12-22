@@ -222,6 +222,10 @@ const INGREDIENTS_HEADING = /^(ingr[ée]dients?|ingredients?|liste des courses|i
 const STEPS_HEADING = /^(pr[ée]paration|[ée]tapes?|recette|instructions?|method|directions|steps?|cuisson|d[ée]roul[ée])\b[^a-z0-9]*$/i;
 const STEP_LINE = /^\d+\s*[.)]\s|^(étape|step)\s*\d/i;
 const SERVINGS_PATTERN = /\b(?:pour|serves|for)\s+(\d{1,2})\b(?:\s*(?:personnes?|pers\.?|parts?|portions?|people|servings?|convives?))?/i;
+// « Tatin (4 personnes) », « 6 pers. » : nombre suivi d'un mot de personnes,
+// sans « pour » devant (les portions/parts restent exigées avec « pour »,
+// « 4 parts de gâteau » pouvant être un ingrédient).
+const SERVINGS_BARE_PATTERN = /\b(\d{1,2})\s*(?:personnes?|pers\.|pers\b|convives?|people)/i;
 
 function cleanPastedLine(line: string): string {
   return line.replace(EMOJI_PATTERN, ' ').replace(BULLET_PATTERN, '').replace(/\s+/g, ' ').trim();
@@ -236,7 +240,7 @@ export function parsePastedRecipe(text: string): PastedRecipe {
     .map(cleanPastedLine)
     .filter((line) => line.length > 0 && !/^(#\S+\s*)+$/.test(line));
 
-  const servingsMatch = text.match(SERVINGS_PATTERN);
+  const servingsMatch = text.match(SERVINGS_PATTERN) ?? text.match(SERVINGS_BARE_PATTERN);
   const servings = servingsMatch ? Number(servingsMatch[1]) || null : null;
 
   let title: string | null = null;
@@ -256,7 +260,7 @@ export function parsePastedRecipe(text: string): PastedRecipe {
     }
     if (STEP_LINE.test(line) || line.length > MAX_LINE_LENGTH) return;
     // Ligne qui ne fait que donner les portions (« Pour 4 personnes »).
-    if (!line.replace(SERVINGS_PATTERN, '').replace(/[^a-z0-9à-ÿ]/gi, '')) return;
+    if (!line.replace(SERVINGS_PATTERN, '').replace(SERVINGS_BARE_PATTERN, '').replace(/[^a-z0-9à-ÿ]/gi, '')) return;
 
     const hasQty = parseIngredientLine(line).qty > 0;
     // Première ligne sans quantité, avant toute liste : nom du plat.
@@ -265,6 +269,8 @@ export function parsePastedRecipe(text: string): PastedRecipe {
       title =
         line
           .replace(SERVINGS_PATTERN, '')
+          .replace(SERVINGS_BARE_PATTERN, '')
+          .replace(/\(\s*\)/g, '')
           .split(/\s*(?:,|;|\||\s[–—-]\s|\.\s|!|\?)\s*/)[0]
           .replace(/[\s:–—-]+$/, '')
           .trim() || null;

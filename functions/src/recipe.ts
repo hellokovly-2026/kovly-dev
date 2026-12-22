@@ -1,6 +1,15 @@
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
-import { anthropicApiKey, htmlToText, readRecipeWithAi, toLegacyLine, type AiIngredient } from './recipeAi';
+import {
+  anthropicApiKey,
+  htmlToText,
+  readRecipeWithAi,
+  RECIPE_IMAGE_TYPES,
+  toLegacyLine,
+  type AiIngredient,
+  type RecipeImage,
+  type RecipeImageType,
+} from './recipeAi';
 
 // Lecture d'une page de recette : passe par une Cloud Function (pas de CORS
 // côté web, pas d'appel tiers depuis le client). Ne fait que télécharger la
@@ -29,9 +38,16 @@ export interface RecipeImportResult {
 }
 
 const MAX_PASTED_TEXT = 8000;
+// Photo : 5 Mo maximum côté IA, soit environ 6,9 millions de caractères en
+// base64 (la requête callable plafonne elle-même à 10 Mo).
+const MAX_IMAGE_BASE64 = 6_900_000;
 
-async function aiResult(text: string, site: string, fallbackTitle: string | null): Promise<RecipeImportResult | null> {
-  const recipe = await readRecipeWithAi(text);
+async function aiResult(
+  source: string | RecipeImage,
+  site: string,
+  fallbackTitle: string | null
+): Promise<RecipeImportResult | null> {
+  const recipe = await readRecipeWithAi(source);
   if (!recipe) return null;
   return {
     source: 'structured',
@@ -249,6 +265,21 @@ export const importRecipe = onCall(
   async (request): Promise<RecipeImportResult> => {
     if (!request.auth) {
       throw new HttpsError('unauthenticated', 'Connecte-toi pour lire une recette.');
+    }
+
+    // Photo d'une recette (page de livre, fiche manuscrite…).
+    if (request.data?.image && typeof request.data.image === 'object') {
+      const { data, mediaType } = request.data.image as { data?: unknown; mediaType?: unknown };
+      if (
+        typeof data !== 'string' ||
+        !data ||
+        data.length > MAX_IMAGE_BASE64 ||
+        !RECIPE_IMAGE_TYPES.includes(mediaType as RecipeImageType)
+      ) {
+        throw new HttpsError('invalid-argument', 'Photo invalide ou trop lourde.');
+      }
+      const fromAi = await aiResult({ data, mediaType: mediaType as RecipeImageType }, '', null);
+      return fromAi ?? { source: 'none', site: '', title: null, servings: null, category: null, ingredients: [] };
     }
 
     // Texte collé que l'app n'a pas su découper (envoyé seulement par les

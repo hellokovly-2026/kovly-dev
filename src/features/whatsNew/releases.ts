@@ -1,5 +1,6 @@
 import {
   CalendarDays,
+  Camera,
   ChefHat,
   CookingPot,
   ListChecks,
@@ -9,6 +10,8 @@ import {
   Share2,
   ShoppingBasket,
   SunMoon,
+  ThumbsUp,
+  Users,
   type LucideIcon,
 } from 'lucide-react-native';
 
@@ -32,6 +35,15 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  {
+    id: '1.3',
+    items: [
+      { key: 'recipePhoto', Icon: Camera, color: '#C2461F', background: '#FDE6DD' },
+      { key: 'recipeFirst', Icon: ChefHat, color: '#9A6410', background: '#FBEEDB' },
+      { key: 'whoVoted', Icon: ThumbsUp, color: '#1E8A73', background: '#E4F5EE' },
+      { key: 'members', Icon: Users, color: '#3B6EA5', background: '#E3ECF6' },
+    ],
+  },
   {
     id: '1.2',
     items: [

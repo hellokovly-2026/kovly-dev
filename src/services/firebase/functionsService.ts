@@ -40,10 +40,12 @@ export interface RecipeImportResult {
   aiIngredients?: { raw: string; name: string; qty: number; unit: ShoppingUnit; needsCheck: boolean }[];
 }
 
-const importRecipeCallable = httpsCallable<{ url: string } | { text: string }, RecipeImportResult>(
-  functions,
-  'importRecipe'
-);
+export type RecipeImageType = 'image/jpeg' | 'image/png' | 'image/webp';
+
+const importRecipeCallable = httpsCallable<
+  { url: string } | { text: string } | { image: { data: string; mediaType: RecipeImageType } },
+  RecipeImportResult
+>(functions, 'importRecipe', { timeout: 70_000 });
 
 export async function importRecipe(url: string): Promise<RecipeImportResult> {
   const response = await importRecipeCallable({ url });
@@ -54,5 +56,11 @@ export async function importRecipe(url: string): Promise<RecipeImportResult> {
 // l'agent IA de la Cloud Function.
 export async function importRecipeText(text: string): Promise<RecipeImportResult> {
   const response = await importRecipeCallable({ text });
+  return response.data;
+}
+
+// Photo d'une recette (base64 sans préfixe), lue par l'agent IA.
+export async function importRecipePhoto(data: string, mediaType: RecipeImageType): Promise<RecipeImportResult> {
+  const response = await importRecipeCallable({ image: { data, mediaType } });
   return response.data;
 }

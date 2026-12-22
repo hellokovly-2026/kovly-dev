@@ -2,7 +2,7 @@
   "expo": {
     "name": "Moments",
     "slug": "kovly-dev",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -35,8 +35,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Moments a besoin d'accéder à tes photos pour que tu puisses choisir ton avatar.",
-          "cameraPermission": false,
+          "photosPermission": "Moments a besoin d'accéder à tes photos pour que tu puisses choisir ton avatar ou lire une recette en photo.",
+          "cameraPermission": "Moments utilise l'appareil photo pour lire une recette (page de livre, fiche) et en reprendre les ingrédients.",
           "microphonePermission": false
         }
       ]
