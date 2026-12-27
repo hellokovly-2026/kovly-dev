@@ -2,10 +2,15 @@
   "expo": {
     "name": "Moments",
     "slug": "kovly-dev",
-    "version": "1.4.0",
+    "version": "1.4.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#D9502A"
+    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.anais.moments",
@@ -18,7 +23,7 @@
       "package": "com.anais.moments",
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#D9502A",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -36,8 +41,8 @@
         "expo-notifications",
         {
           "mode": "production",
-          "icon": "./assets/android-icon-monochrome.png",
-          "color": "#C2461F"
+          "icon": "./assets/notification-icon.png",
+          "color": "#D9502A"
         }
       ],
       "@react-native-community/datetimepicker",

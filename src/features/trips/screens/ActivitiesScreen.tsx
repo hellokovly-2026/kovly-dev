@@ -15,6 +15,7 @@ import { subscribeToMeals } from '../../../repositories/mealRepository';
 import type { Meal } from '../../../types/meal';
 
 import { useAuth } from '../../../hooks/useAuth';
+import { useStableOrder } from '../../../hooks/useStableOrder';
 import type { AppStackParamList, TripTabsParamList } from '../../../navigation/types';
 import {
   castVote,
@@ -124,15 +125,17 @@ export default function ActivitiesScreen() {
 
   // Une activité planifiée quitte "Propositions" pour "Planifiées" — même
   // logique que references/vacances-copains/App.jsx (fonctions Activites).
-  const proposedActivities = useMemo(() => {
-    return activities
-      .filter((activity) => !activity.slot)
-      .sort((a, b) => {
-        const newDiff = Number(isNewProposal(b)) - Number(isNewProposal(a));
-        if (newDiff !== 0) return newDiff;
-        return totalVotes(b) - totalVotes(a);
-      });
-  }, [activities, isNewProposal]);
+  const unplannedActivities = useMemo(() => activities.filter((activity) => !activity.slot), [activities]);
+  const compareProposals = useCallback(
+    (a: Activity, b: Activity) =>
+      Number(isNewProposal(b)) - Number(isNewProposal(a)) || totalVotes(b) - totalVotes(a),
+    [isNewProposal]
+  );
+  const proposedActivities = useStableOrder(
+    unplannedActivities,
+    compareProposals,
+    previousSeenAt?.getTime() ?? null
+  );
 
   const plannedActivities = useMemo(() => {
     return activities

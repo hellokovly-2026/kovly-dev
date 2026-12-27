@@ -12,6 +12,7 @@ import Tappable from '../../../components/Tappable';
 import TripHeader from '../components/TripHeader';
 
 import { useAuth } from '../../../hooks/useAuth';
+import { useStableOrder } from '../../../hooks/useStableOrder';
 import type { AppStackParamList, TripTabsParamList } from '../../../navigation/types';
 import {
   castMealVote,
@@ -82,6 +83,10 @@ interface DisplayRow {
 
 function mealVoteScore(meal: Meal): number {
   return meal.yesCount - meal.noCount;
+}
+
+function compareMealVotes(a: Meal, b: Meal): number {
+  return mealVoteScore(b) - mealVoteScore(a);
 }
 
 // Onglet Repas : bascule Repas/Courses (segmented control façon Planning).
@@ -161,10 +166,8 @@ export default function MealsScreen() {
 
   // --- Repas ---
 
-  const proposedMeals = useMemo(
-    () => meals.filter((meal) => !meal.slot).sort((a, b) => mealVoteScore(b) - mealVoteScore(a)),
-    [meals]
-  );
+  const unplannedMeals = useMemo(() => meals.filter((meal) => !meal.slot), [meals]);
+  const proposedMeals = useStableOrder(unplannedMeals, compareMealVotes);
 
   const plannedMeals = useMemo(() => {
     return meals
