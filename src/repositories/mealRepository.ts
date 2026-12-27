@@ -13,6 +13,7 @@ import {
 } from 'firebase/firestore';
 
 import { db } from '../services/firebase/config';
+import { changeStamp } from './changeStamp';
 import { normalizeShoppingCategory } from '../types/shopping';
 import type {
   CreateMealInput,
@@ -158,7 +159,7 @@ export async function updateMeal(
       )
     : next;
   if (Object.keys(patch).length === 0) return;
-  await updateDoc(doc(db, 'trips', tripId, 'meals', mealId), patch);
+  await updateDoc(doc(db, 'trips', tripId, 'meals', mealId), { ...patch, ...changeStamp() });
 }
 
 // Planification rapide depuis la carte (voir PlanMealModal) — ne touche que
@@ -171,7 +172,11 @@ export async function updateMealSlot(
   slot: MealSlot | null,
   servings?: number
 ): Promise<void> {
-  await updateDoc(doc(db, 'trips', tripId, 'meals', mealId), servings ? { slot, servings } : { slot });
+  await updateDoc(doc(db, 'trips', tripId, 'meals', mealId), {
+    slot,
+    ...(servings ? { servings } : {}),
+    ...changeStamp(),
+  });
 }
 
 // Les votes de la sous-collection ne sont pas supprimés en cascade
@@ -204,14 +209,16 @@ export async function castMealVote(
       no: (data.noCount as number) ?? 0,
     };
     const previousValue = voteSnap.exists() ? (voteSnap.data().value as MealVoteValue) : null;
-    if (previousValue === value) return;
-
     if (previousValue) {
       counts[previousValue] = Math.max(0, counts[previousValue] - 1);
     }
-    counts[value] += 1;
-
-    transaction.set(voteRef, { value, votedAt: serverTimestamp() });
+    // Toucher de nouveau son propre vote le retire.
+    if (previousValue === value) {
+      transaction.delete(voteRef);
+    } else {
+      counts[value] += 1;
+      transaction.set(voteRef, { value, votedAt: serverTimestamp() });
+    }
     transaction.update(mealRef, { yesCount: counts.yes, noCount: counts.no });
   });
 }

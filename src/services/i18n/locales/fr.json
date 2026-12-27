@@ -704,6 +704,37 @@
       ]
     }
   },
+  "notifications": {
+    "title": "Notifications",
+    "loadError": "Impossible de charger tes réglages. Vérifie ta connexion, puis reviens sur cette page.",
+    "intro": "Valable pour tous tes Moments. Tu ne reçois rien pour ce que tu fais toi-même.",
+    "openSettings": "Ouvrir les réglages du téléphone",
+    "offer": {
+      "title": "Envie de savoir ce qui bouge ?",
+      "message": "Moments te prévient quand on compte sur toi pour cuisiner ou faire des courses, et quand le groupe propose ou planifie quelque chose. Les nouveautés sont regroupées, et tu choisis ce que tu reçois.",
+      "accept": "Activer les notifications",
+      "later": "Plus tard"
+    },
+    "status": {
+      "undetermined": "Les notifications ne sont pas encore activées sur ce téléphone.",
+      "denied": "Les notifications de Moments sont coupées dans les réglages de ton téléphone.",
+      "unsupported": "Les notifications arrivent sur l'app iPhone et Android, pas dans le navigateur."
+    },
+    "channels": {
+      "personal": {
+        "title": "Me concerne",
+        "hint": "Tu cuisines, ou on t'a confié des courses"
+      },
+      "group": {
+        "title": "Le groupe",
+        "hint": "Nouvelles idées à voter, planning, nouveaux participants"
+      },
+      "reminders": {
+        "title": "Rappels",
+        "hint": "La veille à 18 h, si tu cuisines le lendemain"
+      }
+    }
+  },
   "whatsNew": {
     "title": "Quoi de neuf ?",
     "version": "Version {{version}}",

@@ -9,6 +9,7 @@ import RequiredLegend from '../../../components/RequiredLegend';
 import Tappable from '../../../components/Tappable';
 import FormErrorBanner from '../../../components/FormErrorBanner';
 import TextField from '../../../components/TextField';
+import { useHideTabBar } from '../../../navigation/tabBarSpace';
 import { colors, radii, sectionLabelStyle, spacing, typography } from '../../../theme';
 import {
   ACTIVITY_CATEGORIES,
@@ -77,6 +78,7 @@ export default function ActivityForm({
   onDelete,
 }: ActivityFormProps) {
   const { t, i18n } = useTranslation();
+  useHideTabBar();
   const [name, setName] = useState(initial?.name ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
   const [category, setCategory] = useState<ActivityCategoryId>(initial?.category ?? ACTIVITY_CATEGORIES[0].id);

@@ -20,6 +20,7 @@ import RequiredLegend from '../../../components/RequiredLegend';
 import FormErrorBanner from '../../../components/FormErrorBanner';
 import TextField from '../../../components/TextField';
 import { useAuth } from '../../../hooks/useAuth';
+import { useOfferNotifications } from '../../notifications/useOfferNotifications';
 import { useUnsavedChangesGuard } from '../../../hooks/useUnsavedChangesGuard';
 import type { AppStackParamList } from '../../../navigation/types';
 import { createTrip, getLastMemberProfile, joinTrip } from '../../../repositories/tripRepository';
@@ -44,6 +45,7 @@ export default function CreateTripScreen() {
   const navigation = useNavigation<CreateTripNavigationProp>();
   const { user } = useAuth();
   const { showToast } = useFeedback();
+  const offerNotifications = useOfferNotifications();
 
   const [step, setStep] = useState<Step>('details');
   const [name, setName] = useState('');
@@ -145,6 +147,7 @@ export default function CreateTripScreen() {
       // apparaît, au lieu de l'étape "Tu es là…" dont le bouton Créer
       // réinscrirait le membre (refusé par les règles).
       allowLeave();
+      await offerNotifications(user.uid);
       navigation.replace('Invite', { tripId });
       showToast(t('toast.tripCreated'));
     } catch {

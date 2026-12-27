@@ -69,3 +69,4 @@ export const searchDestinations = onCall(
 );
 
 export { importRecipe } from './recipe';
+export { onTripChange, sendNotifications, remindCooks } from './notifications';

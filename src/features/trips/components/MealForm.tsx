@@ -11,6 +11,7 @@ import ServingsStepper from '../../../components/ServingsStepper';
 import Tappable from '../../../components/Tappable';
 import FormErrorBanner from '../../../components/FormErrorBanner';
 import TextField from '../../../components/TextField';
+import { useHideTabBar } from '../../../navigation/tabBarSpace';
 import { colors, radii, sectionLabelStyle, spacing, typography } from '../../../theme';
 import {
   MEAL_COURSES,
@@ -110,6 +111,7 @@ export default function MealForm({
   onDelete,
 }: MealFormProps) {
   const { t, i18n } = useTranslation();
+  useHideTabBar();
   const membersByUid = useMemo(() => Object.fromEntries(members.map((m) => [m.uid, m])), [members]);
   // Par défaut, un repas non planifié est prévu pour tous les inscrits ; dès
   // qu'on choisit un créneau, le nombre de personnes suit les présents à ce repas
@@ -134,6 +136,9 @@ export default function MealForm({
   // Nouveau repas : étape 1 (recette) puis étape 2 (ce formulaire).
   const [step, setStep] = useState<'recipe' | 'form'>(initial ? 'form' : 'recipe');
   const [recipeUrl, setRecipeUrl] = useState(initial?.recipeUrl ?? '');
+  // Repas déjà rempli, sans lien : pas de partie recette, elle semblait à
+  // refaire (retours d'Anaïs, 2026-12-23 et 2026-12-27).
+  const showRecipeLink = initial ? !!initial.recipeUrl || initial.ingredients.length === 0 : recipeUrl.trim().length > 0;
   const [cooks, setCooks] = useState<string[]>(initial?.cooks ?? []);
   const [ingredients, setIngredients] = useState<MealIngredient[]>(
     initial?.ingredients && initial.ingredients.length > 0 ? initial.ingredients : [createEmptyIngredient()]
@@ -433,7 +438,7 @@ export default function MealForm({
             </View>
           </View>
 
-          {(!isNewMeal || recipeUrl.trim().length > 0) && (
+          {showRecipeLink && (
           <RecipeLinkSection
             url={recipeUrl}
             onChangeUrl={setRecipeUrl}

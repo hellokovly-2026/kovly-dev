@@ -12,7 +12,7 @@ import PlanningScreen from '../features/trips/screens/PlanningScreen';
 import { TripProvider } from '../features/trips/TripContext';
 import FloatingTabBar from './FloatingTabBar';
 import { CreateActionContext, useCreateActionRegistry } from './createAction';
-import { TabBarSpaceContext } from './tabBarSpace';
+import { HideTabBarContext, TabBarSpaceContext } from './tabBarSpace';
 import type { AppStackParamList, TripTabsParamList } from './types';
 
 type TripDetailRouteProp = RouteProp<AppStackParamList, 'TripDetail'>;
@@ -60,14 +60,16 @@ export default function TripTabsNavigator() {
   const { tripId } = route.params;
   // Hauteur de la barre flottante, mesurée ; 80 en attendant la mesure.
   const [tabBarSpace, setTabBarSpace] = useState(100);
+  const [isTabBarHidden, setIsTabBarHidden] = useState(false);
   const createActions = useCreateActionRegistry();
 
   return (
     <TripProvider tripId={tripId}>
       <TabBarSpaceContext.Provider value={tabBarSpace}>
+      <HideTabBarContext.Provider value={setIsTabBarHidden}>
       <CreateActionContext.Provider value={createActions}>
       <Tab.Navigator
-        tabBar={(props) => <FloatingTabBar {...props} onHeightChange={setTabBarSpace} />}
+        tabBar={(props) => (isTabBarHidden ? null : <FloatingTabBar {...props} onHeightChange={setTabBarSpace} />)}
         screenOptions={{ headerShown: false }}
         // « Retour » (et le retour Android) quitte le Moment au lieu de
         // repasser par l'onglet Activités (tests par agents).
@@ -114,6 +116,7 @@ export default function TripTabsNavigator() {
         />
       </Tab.Navigator>
       </CreateActionContext.Provider>
+      </HideTabBarContext.Provider>
       </TabBarSpaceContext.Provider>
     </TripProvider>
   );

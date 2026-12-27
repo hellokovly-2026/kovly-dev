@@ -12,6 +12,7 @@ import Tappable from '../../../components/Tappable';
 import FormErrorBanner from '../../../components/FormErrorBanner';
 import TextField from '../../../components/TextField';
 import { useAuth } from '../../../hooks/useAuth';
+import { useOfferNotifications } from '../../notifications/useOfferNotifications';
 import type { AppStackParamList } from '../../../navigation/types';
 import { getLastMemberProfile, getTrip, getTripMembers, joinTrip } from '../../../repositories/tripRepository';
 import { colors, radii, spacing, typography } from '../../../theme';
@@ -53,6 +54,7 @@ export default function JoinTripScreen() {
   const route = useRoute<JoinTripRouteProp>();
   const { user } = useAuth();
   const { showToast } = useFeedback();
+  const offerNotifications = useOfferNotifications();
 
   const [step, setStep] = useState<Step>('link');
   const [linkInput, setLinkInput] = useState('');
@@ -153,6 +155,7 @@ export default function JoinTripScreen() {
         initials: getInitials(displayName),
         presence: normalizePresence(presence, trip),
       });
+      await offerNotifications(user.uid);
       navigation.replace('TripDetail', { tripId: trip.id });
       showToast(t('toast.tripJoined', { name: trip.name }));
     } catch {

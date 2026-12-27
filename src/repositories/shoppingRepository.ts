@@ -1,6 +1,7 @@
 import { collection, deleteDoc, doc, onSnapshot, setDoc, updateDoc } from 'firebase/firestore';
 
 import { db } from '../services/firebase/config';
+import { changeStamp } from './changeStamp';
 import type { ShoppingUnit } from '../types/meal';
 import { normalizeShoppingCategory, type ShoppingCategoryId, type ShoppingItem } from '../types/shopping';
 
@@ -41,9 +42,10 @@ async function writeDerivedShoppingItemState(
   patch: { done?: boolean; assignedTo?: string | null; category?: ShoppingCategoryId | null }
 ): Promise<void> {
   const ref = doc(db, 'trips', tripId, 'shoppingItems', itemId);
+  const stamp = patch.assignedTo !== undefined ? changeStamp() : {};
   if (currentState) {
     try {
-      await updateDoc(ref, patch);
+      await updateDoc(ref, { ...patch, ...stamp });
       return;
     } catch (error) {
       // L'état affiché peut exister sans document : rayon deviné d'après
@@ -61,6 +63,7 @@ async function writeDerivedShoppingItemState(
     done: patch.done ?? currentState?.done ?? false,
     assignedTo: patch.assignedTo !== undefined ? patch.assignedTo : (currentState?.assignedTo ?? null),
     category: patch.category !== undefined ? patch.category : (currentState?.category ?? null),
+    ...stamp,
   });
 }
 
@@ -109,6 +112,7 @@ export async function addManualShoppingItem(
     name: input.name,
     qty: input.qty,
     unit: input.unit,
+    ...changeStamp(),
   });
   return itemRef.id;
 }
@@ -120,7 +124,10 @@ export async function updateManualShoppingItem(
   itemId: string,
   patch: Partial<Omit<ShoppingItem, 'id' | 'manual'>>
 ): Promise<void> {
-  await updateDoc(doc(db, 'trips', tripId, 'shoppingItems', itemId), patch);
+  await updateDoc(doc(db, 'trips', tripId, 'shoppingItems', itemId), {
+    ...patch,
+    ...(patch.assignedTo !== undefined ? changeStamp() : {}),
+  });
 }
 
 export async function deleteManualShoppingItem(tripId: string, itemId: string): Promise<void> {

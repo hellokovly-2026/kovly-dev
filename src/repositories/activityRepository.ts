@@ -13,6 +13,7 @@ import {
 } from 'firebase/firestore';
 
 import { db } from '../services/firebase/config';
+import { changeStamp } from './changeStamp';
 import type {
   Activity,
   ActivityCategoryId,
@@ -139,6 +140,7 @@ export async function updateActivity(
     moment: input.moment ?? 'any',
     slot: input.slot ?? null,
     comment: input.comment ?? null,
+    ...changeStamp(),
   });
 }
 
@@ -149,7 +151,7 @@ export async function updateActivitySlot(
   activityId: string,
   slot: ActivitySlot | null
 ): Promise<void> {
-  await updateDoc(doc(db, 'trips', tripId, 'activities', activityId), { slot });
+  await updateDoc(doc(db, 'trips', tripId, 'activities', activityId), { slot, ...changeStamp() });
 }
 
 // Force la liste des participants réels (distincte du vote — voir
@@ -194,14 +196,16 @@ export async function castVote(
       maybe: (data.maybeCount as number) ?? 0,
     };
     const previousValue = voteSnap.exists() ? (voteSnap.data().value as VoteValue) : null;
-    if (previousValue === value) return;
-
     if (previousValue) {
       counts[previousValue] = Math.max(0, counts[previousValue] - 1);
     }
-    counts[value] += 1;
-
-    transaction.set(voteRef, { value, votedAt: serverTimestamp() });
+    // Toucher de nouveau son propre vote le retire.
+    if (previousValue === value) {
+      transaction.delete(voteRef);
+    } else {
+      counts[value] += 1;
+      transaction.set(voteRef, { value, votedAt: serverTimestamp() });
+    }
     transaction.update(activityRef, {
       yesCount: counts.yes,
       noCount: counts.no,

@@ -98,7 +98,7 @@ export default function MealsScreen() {
   const { user } = useAuth();
   const { confirm, showToast } = useFeedback();
 
-  const [view, setView] = useState<MealsView>('repas');
+  const [view, setView] = useState<MealsView>(route.params.view ?? 'repas');
   const [repasMode, setRepasMode] = useState<RepasMode>('list');
   const [isProposeMenuOpen, setIsProposeMenuOpen] = useState(false);
   const [newMealPeriod, setNewMealPeriod] = useState<MealPeriodId | null>(null);

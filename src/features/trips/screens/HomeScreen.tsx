@@ -1,6 +1,6 @@
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { CircleQuestionMark, LogOut, Plus } from 'lucide-react-native';
+import { Bell, CircleQuestionMark, LogOut, Plus } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -11,12 +11,14 @@ import Tappable from '../../../components/Tappable';
 import { useAuth } from '../../../hooks/useAuth';
 import type { AppStackParamList } from '../../../navigation/types';
 import { getTripMembers, getUserTrips, setTripStatus } from '../../../repositories/tripRepository';
-import { signOut } from '../../../services/firebase/config';
 import { colors, radii, spacing, typography } from '../../../theme';
 import { MEMBER_COLORS, type Member, type Trip, type TripStatus } from '../../../types/trip';
 import MemberAvatar from '../components/MemberAvatar';
 import TripCard from '../components/TripCard';
 import { getInitials, getTripTiming, getUserDisplayName } from '../utils';
+import { signOutFromDevice } from '../../notifications/pushDevice';
+import { useNotifications } from '../../notifications/useNotifications';
+import { useOfferNotifications } from '../../notifications/useOfferNotifications';
 import WhatsNewSheet from '../../whatsNew/WhatsNewSheet';
 
 type HomeNavigationProp = NativeStackNavigationProp<AppStackParamList, 'Home'>;
@@ -26,6 +28,8 @@ export default function HomeScreen() {
   const navigation = useNavigation<HomeNavigationProp>();
   const { user, isLoading: isAuthLoading } = useAuth();
   const { ask, showToast } = useFeedback();
+  const offerNotifications = useOfferNotifications();
+  useNotifications(user?.uid);
   const [showAllNews, setShowAllNews] = useState(false);
 
   const [trips, setTrips] = useState<Trip[]>([]);
@@ -119,7 +123,7 @@ export default function HomeScreen() {
         { label: t('common.cancel'), value: null as never, style: 'cancel' },
       ],
     });
-    if (choice === 'signOut') void signOut();
+    if (choice === 'signOut') void signOutFromDevice();
   }, [ask, t]);
 
   // Aide de l'accueil : revoir le tutoriel ou l'historique des nouveautés.
@@ -198,6 +202,15 @@ export default function HomeScreen() {
             </Text>
           </View>
           <View style={styles.headerActions}>
+          <Tappable
+            onPress={() => navigation.navigate('NotificationSettings')}
+            style={styles.iconButton}
+            accessibilityRole="button"
+            accessibilityLabel={t('notifications.title')}
+            hitSlop={6}
+          >
+            <Bell size={19} color={colors.textPrimary} />
+          </Tappable>
           <Tappable
             onPress={() => void handleHelpPress()}
             style={styles.iconButton}
@@ -280,7 +293,15 @@ export default function HomeScreen() {
       </ScrollView>
       {/* Nouveautés non vues (une fois par version), ou tout l'historique
           quand on le demande depuis le menu d'aide. */}
-      {showAllNews ? <WhatsNewSheet showAll onClosed={() => setShowAllNews(false)} /> : <WhatsNewSheet />}
+      {showAllNews ? <WhatsNewSheet showAll onClosed={() => setShowAllNews(false)} /> : (
+        // Déjà un Moment avant cette version : les notifications sont
+        // proposées ici, juste après les nouveautés.
+        <WhatsNewSheet
+          onClosed={() => {
+            if (trips.length > 0) setTimeout(() => void offerNotifications(user.uid), 400);
+          }}
+        />
+      )}
     </SafeAreaView>
   );
 }

@@ -1,3 +1,5 @@
+import type { NavigatorScreenParams } from '@react-navigation/native';
+
 export type AuthStackParamList = {
   Onboarding: undefined;
   Login: undefined;
@@ -13,7 +15,8 @@ export type AppStackParamList = {
   // Héberge TripTabsNavigator (voir TripTabsParamList) — Activités/Planning/
   // Repas/Dépenses vivent désormais dans une barre d'onglets, pas comme
   // écrans de pile séparés.
-  TripDetail: { tripId: string };
+  // screen / params : onglet à ouvrir (toucher d'une notification).
+  TripDetail: { tripId: string } & (NavigatorScreenParams<TripTabsParamList> | object);
   Invite: { tripId: string };
   TripProfile: { tripId: string };
   EditTrip: { tripId: string };
@@ -21,6 +24,7 @@ export type AppStackParamList = {
   MealDetail: { tripId: string; mealId: string };
   // Tutoriel revu depuis le menu d'aide de l'accueil.
   Onboarding: undefined;
+  NotificationSettings: undefined;
 };
 
 // Onglets affichés une fois "dans" un voyage. "Courses" ira dans l'onglet
@@ -28,6 +32,7 @@ export type AppStackParamList = {
 export type TripTabsParamList = {
   Activities: { tripId: string };
   Planning: { tripId: string };
-  Meals: { tripId: string };
+  // view : ouvre directement le côté Courses.
+  Meals: { tripId: string; view?: 'courses' };
   Expenses: { tripId: string };
 };

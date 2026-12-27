@@ -174,6 +174,39 @@ service cloud.firestore {
         isValidMealBounds(data);
     }
 
+    // Auteur du dernier changement (créneau, cuisiniers, attribution) :
+    // facultatif — absent des versions d'avant les notifications —, mais on
+    // ne peut pas y mettre le nom de quelqu'un d'autre.
+    function isValidChangeStamp(before) {
+      return request.resource.data.get('changedBy', null) in [before.get('changedBy', null), request.auth.uid] &&
+        request.resource.data.get('changedAt', null) in [before.get('changedAt', null), request.time];
+    }
+
+    // Appareils à notifier : l'ID du document est le jeton de l'appareil. Une
+    // personne qui se connecte sur un téléphone déjà enregistré le reprend à
+    // son nom ; personne ne peut lire les jetons.
+    match /pushDevices/{token} {
+      allow read: if false;
+      allow create, update: if isSignedIn() &&
+        request.resource.data.keys().hasOnly(['uid', 'language', 'platform', 'updatedAt']) &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.language in ['fr', 'en'] &&
+        request.resource.data.platform in ['ios', 'android'] &&
+        request.resource.data.updatedAt == request.time;
+      allow delete: if isSignedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Réglages de notification, propres à chaque personne.
+    match /users/{uid}/settings/notifications {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow create, update: if isSignedIn() && request.auth.uid == uid &&
+        request.resource.data.keys().hasOnly(['personal', 'group', 'reminders']) &&
+        request.resource.data.get('personal', true) is bool &&
+        request.resource.data.get('group', true) is bool &&
+        request.resource.data.get('reminders', true) is bool;
+      allow delete: if false;
+    }
+
     match /trips/{tripId} {
       // Lecture par ID direct uniquement — aucune query/list sur la collection.
       allow get: if isSignedIn();
@@ -289,7 +322,8 @@ service cloud.firestore {
           request.resource.data.yesCount is number && request.resource.data.yesCount >= 0 &&
           request.resource.data.noCount is number && request.resource.data.noCount >= 0 &&
           request.resource.data.maybeCount is number && request.resource.data.maybeCount >= 0 &&
-          isValidParticipants(request.resource.data.participants);
+          isValidParticipants(request.resource.data.participants) &&
+          isValidChangeStamp(resource.data);
 
         // Tout membre peut supprimer une activité (pas de rôle organisateur,
         // cf. CLAUDE.md). Les votes associés ne sont pas supprimés en
@@ -307,8 +341,8 @@ service cloud.firestore {
             request.resource.data.value in ['yes', 'no', 'maybe'] &&
             request.resource.data.votedAt == request.time;
 
-          // Retirer son vote n'est pas dans le périmètre de cette étape.
-          allow delete: if false;
+          // Toucher de nouveau son vote le retire : le sien seulement.
+          allow delete: if isTripMember(tripId) && request.auth.uid == uid;
         }
       }
 
@@ -353,7 +387,8 @@ service cloud.firestore {
           request.resource.data.proposedByName == resource.data.proposedByName &&
           request.resource.data.proposedAt == resource.data.proposedAt &&
           request.resource.data.yesCount is number && request.resource.data.yesCount >= 0 &&
-          request.resource.data.noCount is number && request.resource.data.noCount >= 0;
+          request.resource.data.noCount is number && request.resource.data.noCount >= 0 &&
+          isValidChangeStamp(resource.data);
 
         allow delete: if isTripMember(tripId);
 
@@ -367,7 +402,7 @@ service cloud.firestore {
             request.resource.data.value in ['yes', 'no'] &&
             request.resource.data.votedAt == request.time;
 
-          allow delete: if false;
+          allow delete: if isTripMember(tripId) && request.auth.uid == uid;
         }
       }
 
@@ -375,13 +410,16 @@ service cloud.firestore {
         allow get: if isSignedIn();
         allow list: if isSignedIn();
 
-        allow create: if isTripMember(tripId) && isValidShoppingItemShape(request.resource.data);
+        allow create: if isTripMember(tripId) &&
+          isValidShoppingItemShape(request.resource.data) &&
+          isValidChangeStamp({});
 
         // `manual` ne peut pas changer après création : ça corromprait le
         // sens du document (dérivé <-> manuel).
         allow update: if isTripMember(tripId) &&
           request.resource.data.manual == resource.data.manual &&
-          isValidShoppingItemShape(request.resource.data);
+          isValidShoppingItemShape(request.resource.data) &&
+          isValidChangeStamp(resource.data);
 
         allow delete: if isTripMember(tripId);
       }

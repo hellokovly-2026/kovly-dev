@@ -60,11 +60,14 @@ export default function MealVotes({ tripId, meal, members, currentUid, onVote }:
         return (
           <Tappable
             key={value}
+            // Chaque toucher repart de zéro : iOS et Android n'appellent pas
+            // onPress après un appui long, et le drapeau resté levé avalait le
+            // vote suivant.
+            onPressIn={() => {
+              longPressFiredRef.current = false;
+            }}
             onPress={() => {
-              if (longPressFiredRef.current) {
-                longPressFiredRef.current = false;
-                return;
-              }
+              if (longPressFiredRef.current) return;
               onVote(meal.id, value);
             }}
             onLongPress={() => {

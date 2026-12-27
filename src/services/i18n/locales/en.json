@@ -704,6 +704,37 @@
       ]
     }
   },
+  "notifications": {
+    "title": "Notifications",
+    "loadError": "Couldn't load your settings. Check your connection, then come back to this page.",
+    "intro": "Applies to all your Moments. You're never notified of what you do yourself.",
+    "openSettings": "Open phone settings",
+    "offer": {
+      "title": "Want to know what's happening?",
+      "message": "Moments lets you know when you're down to cook or shop, and when the group suggests or schedules something. Updates are grouped, and you choose what you get.",
+      "accept": "Turn on notifications",
+      "later": "Later"
+    },
+    "status": {
+      "undetermined": "Notifications aren't turned on yet on this phone.",
+      "denied": "Notifications for Moments are turned off in your phone settings.",
+      "unsupported": "Notifications come to the iPhone and Android app, not the browser."
+    },
+    "channels": {
+      "personal": {
+        "title": "About me",
+        "hint": "You're cooking, or have shopping to do"
+      },
+      "group": {
+        "title": "The group",
+        "hint": "New ideas to vote on, schedule, new participants"
+      },
+      "reminders": {
+        "title": "Reminders",
+        "hint": "The day before at 6 pm, if you're cooking the next day"
+      }
+    }
+  },
   "whatsNew": {
     "title": "What's new?",
     "version": "Version {{version}}",

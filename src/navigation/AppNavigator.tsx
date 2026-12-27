@@ -7,6 +7,7 @@ import InviteScreen from '../features/trips/screens/InviteScreen';
 import JoinTripScreen from '../features/trips/screens/JoinTripScreen';
 import MealDetailScreen from '../features/trips/screens/MealDetailScreen';
 import EditTripScreen from '../features/trips/screens/EditTripScreen';
+import NotificationSettingsScreen from '../features/notifications/NotificationSettingsScreen';
 import OnboardingScreen from '../features/onboarding/OnboardingScreen';
 import TripProfileScreen from '../features/trips/screens/TripProfileScreen';
 import { colors } from '../theme';
@@ -34,6 +35,7 @@ export default function AppNavigator() {
       <Stack.Screen name="TripProfile" component={TripProfileScreen} />
       <Stack.Screen name="EditTrip" component={EditTripScreen} />
       <Stack.Screen name="Onboarding" component={OnboardingScreen} />
+      <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} />
     </Stack.Navigator>
   );
 }

@@ -977,3 +977,77 @@ describe("collectionGroup('members') — utilisé par getUserTrips", () => {
     );
   });
 });
+
+describe('notifications', () => {
+  const TOKEN = 'ExponentPushToken[abc]';
+  const device = (uid: string) => ({ uid, language: 'fr', platform: 'ios', updatedAt: serverTimestamp() });
+
+  it('chacun enregistre son appareil, à son nom seulement, et personne ne lit les jetons', async () => {
+    const alice = testEnv.authenticatedContext(OWNER_UID).firestore();
+    await assertSucceeds(setDoc(doc(alice, 'pushDevices', TOKEN), device(OWNER_UID)));
+    await assertFails(setDoc(doc(alice, 'pushDevices', 'autre'), device(OTHER_UID)));
+    await assertFails(setDoc(doc(alice, 'pushDevices', 'autre'), { ...device(OWNER_UID), extra: 1 }));
+    await assertFails(getDoc(doc(alice, 'pushDevices', TOKEN)));
+    await assertFails(setDoc(doc(testEnv.unauthenticatedContext().firestore(), 'pushDevices', 'x'), device(OWNER_UID)));
+  });
+
+  it("un appareil passe à la personne qui s'y connecte ; l'ancienne ne peut plus le retirer", async () => {
+    const alice = testEnv.authenticatedContext(OWNER_UID).firestore();
+    const bob = testEnv.authenticatedContext(OTHER_UID).firestore();
+    await assertSucceeds(setDoc(doc(alice, 'pushDevices', TOKEN), device(OWNER_UID)));
+    await assertFails(deleteDoc(doc(bob, 'pushDevices', TOKEN)));
+    await assertSucceeds(setDoc(doc(bob, 'pushDevices', TOKEN), device(OTHER_UID)));
+    await assertFails(deleteDoc(doc(alice, 'pushDevices', TOKEN)));
+    await assertSucceeds(deleteDoc(doc(bob, 'pushDevices', TOKEN)));
+  });
+
+  it('les réglages sont privés et bien formés', async () => {
+    const settings = { personal: true, group: false, reminders: true };
+    const alice = testEnv.authenticatedContext(OWNER_UID).firestore();
+    const bob = testEnv.authenticatedContext(OTHER_UID).firestore();
+    const path = ['users', OWNER_UID, 'settings', 'notifications'] as const;
+    await assertSucceeds(getDoc(doc(alice, ...path)));
+    await assertSucceeds(setDoc(doc(alice, ...path), settings));
+    await assertFails(setDoc(doc(alice, ...path), { ...settings, group: 'non' }));
+    await assertFails(getDoc(doc(bob, ...path)));
+    await assertFails(setDoc(doc(bob, ...path), settings));
+  });
+
+  it("la file d'attente du serveur est fermée à l'app", async () => {
+    const alice = testEnv.authenticatedContext(OWNER_UID).firestore();
+    await assertFails(getDoc(doc(alice, 'notificationQueue', 'x')));
+    await assertFails(setDoc(doc(alice, 'notificationQueue', 'x'), { tripId: TRIP_ID }));
+  });
+
+  it("un changement peut être signé de son nom, pas de celui d'un autre, ou pas signé (1.3.0)", async () => {
+    await seedTripWithOwnerMember();
+    const alice = testEnv.authenticatedContext(OWNER_UID).firestore();
+    const item = { manual: false, done: false, assignedTo: null, category: null };
+    const ref = doc(alice, 'trips', TRIP_ID, 'shoppingItems', 'lait-litre');
+    await assertFails(setDoc(ref, { ...item, changedBy: OTHER_UID, changedAt: serverTimestamp() }));
+    await assertSucceeds(setDoc(ref, item));
+    await assertSucceeds(updateDoc(ref, { assignedTo: OTHER_UID, changedBy: OWNER_UID, changedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { assignedTo: null, changedBy: OTHER_UID, changedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { changedAt: Timestamp.fromMillis(0) }));
+    await assertSucceeds(updateDoc(ref, { done: true }));
+  });
+});
+
+describe('retirer son vote', () => {
+  for (const kind of ['activities', 'meals']) {
+    it(`${kind} : chacun retire le sien, pas celui d'un autre`, async () => {
+      await seedTripWithOwnerMember();
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        for (const uid of [OWNER_UID, OTHER_UID]) {
+          await setDoc(doc(ctx.firestore(), 'trips', TRIP_ID, kind, 'x', 'votes', uid), { value: 'yes', votedAt: Timestamp.now() });
+        }
+      });
+      const alice = testEnv.authenticatedContext(OWNER_UID).firestore();
+      const bob = testEnv.authenticatedContext(OTHER_UID).firestore();
+      await assertFails(deleteDoc(doc(alice, 'trips', TRIP_ID, kind, 'x', 'votes', OTHER_UID)));
+      await assertSucceeds(deleteDoc(doc(alice, 'trips', TRIP_ID, kind, 'x', 'votes', OWNER_UID)));
+      // Bob n'est pas membre du Moment.
+      await assertFails(deleteDoc(doc(bob, 'trips', TRIP_ID, kind, 'x', 'votes', OTHER_UID)));
+    });
+  }
+});

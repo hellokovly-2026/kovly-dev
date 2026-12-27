@@ -35,9 +35,8 @@ export default function ActivityVotes({ tripId, activity, members, currentUid, o
   const { t } = useTranslation();
   const [votes, setVotes] = useState<Vote[]>([]);
   const [votersModalValue, setVotersModalValue] = useState<VoteValue | null>(null);
-  // Pressable déclenche onPress ET onLongPress au relâchement d'un appui
-  // long — ce flag évite qu'un appui long ouvre la liste des votants ET
-  // enregistre un vote au même geste.
+  // Sur le web, onPress suit aussi un appui long : ce drapeau évite que la
+  // liste des votants s'ouvre ET qu'un vote soit enregistré au même geste.
   const longPressFiredRef = useRef(false);
 
   useEffect(() => {
@@ -70,11 +69,14 @@ export default function ActivityVotes({ tripId, activity, members, currentUid, o
         return (
           <Tappable
             key={value}
+            // Chaque toucher repart de zéro : iOS et Android n'appellent pas
+            // onPress après un appui long, et le drapeau resté levé avalait le
+            // vote suivant.
+            onPressIn={() => {
+              longPressFiredRef.current = false;
+            }}
             onPress={() => {
-              if (longPressFiredRef.current) {
-                longPressFiredRef.current = false;
-                return;
-              }
+              if (longPressFiredRef.current) return;
               onVote(activity.id, value);
             }}
             onLongPress={() => {
