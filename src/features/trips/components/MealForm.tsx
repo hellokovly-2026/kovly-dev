@@ -497,7 +497,7 @@ export default function MealForm({
                 <Text style={styles.quantitiesNoticeText}>
                   {rescale.reason === 'slot'
                     ? t('meals.rescaledSlot', { count: servingsNum })
-                    : t('meals.rescaled', { count: servingsNum })}
+                    : t(slotDay && slotPeriod ? 'meals.rescaled' : 'meals.rescaledUnplanned', { count: servingsNum })}
                 </Text>
                 <Tappable onPress={keepPreviousQuantities} style={styles.noticeButton} accessibilityRole="button">
                   <Text style={styles.adjustText}>{t('meals.keepQuantities', { count: rescale.previous })}</Text>

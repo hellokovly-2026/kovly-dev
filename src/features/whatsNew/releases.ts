@@ -1,4 +1,5 @@
 import {
+  Bell,
   CalendarDays,
   Camera,
   ChefHat,
@@ -35,6 +36,14 @@ export interface Release {
 }
 
 export const RELEASES: Release[] = [
+  {
+    id: '1.4',
+    items: [
+      { key: 'notifications', Icon: Bell, color: '#C2461F', background: '#FDE6DD' },
+      { key: 'removeVote', Icon: ThumbsUp, color: '#1E8A73', background: '#E4F5EE' },
+      { key: 'proposeButton', Icon: PencilLine, color: '#3B6EA5', background: '#E3ECF6' },
+    ],
+  },
   {
     id: '1.3',
     items: [

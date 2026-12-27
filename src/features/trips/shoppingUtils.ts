@@ -19,8 +19,9 @@ export function scaledIngredientQty(meal: Meal, ingredient: MealIngredient): num
   return ingredient.qty * (meal.servings / base);
 }
 
-// Agrège les ingrédients de tous les repas planifiés ou non, sous forme de
-// lignes de courses (une par nom+unité), en additionnant les quantités à
+// Agrège les ingrédients des repas planifiés seulement (une proposition pas
+// encore choisie n'a rien à faire dans les courses : retour d'Anaïs,
+// 2026-12-27), sous forme de lignes de courses (une par nom+unité), en additionnant les quantités à
 // l'échelle et en listant les plats contributeurs. Recalculée en direct à
 // chaque changement des repas — jamais persistée elle-même (seul l'état
 // coché/assigné/catégorie de chaque ligne vit dans shoppingItems). Porté de
@@ -33,7 +34,7 @@ export function computeShoppingLines(meals: Meal[], itemStates: ShoppingItem[]):
   // Courses (state.category, qui prend le dessus s'il est renseigné).
   const suggestedCategoryByKey = new Map<string, ShoppingCategoryId>();
 
-  meals.forEach((meal) => {
+  meals.filter((meal) => meal.slot).forEach((meal) => {
     meal.ingredients.forEach((ingredient) => {
       const key = ingredientKey(ingredient.name, ingredient.unit);
       const existing = lines.get(key);

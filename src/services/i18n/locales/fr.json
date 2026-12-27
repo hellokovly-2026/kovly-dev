@@ -285,6 +285,8 @@
     "adjustedFor_other": "Les quantités sont ajustées pour {{count}} personnes.",
     "rescaled_one": "Tu passes à {{count}} personne : les quantités changent, et la liste de courses aussi.",
     "rescaled_other": "Tu passes à {{count}} personnes : les quantités changent, et la liste de courses aussi.",
+    "rescaledUnplanned_one": "Tu passes à {{count}} personne : les quantités changent.",
+    "rescaledUnplanned_other": "Tu passes à {{count}} personnes : les quantités changent.",
     "rescaledSlot_one": "Il y a {{count}} personne pour ce repas : les quantités changent, et la liste de courses aussi.",
     "rescaledSlot_other": "Vous êtes {{count}} pour ce repas : les quantités changent, et la liste de courses aussi.",
     "keepQuantities_one": "Garder les quantités pour {{count}} personne",
@@ -418,6 +420,7 @@
     },
     "cooksUndecided": "Pas encore décidé",
     "card": {
+      "voting": "Vote en cours",
       "shoppingTodo": "À faire",
       "recipe": "recette",
       "moment": {
@@ -741,6 +744,20 @@
     "ok": "C'est noté",
     "menuItem": "Nouveautés",
     "releases": {
+      "1_4": {
+        "notifications": {
+          "title": "Moments te prévient",
+          "text": "Les notifications arrivent ! Personnalisables, elles te préviennent lorsque tu cuisines, si on te confie des courses ou si le groupe propose une idée à voter !"
+        },
+        "removeVote": {
+          "title": "Change d'avis",
+          "text": "Touche de nouveau ton 👍 ou ton 👎 pour retirer ton vote."
+        },
+        "proposeButton": {
+          "title": "Proposer, plus simplement",
+          "text": "La barre du bas disparaît pendant que tu remplis un repas ou une activité : le bouton « Proposer » est toujours visible."
+        }
+      },
       "1_3": {
         "recipePhoto": {
           "title": "Ta recette en photo",

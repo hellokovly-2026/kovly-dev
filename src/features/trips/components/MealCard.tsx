@@ -92,7 +92,13 @@ export default function MealCard({
           </View>
         )}
         <View style={styles.spacer} />
-        {shoppingProgress && shoppingProgress.total > 0 && (
+        {/* Pas encore planifié : le groupe vote, il n'y a rien à acheter. */}
+        {!meal.slot && (
+          <View style={styles.votingTag}>
+            <Text style={styles.votingTagText}>{t('meals.card.voting')}</Text>
+          </View>
+        )}
+        {meal.slot && shoppingProgress && shoppingProgress.total > 0 && (
           <Tappable
             onPress={onOpenShopping}
             style={[styles.shoppingTag, shoppingDone && styles.shoppingTagDone]}
@@ -114,6 +120,35 @@ export default function MealCard({
       <Text style={styles.name}>{meal.title}</Text>
 
       <View style={styles.metaRow}>
+        {cooks.length > 0 && (
+          <View
+            style={styles.cookAvatars}
+            accessible
+            accessibilityLabel={cooks.map((member) => member.displayName).join(', ')}
+          >
+            {cooks.map((member, index) => (
+              <MemberAvatar key={member.uid} member={member} size={22} overlap={index > 0} />
+            ))}
+          </View>
+        )}
+
+        <Text style={styles.metaText}>{t('meals.servingsCount', { count: meal.servings })}</Text>
+
+        <Tappable onPress={() => onPress(meal)} style={styles.ingredientsLink} accessibilityRole="button" hitSlop={6}>
+          <Text style={styles.ingredientsText}>{t('meals.ingredientsCount', { count: meal.ingredients.length })}</Text>
+          <ChevronRight size={15} color={colors.primary} />
+        </Tappable>
+
+        {!!meal.recipeUrl && (
+          <Tappable onPress={() => void openRecipe()} style={styles.recipeLink} accessibilityRole="link" hitSlop={6}>
+            <Link2 size={14} color={colors.primary} />
+            <Text style={styles.recipeLinkText}>{t('meals.card.recipe')}</Text>
+          </Tappable>
+        )}
+      </View>
+
+      <View style={styles.footerRow}>
+        <MealVotes tripId={tripId} meal={meal} members={members} currentUid={currentUid} onVote={onVote} />
         <Tappable
           onPress={() => setIsPlanModalOpen(true)}
           style={[styles.whenChip, !meal.slot && styles.whenChipToPlan]}
@@ -130,35 +165,6 @@ export default function MealCard({
               ? `${formatDayShort(parseDayKey(meal.slot.day), i18n.language)} · ${t(`meals.periods.${meal.slot.period}`)}`
               : t('activities.planButton')}
           </Text>
-        </Tappable>
-
-        {cooks.length > 0 && (
-          <View
-            style={styles.cookAvatars}
-            accessible
-            accessibilityLabel={cooks.map((member) => member.displayName).join(', ')}
-          >
-            {cooks.map((member, index) => (
-              <MemberAvatar key={member.uid} member={member} size={22} overlap={index > 0} />
-            ))}
-          </View>
-        )}
-
-        <Text style={styles.metaText}>{t('meals.servingsCount', { count: meal.servings })}</Text>
-
-        {!!meal.recipeUrl && (
-          <Tappable onPress={() => void openRecipe()} style={styles.recipeLink} accessibilityRole="link" hitSlop={6}>
-            <Link2 size={14} color={colors.primary} />
-            <Text style={styles.recipeLinkText}>{t('meals.card.recipe')}</Text>
-          </Tappable>
-        )}
-      </View>
-
-      <View style={styles.footerRow}>
-        <MealVotes tripId={tripId} meal={meal} members={members} currentUid={currentUid} onVote={onVote} />
-        <Tappable onPress={() => onPress(meal)} style={styles.ingredientsLink} accessibilityRole="button" hitSlop={6}>
-          <Text style={styles.ingredientsText}>{t('meals.ingredientsCount', { count: meal.ingredients.length })}</Text>
-          <ChevronRight size={15} color={colors.primary} />
         </Tappable>
       </View>
 
@@ -177,8 +183,11 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
     borderRadius: radii.lg,
-    padding: spacing.md,
-    marginBottom: spacing.md,
+    // Espacements resserrés pour voir plus de repas à l'écran (demande
+    // d'Anaïs, 2026-12-27).
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    marginBottom: 10,
     shadowColor: colors.shadow,
     shadowOpacity: 0.08,
     shadowRadius: 12,
@@ -219,10 +228,18 @@ const styles = StyleSheet.create({
     borderRadius: radii.full,
     backgroundColor: colors.warningSoft,
   },
+  votingTag: {
+    minHeight: 28,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.sm,
+    borderRadius: radii.full,
+    backgroundColor: colors.surfaceMuted,
+  },
+  votingTagText: { ...typography.label, color: colors.textSecondary },
   shoppingTagDone: { backgroundColor: colors.successSoft },
   shoppingTagText: { ...typography.label, color: colors.warning },
   shoppingTagTextDone: { color: colors.success },
-  name: { ...typography.h2, color: colors.textPrimary, marginTop: spacing.sm, marginBottom: spacing.sm },
+  name: { ...typography.h2, color: colors.textPrimary, marginTop: spacing.xs, marginBottom: 6 },
   metaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
   whenChip: {
     flexDirection: 'row',
@@ -245,11 +262,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: spacing.md,
-    paddingTop: spacing.sm,
+    marginTop: spacing.sm,
+    paddingTop: 6,
     borderTopWidth: 1,
     borderTopColor: colors.surfaceMuted,
   },
-  ingredientsLink: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 32 },
+  ingredientsLink: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   ingredientsText: { ...typography.caption, color: colors.primary, fontWeight: '700' },
 });

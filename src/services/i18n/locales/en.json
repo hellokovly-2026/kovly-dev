@@ -285,6 +285,8 @@
     "adjustedFor_other": "Quantities are adjusted for {{count}} people.",
     "rescaled_one": "Now for {{count}} person: the quantities change, and so does the shopping list.",
     "rescaled_other": "Now for {{count}} people: the quantities change, and so does the shopping list.",
+    "rescaledUnplanned_one": "You're now at {{count}} person: the quantities change.",
+    "rescaledUnplanned_other": "You're now at {{count}} people: the quantities change.",
     "rescaledSlot_one": "There is {{count}} person for this meal: the quantities change, and so does the shopping list.",
     "rescaledSlot_other": "There are {{count}} of you for this meal: the quantities change, and so does the shopping list.",
     "keepQuantities_one": "Keep the quantities for {{count}} person",
@@ -418,6 +420,7 @@
     },
     "cooksUndecided": "Not decided yet",
     "card": {
+      "voting": "Voting open",
       "shoppingTodo": "To buy",
       "recipe": "recipe",
       "moment": {
@@ -741,6 +744,20 @@
     "ok": "Got it",
     "menuItem": "What's new",
     "releases": {
+      "1_4": {
+        "notifications": {
+          "title": "Moments keeps you posted",
+          "text": "Notifications are here! Set them up your way: get one when you're cooking, when you're given shopping to do, or when the group suggests an idea to vote on!"
+        },
+        "removeVote": {
+          "title": "Change your mind",
+          "text": "Tap your 👍 or 👎 again to remove your vote."
+        },
+        "proposeButton": {
+          "title": "Suggesting made easier",
+          "text": "The bottom bar hides while you fill in a meal or an activity, so the “Propose” button is always visible."
+        }
+      },
       "1_3": {
         "recipePhoto": {
           "title": "Snap your recipe",
