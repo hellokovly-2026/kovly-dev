@@ -6,9 +6,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import Tappable from '../../../components/Tappable';
 import { colors, radii, spacing, typography } from '../../../theme';
-import { SHOPPING_UNITS, type MealIngredient, type ShoppingUnit } from '../../../types/meal';
+import { INGREDIENT_UNITS, type IngredientUnit, type MealIngredient } from '../../../types/meal';
 import { SHOPPING_CATEGORIES, type ShoppingCategoryId } from '../../../types/shopping';
 import ShoppingCategoryIcon from './ShoppingCategoryIcon';
+import { formatQtyInput, isQtyInput, parseQtyInput } from '../mealQuantities';
 import { guessShoppingCategory } from '../shoppingCategoryGuess';
 import { findSimilarIngredientName } from '../shoppingUtils';
 
@@ -32,7 +33,11 @@ const FULL_SWIPE = 170;
 // La suggestion de nom proche (« Mozza » → « Mozzarella ») reste dessous,
 // jamais automatique.
 export default function IngredientRow({ ingredient, existingNames, onChange, onRemove }: IngredientRowProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  // Texte en cours de saisie, null hors saisie. Reconvertir en nombre à
+  // chaque touche effaçait la virgule de « 1, » et le 0 de « 0,5 »
+  // (retour des premiers utilisateurs, 2027-01-01).
+  const [qtyDraft, setQtyDraft] = useState<string | null>(null);
   // Position du bouton d'unité à l'écran : la liste s'ouvre juste dessous
   // (ou dessus s'il manque la place), pas au milieu de l'écran.
   const [unitAnchor, setUnitAnchor] = useState<Anchor | null>(null);
@@ -132,8 +137,13 @@ export default function IngredientRow({ ingredient, existingNames, onChange, onR
         >
           <TextInput
             style={styles.qtyInput}
-            value={ingredient.qty ? String(ingredient.qty) : ''}
-            onChangeText={(text) => onChange({ ...ingredient, qty: Number(text.replace(',', '.')) || 0 })}
+            value={qtyDraft ?? formatQtyInput(ingredient.qty, i18n.language)}
+            onChangeText={(text) => {
+              if (!isQtyInput(text)) return;
+              setQtyDraft(text);
+              onChange({ ...ingredient, qty: parseQtyInput(text) });
+            }}
+            onBlur={() => setQtyDraft(null)}
             placeholder={t('meals.ingredientQtyPlaceholder')}
             placeholderTextColor={colors.textSecondary}
             keyboardType="decimal-pad"
@@ -222,13 +232,13 @@ interface Anchor {
 }
 
 const UNIT_MENU_WIDTH = 180;
-const UNIT_MENU_HEIGHT = 44 * 6 + 8 * 2;
+const UNIT_MENU_HEIGHT = 44 * INGREDIENT_UNITS.length + 8 * 2;
 
 interface UnitMenuProps {
   anchor: Anchor | null;
-  value: ShoppingUnit;
+  value: IngredientUnit;
   onClose: () => void;
-  onSelect: (unit: ShoppingUnit) => void;
+  onSelect: (unit: IngredientUnit) => void;
 }
 
 // Liste des unités : une petite fenêtre centrée, une ligne par unité, la
@@ -250,7 +260,7 @@ function UnitMenu({ anchor, value, onClose, onSelect }: UnitMenuProps) {
     <Modal visible={visible} transparent statusBarTranslucent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.menuBackdrop} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('common.close')}>
         <View style={[styles.menu, { top, left }]} accessibilityRole="menu" accessibilityLabel={t('meals.unitMenuTitle')}>
-          {SHOPPING_UNITS.map((unit) => {
+          {INGREDIENT_UNITS.map((unit) => {
             const isSelected = unit === value;
             return (
               <Tappable

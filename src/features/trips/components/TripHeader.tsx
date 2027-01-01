@@ -11,6 +11,7 @@ import type { AppStackParamList } from '../../../navigation/types';
 import { colors, spacing, TOUCH_TARGET, typography } from '../../../theme';
 import { useCurrentTrip } from '../TripContext';
 import { formatDateRange } from '../utils';
+import TripLodgingLink from './TripLodgingLink';
 import TripMembersRow from './TripMembersRow';
 import TripProfileButton from './TripProfileButton';
 
@@ -65,8 +66,11 @@ export default function TripHeader({ tripId, sectionTitle, tip }: TripHeaderProp
         {tip && <TripTipButton tip={tip} />}
         <TripProfileButton tripId={tripId} />
       </View>
-      {/* Qui est inscrit au Moment, visible depuis chaque onglet. */}
-      <TripMembersRow tripId={tripId} />
+      {/* Qui est inscrit et où l'on dort, visibles depuis chaque onglet. */}
+      <View style={styles.infoRow}>
+        <TripMembersRow tripId={tripId} />
+        <TripLodgingLink tripId={tripId} />
+      </View>
     </View>
   );
 }
@@ -79,6 +83,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     gap: spacing.xs,
   },
+  // Passe à la ligne si le texte du téléphone est très agrandi.
+  infoRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' },
   backButton: { width: TOUCH_TARGET, height: TOUCH_TARGET, alignItems: 'center', justifyContent: 'center' },
   titleBlock: { flex: 1, alignItems: 'center', minHeight: TOUCH_TARGET, justifyContent: 'center' },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 2, maxWidth: '100%' },

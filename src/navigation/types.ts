@@ -20,6 +20,9 @@ export type AppStackParamList = {
   Invite: { tripId: string };
   TripProfile: { tripId: string };
   EditTrip: { tripId: string };
+  Lodging: { tripId: string };
+  // openAfterSave : premier ajout depuis l'en-tête, la page s'ouvre ensuite.
+  EditLodging: { tripId: string; openAfterSave?: boolean };
   ActivityDetail: { tripId: string; activityId: string };
   MealDetail: { tripId: string; mealId: string };
   // Tutoriel revu depuis le menu d'aide de l'accueil.

@@ -4,9 +4,10 @@ import * as Clipboard from 'expo-clipboard';
 import { Check, ChevronLeft, ClipboardPaste, Copy, ExternalLink, Pencil, Wallet, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import FormScrollView from '../../../components/FormScrollView';
 import { useFeedback } from '../../../components/FeedbackProvider';
 import Tappable from '../../../components/Tappable';
 import TripHeader from '../components/TripHeader';
@@ -133,7 +134,7 @@ export default function ExpensesScreen() {
       {!isLoaded ? (
         <ActivityIndicator style={styles.loader} color={colors.primary} />
       ) : (
-        <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: spacing.xl * 2 + tabBarSpace }]} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        <FormScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: spacing.xl * 2 + tabBarSpace }]}>
           <View style={styles.heroIcon}>
             <Wallet size={28} color={colors.primary} />
           </View>
@@ -244,7 +245,7 @@ export default function ExpensesScreen() {
               {!isTripCreator && <Text style={styles.creatorHint}>{t('expenses.creatorOnlyHint')}</Text>}
             </View>
           )}
-        </ScrollView>
+        </FormScrollView>
       )}
     </SafeAreaView>
   );

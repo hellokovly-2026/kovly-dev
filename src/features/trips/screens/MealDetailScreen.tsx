@@ -116,6 +116,7 @@ export default function MealDetailScreen() {
     [tripId, mealId, navigation, showToast, t]
   );
 
+  const recipePhotoUrl = meal?.recipePhotoUrl ?? null;
   const handleDelete = useCallback(async () => {
     const ok = await confirm({
       title: t('meals.deleteConfirmTitle'),
@@ -128,12 +129,12 @@ export default function MealDetailScreen() {
     isDirtyRef.current = false;
     navigation.goBack();
     try {
-      await deleteMeal(tripId, mealId);
+      await deleteMeal(tripId, mealId, recipePhotoUrl);
       showToast(t('toast.mealDeleted'));
     } catch {
       showToast(t('toast.error'), 'error');
     }
-  }, [confirm, t, navigation, tripId, mealId, showToast]);
+  }, [confirm, t, navigation, tripId, mealId, recipePhotoUrl, showToast]);
 
   if (!meal) {
     return <SafeAreaView style={styles.container} edges={['top', 'bottom']} />;

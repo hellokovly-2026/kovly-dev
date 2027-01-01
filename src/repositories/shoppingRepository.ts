@@ -3,7 +3,7 @@ import { collection, deleteDoc, doc, onSnapshot, setDoc, updateDoc } from 'fireb
 import { db } from '../services/firebase/config';
 import { changeStamp } from './changeStamp';
 import type { ShoppingUnit } from '../types/meal';
-import { normalizeShoppingCategory, type ShoppingCategoryId, type ShoppingItem } from '../types/shopping';
+import { normalizeShoppingCategory, type BoughtQty, type ShoppingCategoryId, type ShoppingItem } from '../types/shopping';
 
 function shoppingItemFromFirestore(id: string, data: Record<string, unknown>): ShoppingItem {
   return {
@@ -12,6 +12,7 @@ function shoppingItemFromFirestore(id: string, data: Record<string, unknown>): S
     done: (data.done as boolean) ?? false,
     assignedTo: (data.assignedTo as string | null) ?? null,
     category: normalizeShoppingCategory(data.category),
+    bought: (data.bought as BoughtQty | null) ?? null,
     name: (data.name as string | null) ?? null,
     qty: (data.qty as number | null) ?? null,
     unit: (data.unit as ShoppingUnit | null) ?? null,
@@ -39,7 +40,7 @@ async function writeDerivedShoppingItemState(
   tripId: string,
   itemId: string,
   currentState: ShoppingItem | null,
-  patch: { done?: boolean; assignedTo?: string | null; category?: ShoppingCategoryId | null }
+  patch: { done?: boolean; bought?: BoughtQty | null; assignedTo?: string | null; category?: ShoppingCategoryId | null }
 ): Promise<void> {
   const ref = doc(db, 'trips', tripId, 'shoppingItems', itemId);
   const stamp = patch.assignedTo !== undefined ? changeStamp() : {};
@@ -61,18 +62,21 @@ async function writeDerivedShoppingItemState(
   await setDoc(ref, {
     manual: false,
     done: patch.done ?? currentState?.done ?? false,
+    bought: patch.bought !== undefined ? patch.bought : (currentState?.bought ?? null),
     assignedTo: patch.assignedTo !== undefined ? patch.assignedTo : (currentState?.assignedTo ?? null),
     category: patch.category !== undefined ? patch.category : (currentState?.category ?? null),
     ...stamp,
   });
 }
 
-export async function toggleShoppingItemDone(
+// patch : voir boughtPatch (coche et quantité achetée vont ensemble).
+export async function setShoppingItemBought(
   tripId: string,
   itemId: string,
-  currentState: ShoppingItem | null
+  currentState: ShoppingItem | null,
+  patch: { done: boolean; bought: BoughtQty | null }
 ): Promise<void> {
-  await writeDerivedShoppingItemState(tripId, itemId, currentState, { done: !(currentState?.done ?? false) });
+  await writeDerivedShoppingItemState(tripId, itemId, currentState, patch);
 }
 
 export async function assignShoppingItem(

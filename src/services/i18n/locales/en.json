@@ -419,6 +419,40 @@
       "backToStep1": "Step 1"
     },
     "cooksUndecided": "Not decided yet",
+    "comments": {
+      "title": "Comments",
+      "add": "Comment",
+      "count_one": "{{count}} comment",
+      "count_other": "{{count}} comments",
+      "empty": "No comments yet.",
+      "placeholder": "Write a comment",
+      "inputLabel": "Your comment",
+      "send": "Send",
+      "edit": "Edit",
+      "delete": "Delete",
+      "confirmDelete": "Delete?",
+      "yes": "Yes",
+      "no": "No",
+      "editing": "Edit your comment",
+      "edited": "edited",
+      "age": {
+        "now": "just now",
+        "minutes": "{{count}} min ago",
+        "hours": "{{count}} h ago",
+        "yesterday": "yesterday"
+      },
+      "errors": {
+        "empty": "Write your comment before sending.",
+        "sendFailed": "Your comment couldn't be sent. Try again.",
+        "deleteFailed": "Your comment couldn't be deleted. Try again."
+      }
+    },
+    "recipePhoto": {
+      "open": "Recipe photo",
+      "zoomIn": "Enlarge photo",
+      "zoomOut": "Shrink photo",
+      "loadError": "The photo couldn't be displayed. Check your connection."
+    },
     "card": {
       "voting": "Voting open",
       "shoppingTodo": "To buy",
@@ -443,7 +477,10 @@
       "boite": "box",
       "grammes": "g",
       "litre": "L",
-      "kg": "kg"
+      "kg": "kg",
+      "cas": "tbsp",
+      "cac": "tsp",
+      "pincee": "pinch"
     },
     "categorySheetTitle": "Aisle",
     "categorySheetFor": "For \"{{name}}\"",
@@ -453,7 +490,10 @@
       "boite": "box",
       "grammes": "grams",
       "litre": "liter",
-      "kg": "kg"
+      "kg": "kg",
+      "cas": "tablespoon",
+      "cac": "teaspoon",
+      "pincee": "pinch"
     },
     "unitsCount": {
       "pieces_one": "piece",
@@ -467,7 +507,13 @@
       "litre_one": "liter",
       "litre_other": "liters",
       "kg_one": "kg",
-      "kg_other": "kg"
+      "kg_other": "kg",
+      "cas_one": "tbsp",
+      "cas_other": "tbsp",
+      "cac_one": "tsp",
+      "cac_other": "tsp",
+      "pincee_one": "pinch",
+      "pincee_other": "pinches"
     },
     "submitButton": "Propose",
     "submitLoading": "Adding…",
@@ -484,6 +530,16 @@
     "deleteMeal": "Delete meal"
   },
   "shopping": {
+    "searchPlaceholder": "Search for an item",
+    "searchClear": "Clear search",
+    "remainingOnly": "Remaining only",
+    "noResult": "No items found.",
+    "allBought": "Everything is bought.",
+    "alreadyBought": "Already bought",
+    "boughtOf": "{{bought}} of {{total}}",
+    "boughtHint": "Enter the quantity already bought",
+    "boughtLess": "Less {{name}}",
+    "boughtMore": "More {{name}}",
     "title": "Shopping",
     "mealsTab": "Meals",
     "coursesTab": "Shopping",
@@ -569,6 +625,10 @@
     "saveFailed": "Your profile couldn't be saved. Try again."
   },
   "toast": {
+    "lodgingSaved": "Place saved",
+    "lodgingSavedWithoutPhoto": "Place saved, but the photo couldn't be kept.",
+    "wifiCopied": "Wi-Fi password copied",
+    "notesCopied": "Instructions copied",
     "profileSaved": "Profile saved",
     "linkSaved": "Tricount link saved",
     "linkRemoved": "Tricount link removed",
@@ -577,6 +637,7 @@
     "activityDeleted": "Activity deleted",
     "activityPlanned": "Activity scheduled",
     "mealProposed": "Meal proposed",
+    "mealProposedWithoutPhoto": "Meal proposed, but the photo couldn't be saved.",
     "mealSaved": "Meal saved",
     "mealDeleted": "Meal deleted",
     "mealPlanned": "Meal scheduled",
@@ -599,6 +660,45 @@
     "organizer": "Created the Moment",
     "invite": "Invite participants",
     "close": "Close"
+  },
+  "lodging": {
+    "title": "Place",
+    "add": "Add the place",
+    "edit": "Edit",
+    "editTitle": "Edit the place",
+    "empty": "Add the listing, address and instructions so the whole group can find them here.",
+    "loadError": "The place couldn't be displayed. Try again later.",
+    "photo": "Photo of the place",
+    "addPhoto": "Add a photo",
+    "changePhoto": "Change photo",
+    "removePhoto": "Remove photo",
+    "listing": "Listing",
+    "openListing": "View listing",
+    "listingUrl": "Listing link",
+    "address": "Address",
+    "directions": "Directions",
+    "checkIn": "Check-in",
+    "checkOut": "Check-out",
+    "wifiName": "Wi-Fi network",
+    "wifiCode": "Wi-Fi password",
+    "copyWifi": "Copy password",
+    "arrivalNotes": "Arrival instructions",
+    "copy": "Copy",
+    "copyNotes": "Copy instructions",
+    "placeholders": {
+      "listingUrl": "Paste the Airbnb, Vrbo… link",
+      "address": "Number, street, city",
+      "checkIn": "From 4 pm",
+      "checkOut": "Before 10 am",
+      "wifiName": "Network name",
+      "wifiCode": "Password",
+      "arrivalNotes": "Door code, parking, house rules…"
+    },
+    "errors": {
+      "invalidLink": "This link isn't valid. Copy it from the listing.",
+      "saveFailed": "The place couldn't be saved. Try again.",
+      "photoPermission": "Allow access to your photos in your phone settings."
+    }
   },
   "editTrip": {
     "open": "Opens the Moment details to edit them",

@@ -1,5 +1,5 @@
 import * as WebBrowser from 'expo-web-browser';
-import { CalendarDays, CalendarPlus, ChevronRight, CircleCheckBig, Link2, ShoppingCart } from 'lucide-react-native';
+import { CalendarDays, CalendarPlus, ChevronRight, CircleCheckBig, Link2, MessageCircle, ShoppingCart } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
@@ -14,6 +14,7 @@ import MealVotes from './MealVotes';
 import MemberAvatar from './MemberAvatar';
 import PlanMealModal from './PlanMealModal';
 import { normalizeRecipeUrl } from './RecipeLinkSection';
+import RecipePhotoLink from './RecipePhotoLink';
 
 interface MealCardProps {
   tripId: string;
@@ -34,6 +35,9 @@ interface MealCardProps {
   // Tap sur le badge Courses : ouvre l'onglet Courses au lieu de la fiche
   // repas (le badge vit dans la zone cliquable de toute la carte).
   onOpenShopping: () => void;
+  // null tant que les commentaires n'ont pas pu être lus : pas de lien.
+  commentCount: number | null;
+  onOpenComments: (meal: Meal) => void;
 }
 
 export default function MealCard({
@@ -48,6 +52,8 @@ export default function MealCard({
   onVote,
   onPlan,
   onOpenShopping,
+  commentCount,
+  onOpenComments,
 }: MealCardProps) {
   const { t, i18n } = useTranslation();
   const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
@@ -118,6 +124,9 @@ export default function MealCard({
       </View>
 
       <Text style={styles.name}>{meal.title}</Text>
+      {!!meal.proposedByName && (
+        <Text style={styles.proposedBy}>{t('activities.proposedBy', { name: meal.proposedByName })}</Text>
+      )}
 
       <View style={styles.metaRow}>
         {cooks.length > 0 && (
@@ -145,7 +154,18 @@ export default function MealCard({
             <Text style={styles.recipeLinkText}>{t('meals.card.recipe')}</Text>
           </Tappable>
         )}
+
+        {!!meal.recipePhotoUrl && <RecipePhotoLink uri={meal.recipePhotoUrl} />}
       </View>
+
+      {commentCount !== null && (
+        <Tappable onPress={() => onOpenComments(meal)} style={styles.commentsLink} accessibilityRole="button">
+          <MessageCircle size={15} color={colors.primary} />
+          <Text style={styles.recipeLinkText}>
+            {commentCount > 0 ? t('meals.comments.count', { count: commentCount }) : t('meals.comments.add')}
+          </Text>
+        </Tappable>
+      )}
 
       <View style={styles.footerRow}>
         <MealVotes tripId={tripId} meal={meal} members={members} currentUid={currentUid} onVote={onVote} />
@@ -240,6 +260,7 @@ const styles = StyleSheet.create({
   shoppingTagText: { ...typography.label, color: colors.warning },
   shoppingTagTextDone: { color: colors.success },
   name: { ...typography.h2, color: colors.textPrimary, marginTop: spacing.xs, marginBottom: 6 },
+  proposedBy: { ...typography.caption, color: colors.textSecondary, marginTop: -4, marginBottom: 6 },
   metaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
   whenChip: {
     flexDirection: 'row',
@@ -258,6 +279,7 @@ const styles = StyleSheet.create({
   metaText: { ...typography.caption, color: colors.textSecondary },
   recipeLink: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   recipeLinkText: { ...typography.caption, color: colors.primary, fontWeight: '700' },
+  commentsLink: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', minHeight: 32, marginTop: 2 },
   footerRow: {
     flexDirection: 'row',
     alignItems: 'center',

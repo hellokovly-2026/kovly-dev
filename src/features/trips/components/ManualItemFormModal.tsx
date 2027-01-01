@@ -1,11 +1,12 @@
 import { Check, X } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import RequiredLegend from '../../../components/RequiredLegend';
 import Tappable from '../../../components/Tappable';
 import TextField from '../../../components/TextField';
+import { useKeyboardSpace } from '../../../hooks/useKeyboardSpace';
 import { colors, radii, sectionLabelStyle, spacing, typography } from '../../../theme';
 import { SHOPPING_UNITS, type ShoppingUnit } from '../../../types/meal';
 import { SHOPPING_CATEGORIES, type ShoppingCategoryId } from '../../../types/shopping';
@@ -45,6 +46,12 @@ export default function ManualItemFormModal({
   onSubmit,
 }: ManualItemFormModalProps) {
   const { t } = useTranslation();
+  const frameRef = useRef<View>(null);
+  const scrollRef = useRef<ScrollView>(null);
+  const qtyTop = useRef(0);
+  const isQtyFocused = useRef(false);
+  const keyboardSpace = useKeyboardSpace(frameRef, visible);
+
   const [isConfirmingClose, setIsConfirmingClose] = useState(false);
   const [name, setName] = useState('');
   const [qty, setQty] = useState('1');
@@ -62,6 +69,18 @@ export default function ManualItemFormModal({
     setAssignToCategoryOwner(true);
     setIsConfirmingClose(false);
   }, [visible, initial]);
+
+  // Petit écran : une fois la fenêtre remontée, il ne reste la place que du
+  // premier champ. On amène la quantité à l'écran quand on y écrit.
+  function revealQty() {
+    if (isQtyFocused.current) scrollRef.current?.scrollTo({ y: Math.max(0, qtyTop.current - spacing.sm), animated: true });
+  }
+
+  useEffect(() => {
+    if (keyboardSpace === 0) return undefined;
+    const timer = setTimeout(revealQty, 80);
+    return () => clearTimeout(timer);
+  }, [keyboardSpace]);
 
   // Ne propose rien si l'article est déjà assigné : on ne réassigne jamais
   // en silence (même principe que "assigner tout le rayon").
@@ -103,8 +122,8 @@ export default function ManualItemFormModal({
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={requestClose}>
-      <View style={styles.overlay}>
-        <View style={styles.sheet}>
+      <View ref={frameRef} collapsable={false} style={[styles.overlay, { paddingBottom: keyboardSpace }]}>
+        <View style={[styles.sheet, keyboardSpace > 0 && styles.sheetAboveKeyboard]}>
           {isConfirmingClose ? (
             <View style={styles.confirmBlock} accessibilityLiveRegion="polite">
               <Text style={styles.title}>{t('common.unsavedTitle')}</Text>
@@ -127,7 +146,7 @@ export default function ManualItemFormModal({
               </Tappable>
             </View>
 
-            <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+            <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
               <RequiredLegend />
               <TextField
                 label={t('shopping.manualItemNameLabel')}
@@ -139,7 +158,19 @@ export default function ManualItemFormModal({
                 onChangeText={setName}
               />
 
-              <View style={styles.qtyField}>
+              <View
+                style={styles.qtyField}
+                onLayout={(event) => {
+                  qtyTop.current = event.nativeEvent.layout.y;
+                }}
+                onFocus={() => {
+                  isQtyFocused.current = true;
+                  revealQty();
+                }}
+                onBlur={() => {
+                  isQtyFocused.current = false;
+                }}
+              >
                 <TextField label={t('meals.ingredientQtyPlaceholder')} labelTone="section" value={qty} onChangeText={setQty} keyboardType="numeric" />
               </View>
 
@@ -246,6 +277,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xl,
     maxHeight: '90%',
   },
+  sheetAboveKeyboard: { paddingTop: spacing.md, paddingBottom: spacing.sm },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md },
   title: { ...typography.h2, color: colors.textPrimary },
   qtyField: { width: 120 },

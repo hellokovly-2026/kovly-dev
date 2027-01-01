@@ -14,7 +14,7 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { getBytes, ref, uploadBytes } from 'firebase/storage';
+import { deleteObject, getBytes, ref, uploadBytes } from 'firebase/storage';
 
 const OWNER_UID = 'alice';
 const OTHER_UID = 'bob';
@@ -82,4 +82,32 @@ describe('avatars/{uid}/{fileName}', () => {
       })
     );
   });
+});
+
+for (const folder of ['recipePhotos', 'lodgingPhotos']) describe(`${folder}/{uid}/{fileName}`, () => {
+  const path = `${folder}/${OWNER_UID}/photo`;
+
+  it('chacun écrit dans son dossier, les autres peuvent lire', async () => {
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+    const bob = testEnv.authenticatedContext(OTHER_UID);
+    await assertSucceeds(uploadBytes(ref(alice.storage(), path), imageBytes, imageMetadata));
+    await assertSucceeds(getBytes(ref(bob.storage(), path)));
+  });
+
+  it("refuse le dossier d'un autre, un visiteur et un fichier qui n'est pas une image", async () => {
+    const alice = testEnv.authenticatedContext(OWNER_UID);
+    const bob = testEnv.authenticatedContext(OTHER_UID);
+    const unauth = testEnv.unauthenticatedContext();
+    await assertFails(uploadBytes(ref(bob.storage(), path), imageBytes, imageMetadata));
+    await assertFails(uploadBytes(ref(unauth.storage(), path), imageBytes, imageMetadata));
+    await assertFails(uploadBytes(ref(alice.storage(), path), imageBytes, { contentType: 'application/pdf' }));
+  });
+});
+
+it('photo de recette : supprimée seulement par la personne qui l\'a envoyée', async () => {
+  const path = `recipePhotos/${OWNER_UID}/photo`;
+  const alice = testEnv.authenticatedContext(OWNER_UID);
+  await assertSucceeds(uploadBytes(ref(alice.storage(), path), imageBytes, imageMetadata));
+  await assertFails(deleteObject(ref(testEnv.authenticatedContext(OTHER_UID).storage(), path)));
+  await assertSucceeds(deleteObject(ref(alice.storage(), path)));
 });

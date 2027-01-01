@@ -41,13 +41,22 @@ export const MEAL_COURSE_COLORS: Record<MealCourseId, string> = {
 export const SHOPPING_UNITS = ['pieces', 'sachet', 'boite', 'grammes', 'litre', 'kg'] as const;
 export type ShoppingUnit = (typeof SHOPPING_UNITS)[number];
 
+// Mesures de cuisine, pour les ingrédients d'un repas seulement : on
+// n'achète pas une cuillère, un article ajouté à la main n'en propose donc
+// pas. Enregistrées à part dans Firestore, voir mealMeasure.ts.
+export const KITCHEN_UNITS = ['cas', 'cac', 'pincee'] as const;
+export type KitchenUnit = (typeof KITCHEN_UNITS)[number];
+
+export const INGREDIENT_UNITS = [...SHOPPING_UNITS, ...KITCHEN_UNITS] as const;
+export type IngredientUnit = (typeof INGREDIENT_UNITS)[number];
+
 export type MealVoteValue = 'yes' | 'no';
 
 export interface MealIngredient {
   id: string;
   name: string;
   qty: number;
-  unit: ShoppingUnit;
+  unit: IngredientUnit;
   // Catégorisée dès la création pour ne pas avoir à le refaire dans l'onglet
   // Courses — reste un simple défaut : si quelqu'un la change côté Courses,
   // cette valeur-là (persistée sur le ShoppingItem) prend le dessus.
@@ -73,6 +82,8 @@ export interface Meal {
   // servings/recipeServings (jamais réécrites dans les ingrédients eux-mêmes).
   recipeServings: number;
   recipeUrl: string | null;
+  // Photo dont la recette a été lue, gardée depuis le 2027-01-01.
+  recipePhotoUrl: string | null;
   // Plusieurs cuisiniers possibles — n'importe qui parmi les inscrits.
   cooks: string[];
   ingredients: MealIngredient[];
@@ -95,12 +106,21 @@ export interface MealVote {
   votedAt: Date;
 }
 
+// Photo de recette encore sur le téléphone, à envoyer à l'enregistrement.
+export interface LocalRecipePhoto {
+  uri: string;
+  contentType: string;
+}
+
 export interface CreateMealInput {
   title: string;
   course: MealCourseId;
   servings: number;
   recipeServings: number;
   recipeUrl?: string | null;
+  // Nouveau repas seulement : la photo choisie, puis son adresse une fois envoyée.
+  recipePhoto?: LocalRecipePhoto | null;
+  recipePhotoUrl?: string | null;
   cooks?: string[];
   ingredients: MealIngredient[];
   slot?: MealSlot | null;

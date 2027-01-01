@@ -1,4 +1,5 @@
-import { Check, Pencil, Trash2 } from 'lucide-react-native';
+import { Check, Minus, Pencil, Plus, Trash2 } from 'lucide-react-native';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -6,21 +7,24 @@ import Tappable from '../../../components/Tappable';
 import { colors, radii, spacing, typography } from '../../../theme';
 import type { ShoppingCategoryId } from '../../../types/shopping';
 import type { Member } from '../../../types/trip';
-import type { ShoppingUnit } from '../../../types/meal';
+import type { IngredientUnit } from '../../../types/meal';
 import MemberAvatar from './MemberAvatar';
 import ShoppingCategoryIcon from './ShoppingCategoryIcon';
-import { formatShoppingQty, roundShoppingQty } from '../shoppingUtils';
+import { formatShoppingQty, roundShoppingQty, shoppingStep } from '../shoppingUtils';
 
 interface ShoppingLineRowProps {
   name: string;
   qty: number;
-  unit: ShoppingUnit;
+  unit: IngredientUnit;
   done: boolean;
+  // Quantité déjà achetée, entre 0 et la quantité à acheter.
+  bought: number;
   assignedMember: Member | null;
   category: ShoppingCategoryId | null;
   isManual: boolean;
   dishes: { mealId: string; title: string }[];
   onToggleDone: () => void;
+  onChangeBought: (bought: number) => void;
   onAssignPress: () => void;
   onCategoryPress: () => void;
   onOpenDish?: (mealId: string) => void;
@@ -36,11 +40,13 @@ export default function ShoppingLineRow({
   qty,
   unit,
   done,
+  bought,
   assignedMember,
   category,
   isManual,
   dishes,
   onToggleDone,
+  onChangeBought,
   onAssignPress,
   onCategoryPress,
   onOpenDish,
@@ -49,6 +55,14 @@ export default function ShoppingLineRow({
 }: ShoppingLineRowProps) {
   const { t, i18n } = useTranslation();
   const formattedQty = formatShoppingQty(qty, unit, i18n.language);
+  const needed = roundShoppingQty(qty, unit);
+  const step = shoppingStep(needed, unit);
+  const isPartial = bought > 0 && !done;
+  const partialQty = t('shopping.boughtOf', {
+    bought: new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 2 }).format(bought),
+    total: formattedQty,
+  });
+  const [isStepperOpen, setIsStepperOpen] = useState(false);
 
   return (
     <View style={[styles.card, done && styles.cardDone]}>
@@ -56,18 +70,27 @@ export default function ShoppingLineRow({
         <Tappable
           onPress={onToggleDone}
           style={[styles.checkbox, done && styles.checkboxDone]}
+          hitSlop={8}
           accessibilityRole="checkbox"
-          accessibilityState={{ checked: done }}
+          accessibilityState={{ checked: isPartial ? 'mixed' : done }}
           accessibilityLabel={name}
         >
           {done && <Check size={13} color={colors.surface} />}
+          {isPartial && <Minus size={13} color={colors.primary} />}
         </Tappable>
 
-        <View style={styles.qtyBadge}>
+        <Tappable
+          onPress={() => setIsStepperOpen((current) => !current)}
+          style={styles.qtyBadge}
+          hitSlop={6}
+          accessibilityRole="button"
+          accessibilityHint={t('shopping.boughtHint')}
+          accessibilityState={{ expanded: isStepperOpen }}
+        >
           <Text style={styles.qtyText}>
-            {formattedQty} {t(`meals.unitsCount.${unit}`, { count: roundShoppingQty(qty, unit) })}
+            {isPartial ? partialQty : formattedQty} {t(`meals.unitsCount.${unit}`, { count: needed })}
           </Text>
-        </View>
+        </Tappable>
 
         <Text style={[styles.name, done && styles.nameDone]} numberOfLines={2}>
           {name}
@@ -105,6 +128,33 @@ export default function ShoppingLineRow({
           </>
         )}
       </View>
+
+      {isStepperOpen && (
+        <View style={styles.stepperRow}>
+          <Text style={styles.stepperLabel}>{t('shopping.alreadyBought')}</Text>
+          <Tappable
+            onPress={() => onChangeBought(Math.max(0, bought - step))}
+            style={[styles.stepperButton, bought <= 0 && styles.stepperButtonDisabled]}
+            disabled={bought <= 0}
+            accessibilityRole="button"
+            accessibilityLabel={t('shopping.boughtLess', { name })}
+          >
+            <Minus size={16} color={colors.textPrimary} />
+          </Tappable>
+          <Text style={styles.stepperValue} accessibilityLiveRegion="polite">
+            {partialQty}
+          </Text>
+          <Tappable
+            onPress={() => onChangeBought(Math.min(needed, bought + step))}
+            style={[styles.stepperButton, done && styles.stepperButtonDisabled]}
+            disabled={done}
+            accessibilityRole="button"
+            accessibilityLabel={t('shopping.boughtMore', { name })}
+          >
+            <Plus size={16} color={colors.textPrimary} />
+          </Tappable>
+        </View>
+      )}
 
       {dishes.length > 0 && (
         <View style={styles.dishesRow}>
@@ -147,6 +197,7 @@ const styles = StyleSheet.create({
   checkboxDone: { backgroundColor: colors.primary },
   qtyBadge: {
     minWidth: 56,
+    maxWidth: 104,
     paddingHorizontal: spacing.xs,
     paddingVertical: 3,
     borderRadius: radii.sm,
@@ -154,6 +205,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   qtyText: { ...typography.caption, fontSize: 12, color: colors.textPrimary, fontWeight: '700' },
+  stepperRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: spacing.xs, paddingLeft: 32 },
+  stepperLabel: { ...typography.caption, color: colors.textSecondary, flex: 1 },
+  stepperButton: {
+    width: 40,
+    height: 40,
+    borderRadius: radii.sm,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepperButtonDisabled: { opacity: 0.4 },
+  stepperValue: { ...typography.bodyMedium, color: colors.textPrimary, minWidth: 72, textAlign: 'center' },
   name: { ...typography.body, color: colors.textPrimary, flex: 1 },
   nameDone: { textDecorationLine: 'line-through', color: colors.textSecondary },
   iconButton: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },

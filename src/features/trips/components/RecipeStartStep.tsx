@@ -7,7 +7,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import Tappable from '../../../components/Tappable';
 import TextField from '../../../components/TextField';
 import { colors, radii, spacing, typography } from '../../../theme';
-import type { MealCourseId } from '../../../types/meal';
+import type { LocalRecipePhoto, MealCourseId } from '../../../types/meal';
 import QuantityChoiceSheet from './QuantityChoiceSheet';
 import { ProposalPanel } from './RecipeLinkSection';
 import type { RecipeImageType } from '../../../services/firebase/functionsService';
@@ -31,8 +31,8 @@ interface RecipeStartStepProps {
   defaultServings: number;
   // Personnes attendues au repas (présents au créneau, sinon tout le groupe).
   groupPeople: number;
-  // Recette validée (url = lien lu, null pour un texte collé) → étape 2.
-  onApply: (selection: RecipeImportSelection, url: string | null) => void;
+  // Recette validée (url = lien lu, photo = photo lue, sinon null) → étape 2.
+  onApply: (selection: RecipeImportSelection, url: string | null, photo: LocalRecipePhoto | null) => void;
   // « Pas de recette ? » → étape 2 directement.
   onSkip: () => void;
 }
@@ -55,6 +55,8 @@ export default function RecipeStartStep({
   const [source, setSource] = useState('');
   // Lien effectivement lu (pour le garder comme « Lien recette » du repas).
   const [readSourceUrl, setReadSourceUrl] = useState<string | null>(null);
+  // Photo effectivement lue, gardée avec le repas.
+  const [readPhotoFile, setReadPhotoFile] = useState<LocalRecipePhoto | null>(null);
   // Dernière lecture lancée : le message d'erreur dépend de la source.
   const [lastKind, setLastKind] = useState<'link' | 'photo'>('link');
   const [photoProblem, setPhotoProblem] = useState<PhotoProblem>(null);
@@ -66,7 +68,7 @@ export default function RecipeStartStep({
     existingIngredientNames,
     defaultServings,
     groupPeople,
-    onApply: (selection) => onApply(selection, readSourceUrl),
+    onApply: (selection) => onApply(selection, readSourceUrl, readPhotoFile),
   });
 
   const trimmed = source.trim();
@@ -74,6 +76,7 @@ export default function RecipeStartStep({
   async function read() {
     if (!trimmed) return;
     setLastKind('link');
+    setReadPhotoFile(null);
     setPhotoProblem(null);
     if (isSingleUrl(trimmed)) {
       setReadSourceUrl(normalizeRecipeUrl(trimmed));
@@ -116,7 +119,9 @@ export default function RecipeStartStep({
     }
     setLastKind('photo');
     setReadSourceUrl(null);
-    await readPhoto(data, PHOTO_TYPES.includes(type as RecipeImageType) ? (type as RecipeImageType) : 'image/jpeg');
+    const contentType = PHOTO_TYPES.includes(type as RecipeImageType) ? (type as RecipeImageType) : 'image/jpeg';
+    setReadPhotoFile({ uri: asset.uri, contentType });
+    await readPhoto(data, contentType);
   }
 
   if (status.kind === 'proposal') {

@@ -7,13 +7,13 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import FormScrollView from '../../../components/FormScrollView';
 import Tappable from '../../../components/Tappable';
 import type { AuthStackParamList } from '../../../navigation/types';
 import { getAuthErrorKey, signInWithEmail } from '../../../services/firebase/authService';
@@ -79,7 +79,7 @@ export default function LoginScreen() {
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        <FormScrollView contentContainerStyle={styles.scrollContent}>
           <View style={styles.header}>
             <Text style={styles.appName}>{t('auth.appName')}</Text>
             <Text style={styles.tagline}>{t('auth.tagline')}</Text>
@@ -171,7 +171,7 @@ export default function LoginScreen() {
               <Text style={styles.linkText}>{t('auth.createAccount')}</Text>
             </Tappable>
           </View>
-        </ScrollView>
+        </FormScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

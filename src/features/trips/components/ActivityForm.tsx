@@ -2,12 +2,12 @@ import { ChevronLeft, Trash2 } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import RequiredLegend from '../../../components/RequiredLegend';
 import Tappable from '../../../components/Tappable';
 import FormErrorBanner from '../../../components/FormErrorBanner';
+import FormScrollView from '../../../components/FormScrollView';
 import TextField from '../../../components/TextField';
 import { useHideTabBar } from '../../../navigation/tabBarSpace';
 import { colors, radii, sectionLabelStyle, spacing, typography } from '../../../theme';
@@ -169,12 +169,7 @@ export default function ActivityForm({
         <Text style={styles.backLabel}>{t('common.back')}</Text>
       </Tappable>
 
-      <KeyboardAwareScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-        enableOnAndroid
-        extraScrollHeight={24}
-        keyboardOpeningTime={0}>
+      <FormScrollView contentContainerStyle={styles.scrollContent} followFieldOnIos>
           <Text style={styles.title}>
             {initial ? t('activities.editModalTitle') : t('activities.createModalTitle')}
           </Text>
@@ -257,7 +252,7 @@ export default function ActivityForm({
             value={description}
             onChangeText={setDescription}
             multiline
-            numberOfLines={3}
+            minInputHeight={88}
           />
 
           <TextField
@@ -267,7 +262,7 @@ export default function ActivityForm({
             value={comment}
             onChangeText={setComment}
             multiline
-            numberOfLines={2}
+            minInputHeight={64}
           />
 
           <Pressable
@@ -293,7 +288,7 @@ export default function ActivityForm({
               <Text style={styles.deleteButtonText}>{t('activities.deleteActivity')}</Text>
             </Tappable>
           )}
-      </KeyboardAwareScrollView>
+      </FormScrollView>
     </SafeAreaView>
   );
 }

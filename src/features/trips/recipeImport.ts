@@ -1,17 +1,18 @@
-import type { MealCourseId, ShoppingUnit } from '../../types/meal';
+import type { IngredientUnit, MealCourseId } from '../../types/meal';
+import { isKitchenUnit } from '../../types/mealMeasure';
 import { findSimilarIngredientName } from './shoppingUtils';
 
 // Découpe une ligne d'ingrédient d'une recette (« 200 g de chèvre frais »,
 // « 20 cl de crème », « 3 poireaux », « Sel, poivre ») en quantité / unité /
-// nom, avec les unités de l'app. Les unités sans équivalent (cuillère,
-// pincée, verre, tasse…) sont ramenées à « pièces » et la ligne est marquée
+// nom, avec les unités de l'app. Les unités sans équivalent (verre,
+// tasse, gousse…) sont ramenées à « pièces » et la ligne est marquée
 // à vérifier : la ligne d'origine reste affichée pour corriger à la main.
 
 export interface ParsedIngredientLine {
   raw: string;
   name: string;
   qty: number;
-  unit: ShoppingUnit;
+  unit: IngredientUnit;
   // Quantité absente ou unité approximative : décochée par défaut / signalée.
   needsCheck: boolean;
 }
@@ -27,7 +28,7 @@ const UNICODE_FRACTIONS: Record<string, number> = {
 
 interface UnitRule {
   pattern: RegExp;
-  unit: ShoppingUnit;
+  unit: IngredientUnit;
   factor: number;
   approximate?: boolean;
 }
@@ -46,10 +47,24 @@ const UNIT_RULES: UnitRule[] = [
   { pattern: /^(pièces?|pieces?|pcs?)\.?(?=[\s'’]|$)/i, unit: 'pieces', factor: 1 },
   { pattern: /^(oz|ounces?)\.?(?=[\s'’]|$)/i, unit: 'grammes', factor: 28.35, approximate: true },
   { pattern: /^(lbs?|pounds?)\.?(?=[\s'’]|$)/i, unit: 'grammes', factor: 453.6, approximate: true },
+  // Cuillères et pincées, « rase » ou « bombée » comprises.
+  {
+    pattern:
+      /^(?:c\.?\s?[àa]\.?\s?(?:soupe|s)|cuill(?:è|e)r(?:e|ée)?s?\s+[àa]\s+soupe|cuill?\.?\s+[àa]\s+soupe|càs|cs|tbsps?|tablespoons?)\.?(?:\s+(?:rases?|bombées?))?(?=[\s'’]|$)/i,
+    unit: 'cas',
+    factor: 1,
+  },
+  {
+    pattern:
+      /^(?:c\.?\s?[àa]\.?\s?(?:café|thé|c)|cuill(?:è|e)r(?:e|ée)?s?\s+[àa]\s+(?:café|thé)|cuill?\.?\s+[àa]\s+(?:café|thé)|càc|cc|tsps?|teaspoons?)\.?(?:\s+(?:rases?|bombées?))?(?=[\s'’]|$)/i,
+    unit: 'cac',
+    factor: 1,
+  },
+  { pattern: /^(?:pincées?|pinch(?:es)?)(?=[\s'’]|$)/i, unit: 'pincee', factor: 1 },
   // Unités sans équivalent dans l'app : quantité gardée, à vérifier.
   {
     pattern:
-      /^(c\.?\s?à\.?\s?(soupe|s\.?|café|c\.?)|cuill(?:è|e)res?\s+à\s+(soupe|café|thé)|cuill?\.?\s+à\s+(soupe|café)|càs|càc|cs|cc|tbsps?|tsps?|tablespoons?|teaspoons?|pincées?|pinch(?:es)?|verres?|tasses?|cups?|bols?|noix|noisettes?|filets?|traits?|poignées?|handfuls?|brins?|bottes?|bouquets?|tranches?|slices?|gousses?|cloves?|feuilles?|branches?)\.?(?=[\s'’]|$)/i,
+      /^(verres?|tasses?|cups?|bols?|noix|noisettes?|filets?|traits?|poignées?|handfuls?|brins?|bottes?|bouquets?|tranches?|slices?|gousses?|cloves?|feuilles?|branches?)\.?(?=[\s'’]|$)/i,
     unit: 'pieces',
     factor: 1,
     approximate: true,
@@ -58,9 +73,9 @@ const UNIT_RULES: UnitRule[] = [
 
 // Unités « de comptage » dont le nom de l'ingrédient suit : « 4 tranches
 // de jambon » → 4 pièces, sans signaler la ligne. Les autres unités
-// approximatives (cuillère, pincée, gousse, brin…) désignent une petite
-// partie d'un article : on en achète 1 (« 2 c. à soupe d'huile » → 1
-// pièce d'huile, pas 2 bouteilles), à vérifier.
+// approximatives (gousse, brin, verre…) désignent une petite partie d'un
+// article : on en achète 1 (« 2 gousses d'ail » → 1 pièce d'ail), à
+// vérifier.
 const COUNT_WORDS = /^(tranches?|slices?|bottes?|bouquets?)$/i;
 
 function parseNumber(token: string): number | null {
@@ -115,7 +130,7 @@ export function parseIngredientLine(raw: string): ParsedIngredientLine {
   }
 
   let rest = line.slice(qtyMatch[0].length).trim();
-  let unit: ShoppingUnit = 'pieces';
+  let unit: IngredientUnit = 'pieces';
   let needsCheck = qty === null;
 
   for (const rule of UNIT_RULES) {
@@ -146,6 +161,16 @@ export function parseIngredientLine(raw: string): ParsedIngredientLine {
     unit,
     needsCheck: needsCheck || !name,
   };
+}
+
+// L'IA ne connaît pas les cuillères : elle répond « 1 pièce, à vérifier »
+// (les anciennes versions de l'app attendent ce format) et donne le texte
+// d'origine, où l'on retrouve la vraie mesure.
+export function refineAiLine(line: ParsedIngredientLine): ParsedIngredientLine {
+  if (line.unit !== 'pieces' || line.qty !== 1 || !line.needsCheck) return line;
+  const parsed = parseIngredientLine(line.raw);
+  if (!isKitchenUnit(parsed.unit) || !(parsed.qty > 0)) return line;
+  return { ...line, qty: parsed.qty, unit: parsed.unit, needsCheck: false };
 }
 
 const DIACRITICS_PATTERN = /[̀-ͯ]/g;

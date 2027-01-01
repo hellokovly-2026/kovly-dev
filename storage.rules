@@ -13,5 +13,30 @@ service firebase.storage {
         request.resource.size < 5 * 1024 * 1024 &&
         request.resource.contentType.matches('image/.*');
     }
+
+    // Photos de recettes : chacun n'écrit que dans son dossier, le repas porte
+    // l'adresse (trips/{tripId}/meals/{mealId}.recipePhotoUrl).
+    match /recipePhotos/{uid}/{fileName} {
+      allow read: if request.auth != null;
+
+      allow create: if request.auth != null &&
+        request.auth.uid == uid &&
+        request.resource.size < 6 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/.*');
+
+      // Avec le repas : seulement par la personne qui a envoyé la photo.
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Photos de logements : même principe, l'adresse est dans
+    // trips/{tripId}/info/lodging, réservé aux participants.
+    match /lodgingPhotos/{uid}/{fileName} {
+      allow read: if request.auth != null;
+
+      allow create: if request.auth != null &&
+        request.auth.uid == uid &&
+        request.resource.size < 6 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/.*');
+    }
   }
 }

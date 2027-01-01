@@ -1,9 +1,9 @@
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ChevronDown, ChevronLeft, ChevronsDownUp, ChevronsUpDown, ChevronUp, Plus } from 'lucide-react-native';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Check, ChevronDown, ChevronLeft, ChevronsDownUp, ChevronsUpDown, ChevronUp, Plus, Search, X } from 'lucide-react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useFeedback } from '../../../components/FeedbackProvider';
@@ -20,13 +20,14 @@ import {
   subscribeToMeals,
   updateMealSlot,
 } from '../../../repositories/mealRepository';
+import { subscribeToMealComments } from '../../../repositories/mealCommentRepository';
 import {
   addManualShoppingItem,
   assignShoppingItem,
   deleteManualShoppingItem,
+  setShoppingItemBought,
   setShoppingItemCategory,
   subscribeToShoppingItems,
-  toggleShoppingItemDone,
   updateManualShoppingItem,
 } from '../../../repositories/shoppingRepository';
 import { getTrip, subscribeToTripMembers } from '../../../repositories/tripRepository';
@@ -38,12 +39,14 @@ import {
   type MealPeriodId,
   type MealSlot,
   type MealVoteValue,
-  type ShoppingUnit,
+  type IngredientUnit,
 } from '../../../types/meal';
+import type { MealComment } from '../../../types/mealComment';
 import { SHOPPING_CATEGORIES, type ShoppingCategoryId, type ShoppingItem } from '../../../types/shopping';
 import type { Member, Trip } from '../../../types/trip';
 import ManualItemFormModal, { type ManualItemInput } from '../components/ManualItemFormModal';
 import MealCard from '../components/MealCard';
+import MealCommentsSheet from '../components/MealCommentsSheet';
 import MealForm from '../components/MealForm';
 import ProposeMealMenu from '../components/ProposeMealMenu';
 import MemberAvatar from '../components/MemberAvatar';
@@ -52,8 +55,10 @@ import ShoppingCategoryGroup from '../components/ShoppingCategoryGroup';
 import ShoppingCategoryModal from '../components/ShoppingCategoryModal';
 import ShoppingLineRow from '../components/ShoppingLineRow';
 import type { TripMealBounds } from '../presence';
+import { groupCommentsByMeal } from '../mealComments';
 import { buildIngredientDishes } from '../recipeImport';
-import { computeShoppingLines } from '../shoppingUtils';
+import { boughtPatch, computeShoppingLines, matchesShoppingSearch, shoppingStatus } from '../shoppingUtils';
+import { uploadRecipePhoto } from '../../../services/firebase/storageService';
 import { getUserDisplayName } from '../utils';
 import FadeInItem from '../../../components/FadeInItem';
 import { animateNextLayout } from '../../../components/animateLayout';
@@ -73,12 +78,25 @@ interface DisplayRow {
   id: string;
   name: string;
   qty: number;
-  unit: ShoppingUnit;
+  unit: IngredientUnit;
   done: boolean;
+  bought: number;
+  needed: number;
   assignedTo: string | null;
   category: ShoppingCategoryId | null;
   isManual: boolean;
   dishes: { mealId: string; title: string }[];
+}
+
+function groupByCategory(rows: DisplayRow[]): Map<string, DisplayRow[]> {
+  const groups = new Map<string, DisplayRow[]>();
+  rows.forEach((row) => {
+    const key = row.category ?? 'uncategorized';
+    const existing = groups.get(key);
+    if (existing) existing.push(row);
+    else groups.set(key, [row]);
+  });
+  return groups;
 }
 
 function mealVoteScore(meal: Meal): number {
@@ -111,7 +129,13 @@ export default function MealsScreen() {
   const [meals, setMeals] = useState<Meal[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [shoppingItems, setShoppingItems] = useState<ShoppingItem[]>([]);
+  // null tant qu'ils n'ont pas été lus (ou si la lecture est refusée).
+  const [comments, setComments] = useState<MealComment[] | null>(null);
+  const [commentsMealId, setCommentsMealId] = useState<string | null>(null);
+  const areItemsLoadedRef = useRef(false);
   const [personFilter, setPersonFilter] = useState<string | 'unassigned' | null>(null);
+  const [search, setSearch] = useState('');
+  const [remainingOnly, setRemainingOnly] = useState(false);
 
   const [assignTarget, setAssignTarget] = useState<DisplayRow | null>(null);
   const [categoryTarget, setCategoryTarget] = useState<DisplayRow | null>(null);
@@ -145,6 +169,8 @@ export default function MealsScreen() {
     return unsubscribe;
   }, [tripId]);
 
+  useEffect(() => subscribeToMealComments(tripId, setComments, () => setComments(null)), [tripId]);
+
   useEffect(() => {
     // En direct : les jours de présence peuvent changer pendant que l'onglet
     // reste monté (barre d'onglets).
@@ -152,7 +178,10 @@ export default function MealsScreen() {
   }, [tripId]);
 
   useEffect(() => {
-    const unsubscribe = subscribeToShoppingItems(tripId, setShoppingItems);
+    const unsubscribe = subscribeToShoppingItems(tripId, (items) => {
+      areItemsLoadedRef.current = true;
+      setShoppingItems(items);
+    });
     return unsubscribe;
   }, [tripId]);
 
@@ -204,12 +233,27 @@ export default function MealsScreen() {
     async (input: CreateMealInput) => {
       if (!user) return;
       const proposedByName = membersByUid[user.uid]?.displayName ?? getUserDisplayName(user);
-      await createMeal(tripId, user.uid, proposedByName, input);
+      // Une photo qui ne part pas (réseau) ne doit pas faire perdre le repas.
+      let recipePhotoUrl: string | null = null;
+      let isPhotoLost = false;
+      if (input.recipePhoto) {
+        try {
+          recipePhotoUrl = await uploadRecipePhoto(user.uid, input.recipePhoto);
+        } catch {
+          isPhotoLost = true;
+        }
+      }
+      await createMeal(tripId, user.uid, proposedByName, { ...input, recipePhotoUrl });
       setRepasMode('list');
-      showToast(t('toast.mealProposed'));
+      if (isPhotoLost) showToast(t('toast.mealProposedWithoutPhoto'), 'error');
+      else showToast(t('toast.mealProposed'));
     },
     [tripId, user, membersByUid, showToast, t]
   );
+
+  const commentsByMeal = useMemo(() => groupCommentsByMeal(comments ?? []), [comments]);
+  const commentCountOf = (meal: Meal) => (comments ? commentsByMeal.get(meal.id)?.length ?? 0 : null);
+  const openComments = (meal: Meal) => setCommentsMealId(meal.id);
 
   const handleOpenMeal = useCallback(
     (meal: Meal) => {
@@ -242,7 +286,7 @@ export default function MealsScreen() {
   const shoppingProgressByMealId = useMemo(() => {
     const progress = new Map<string, { done: number; total: number }>();
     shoppingLines.forEach((line) => {
-      const isDone = line.state?.done ?? false;
+      const isDone = shoppingStatus(line.qty, line.unit, line.state).done;
       line.dishes.forEach((dish) => {
         const current = progress.get(dish.mealId) ?? { done: 0, total: 0 };
         current.total += 1;
@@ -259,7 +303,7 @@ export default function MealsScreen() {
       name: line.name,
       qty: line.qty,
       unit: line.unit,
-      done: line.state?.done ?? false,
+      ...shoppingStatus(line.qty, line.unit, line.state),
       assignedTo: line.state?.assignedTo ?? null,
       category: line.state?.category ?? null,
       isManual: false,
@@ -270,7 +314,7 @@ export default function MealsScreen() {
       name: item.name ?? '',
       qty: item.qty ?? 0,
       unit: item.unit ?? 'pieces',
-      done: item.done,
+      ...shoppingStatus(item.qty ?? 0, item.unit ?? 'pieces', item),
       assignedTo: item.assignedTo,
       category: item.category,
       isManual: true,
@@ -305,16 +349,19 @@ export default function MealsScreen() {
     return result;
   }, [allRows, membersByUid]);
 
-  const rowsByCategory = useMemo(() => {
-    const groups = new Map<string, DisplayRow[]>();
-    filteredRows.forEach((row) => {
-      const key = row.category ?? 'uncategorized';
-      const existing = groups.get(key);
-      if (existing) existing.push(row);
-      else groups.set(key, [row]);
-    });
-    return groups;
-  }, [filteredRows]);
+  // Rayon entier : compteur « 2/5 » et « assigner tout le rayon » ne dépendent
+  // ni de la recherche ni de « Restant seulement ».
+  const rowsByCategory = useMemo(() => groupByCategory(filteredRows), [filteredRows]);
+  const searchText = search.trim();
+  const visibleRowsByCategory = useMemo(
+    () =>
+      groupByCategory(
+        filteredRows.filter(
+          (row) => (!remainingOnly || !row.done) && (!searchText || matchesShoppingSearch(row.name, searchText))
+        )
+      ),
+    [filteredRows, remainingOnly, searchText]
+  );
 
   function findManualItem(id: string): ShoppingItem | undefined {
     return manualItems.find((item) => item.id === id);
@@ -324,17 +371,18 @@ export default function MealsScreen() {
     return shoppingLines.find((line) => line.key === id)?.state ?? null;
   }
 
-  function handleToggleDone(row: DisplayRow) {
+  function handleChangeBought(row: DisplayRow, bought: number) {
     animateNextLayout();
-    if (row.isManual) {
-      const item = findManualItem(row.id);
-      if (!item) return;
-      updateManualShoppingItem(tripId, row.id, { done: !item.done }).catch(() => showToast(t('toast.error'), 'error'));
-    } else {
-      toggleShoppingItemDone(tripId, row.id, findDerivedState(row.id)).catch(() =>
-        showToast(t('toast.error'), 'error')
-      );
-    }
+    const patch = boughtPatch(bought, row.needed, row.unit);
+    // L'état d'une ligne peut exister à l'écran sans document (rayon deviné).
+    // Une fois les articles chargés, on sait s'il existe : sinon la quantité
+    // n'avancerait qu'après un refus du serveur, et un deuxième appui rapide
+    // sur + serait perdu.
+    const saved = shoppingItems.find((item) => item.id === row.id) ?? null;
+    const write = row.isManual
+      ? updateManualShoppingItem(tripId, row.id, patch)
+      : setShoppingItemBought(tripId, row.id, areItemsLoadedRef.current ? saved : findDerivedState(row.id), patch);
+    write.catch(() => showToast(t('toast.error'), 'error'));
   }
 
   async function handleAssignSelect(uid: string | null) {
@@ -380,6 +428,7 @@ export default function MealsScreen() {
 
   function openShopping() {
     setExpandedCategories(new Set());
+    setSearch('');
     setView('courses');
   }
 
@@ -393,7 +442,7 @@ export default function MealsScreen() {
     });
   }
 
-  const visibleCategoryIds = [...rowsByCategory.keys()];
+  const visibleCategoryIds = [...visibleRowsByCategory.keys()];
   const allExpanded = visibleCategoryIds.every((id) => expandedCategories.has(id));
 
   function toggleAllCategories() {
@@ -529,6 +578,8 @@ export default function MealsScreen() {
                       onVote={handleVote}
                       onPlan={handlePlan}
                       onOpenShopping={() => openShopping()}
+                      commentCount={commentCountOf(meal)}
+                      onOpenComments={openComments}
                     />
                   </FadeInItem>
                 ))}
@@ -569,6 +620,8 @@ export default function MealsScreen() {
                       onVote={handleVote}
                       onPlan={handlePlan}
                       onOpenShopping={() => openShopping()}
+                      commentCount={commentCountOf(meal)}
+                      onOpenComments={openComments}
                     />
                   </FadeInItem>
                 ))}
@@ -576,7 +629,34 @@ export default function MealsScreen() {
           )}
         </ScrollView>
       ) : (
-        <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: spacing.lg + tabBarSpace }]}>
+        <ScrollView
+          contentContainerStyle={[styles.scrollContent, { paddingBottom: spacing.lg + tabBarSpace }]}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.searchField}>
+            <Search size={18} color={colors.textSecondary} />
+            <TextInput
+              value={search}
+              onChangeText={setSearch}
+              placeholder={t('shopping.searchPlaceholder')}
+              placeholderTextColor={colors.textSecondary}
+              accessibilityLabel={t('shopping.searchPlaceholder')}
+              style={styles.searchInput}
+              autoCorrect={false}
+              returnKeyType="search"
+            />
+            {search.length > 0 && (
+              <Tappable
+                onPress={() => setSearch('')}
+                style={styles.searchClear}
+                accessibilityRole="button"
+                accessibilityLabel={t('shopping.searchClear')}
+              >
+                <X size={18} color={colors.textSecondary} />
+              </Tappable>
+            )}
+          </View>
+
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.personFilterRow}>
             <Tappable
               onPress={() => setPersonFilter((current) => (current === 'unassigned' ? null : 'unassigned'))}
@@ -603,6 +683,23 @@ export default function MealsScreen() {
 
           <View style={styles.countRow}>
             <Text style={styles.countLabel}>{t('shopping.itemsToBuy', { count: remainingCount })}</Text>
+            <Tappable
+              onPress={() => {
+                animateNextLayout();
+                setRemainingOnly((current) => !current);
+              }}
+              style={styles.remainingToggle}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: remainingOnly }}
+            >
+              <View style={[styles.remainingBox, remainingOnly && styles.remainingBoxChecked]}>
+                {remainingOnly && <Check size={12} color={colors.surface} strokeWidth={3} />}
+              </View>
+              <Text style={styles.remainingText}>{t('shopping.remainingOnly')}</Text>
+            </Tappable>
+          </View>
+          {/* Pendant une recherche, les rayons trouvés s'ouvrent tout seuls. */}
+          {!searchText && visibleCategoryIds.length > 0 && (
             <Tappable onPress={toggleAllCategories} style={styles.expandAllButton} accessibilityRole="button">
               {allExpanded ? (
                 <ChevronsDownUp size={13} color={colors.textSecondary} />
@@ -613,15 +710,15 @@ export default function MealsScreen() {
                 {allExpanded ? t('shopping.collapseAll') : t('shopping.expandAll')}
               </Text>
             </Tappable>
-          </View>
+          )}
 
           {[...SHOPPING_CATEGORIES.map((c) => c.id), 'uncategorized']
-            .filter((categoryId) => (rowsByCategory.get(categoryId)?.length ?? 0) > 0)
+            .filter((categoryId) => visibleRowsByCategory.has(categoryId))
             .map((categoryId, index) => {
-            const rows = rowsByCategory.get(categoryId);
-            if (!rows || rows.length === 0) return null;
+            const rows = visibleRowsByCategory.get(categoryId) ?? [];
+            const categoryRows = rowsByCategory.get(categoryId) ?? [];
             const category = SHOPPING_CATEGORIES.find((c) => c.id === categoryId);
-            const doneCount = rows.filter((row) => row.done).length;
+            const doneCount = categoryRows.filter((row) => row.done).length;
 
             return (
               <FadeInItem key={categoryId} index={index}>
@@ -629,8 +726,8 @@ export default function MealsScreen() {
                   category={category?.id ?? null}
                   label={category ? t(`shopping.categories.${category.id}`) : t('shopping.categories.uncategorized')}
                   doneCount={doneCount}
-                  totalCount={rows.length}
-                  isExpanded={expandedCategories.has(categoryId)}
+                  totalCount={categoryRows.length}
+                  isExpanded={!!searchText || expandedCategories.has(categoryId)}
                   onToggleExpanded={() => toggleCategoryExpanded(categoryId)}
                   onBulkAssignPress={() => setBulkAssignCategoryId(categoryId)}
                 >
@@ -641,11 +738,13 @@ export default function MealsScreen() {
                       qty={row.qty}
                       unit={row.unit}
                       done={row.done}
+                      bought={row.bought}
                       assignedMember={row.assignedTo ? (membersByUid[row.assignedTo] ?? null) : null}
                       category={row.category}
                       isManual={row.isManual}
                       dishes={row.dishes}
-                      onToggleDone={() => handleToggleDone(row)}
+                      onToggleDone={() => handleChangeBought(row, row.done ? 0 : row.needed)}
+                      onChangeBought={(bought) => handleChangeBought(row, bought)}
                       onAssignPress={() => setAssignTarget(row)}
                       onCategoryPress={() => setCategoryTarget(row)}
                       onOpenDish={(mealId) => navigation.navigate('MealDetail', { tripId, mealId })}
@@ -665,7 +764,15 @@ export default function MealsScreen() {
             );
           })}
 
-          {allRows.length === 0 && <Text style={styles.emptyText}>{t('shopping.emptyState')}</Text>}
+          {allRows.length === 0 ? (
+            <Text style={styles.emptyText}>{t('shopping.emptyState')}</Text>
+          ) : (
+            visibleRowsByCategory.size === 0 && (
+              <Text style={styles.emptyText}>
+                {remainingOnly && !searchText && filteredRows.length > 0 ? t('shopping.allBought') : t('shopping.noResult')}
+              </Text>
+            )
+          )}
 
           <Tappable onPress={() => setManualItemTarget('add')} style={styles.addManualButton} accessibilityRole="button">
             <Plus size={16} color={colors.primary} />
@@ -696,6 +803,18 @@ export default function MealsScreen() {
         onClose={() => setCategoryTarget(null)}
         onSelect={(category) => void handleCategorySelect(category)}
       />
+      {user && (
+        <MealCommentsSheet
+          tripId={tripId}
+          meal={meals.find((meal) => meal.id === commentsMealId) ?? null}
+          comments={commentsMealId ? commentsByMeal.get(commentsMealId) ?? [] : []}
+          members={membersByUid}
+          currentUid={user.uid}
+          currentName={membersByUid[user.uid]?.displayName ?? getUserDisplayName(user)}
+          onClose={() => setCommentsMealId(null)}
+        />
+      )}
+
       <ManualItemFormModal
         visible={manualItemTarget !== null}
         initial={
@@ -771,10 +890,36 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: spacing.sm,
+    flexWrap: 'wrap',
   },
   countLabel: { ...typography.caption, color: colors.textSecondary },
-  expandAllButton: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32, paddingHorizontal: spacing.xs },
+  searchField: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    minHeight: 46,
+    paddingLeft: spacing.sm,
+    marginBottom: spacing.sm,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  searchInput: { ...typography.body, lineHeight: undefined, flex: 1, minHeight: 44, paddingVertical: 0, color: colors.textPrimary },
+  searchClear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  remainingToggle: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
+  remainingBox: {
+    width: 20,
+    height: 20,
+    borderRadius: 5,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  remainingBoxChecked: { backgroundColor: colors.primary },
+  remainingText: { ...typography.caption, color: colors.textPrimary, fontWeight: '600' },
+  expandAllButton: { alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32, paddingHorizontal: spacing.xs },
   expandAllText: { ...typography.caption, color: colors.textSecondary, fontWeight: '600' },
   addManualButton: {
     flexDirection: 'row',

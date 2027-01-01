@@ -4,9 +4,10 @@ import * as Clipboard from 'expo-clipboard';
 import { CalendarDays, ChevronLeft, ClipboardPaste, Users } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import FormScrollView from '../../../components/FormScrollView';
 import { useFeedback } from '../../../components/FeedbackProvider';
 import Tappable from '../../../components/Tappable';
 import FormErrorBanner from '../../../components/FormErrorBanner';
@@ -182,7 +183,7 @@ export default function JoinTripScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        <FormScrollView contentContainerStyle={styles.scrollContent}>
           <Tappable
             onPress={handleBack}
             style={styles.backButton}
@@ -313,7 +314,7 @@ export default function JoinTripScreen() {
               </Pressable>
             </>
           )}
-        </ScrollView>
+        </FormScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

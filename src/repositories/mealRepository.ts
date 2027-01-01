@@ -13,13 +13,15 @@ import {
 } from 'firebase/firestore';
 
 import { db } from '../services/firebase/config';
+import { deleteUploadedPhoto } from '../services/firebase/storageService';
 import { changeStamp } from './changeStamp';
+import { deleteCommentsOfMeal } from './mealCommentRepository';
+import { decodeIngredient, encodeIngredient, type StoredIngredient } from '../types/mealMeasure';
 import { normalizeShoppingCategory } from '../types/shopping';
 import type {
   CreateMealInput,
   Meal,
   MealCourseId,
-  MealIngredient,
   MealPeriodId,
   MealSlot,
   MealVote,
@@ -43,9 +45,10 @@ function mealFromFirestore(id: string, data: Record<string, unknown>): Meal {
     servings: data.servings as number,
     recipeServings: data.recipeServings as number,
     recipeUrl: (data.recipeUrl as string | null) ?? null,
+    recipePhotoUrl: (data.recipePhotoUrl as string | null) ?? null,
     cooks: (data.cooks as string[]) ?? [],
-    ingredients: ((data.ingredients as MealIngredient[]) ?? []).map((ingredient) => ({
-      ...ingredient,
+    ingredients: ((data.ingredients as StoredIngredient[]) ?? []).map((ingredient) => ({
+      ...decodeIngredient(ingredient),
       category: normalizeShoppingCategory(ingredient.category),
     })),
     slot: (data.slot as MealSlot | null) ?? null,
@@ -79,8 +82,9 @@ export async function createMeal(
     servings: input.servings,
     recipeServings: input.recipeServings,
     recipeUrl: input.recipeUrl ?? null,
+    recipePhotoUrl: input.recipePhotoUrl ?? null,
     cooks: input.cooks ?? [],
-    ingredients: input.ingredients,
+    ingredients: input.ingredients.map(encodeIngredient),
     slot: input.slot ?? null,
     preferredPeriod: input.preferredPeriod ?? null,
     proposedBy: uid,
@@ -159,6 +163,8 @@ export async function updateMeal(
       )
     : next;
   if (Object.keys(patch).length === 0) return;
+  // Après la comparaison, faite sur les quantités telles qu'affichées.
+  if (patch.ingredients) patch.ingredients = input.ingredients.map(encodeIngredient);
   await updateDoc(doc(db, 'trips', tripId, 'meals', mealId), { ...patch, ...changeStamp() });
 }
 
@@ -182,8 +188,11 @@ export async function updateMealSlot(
 // Les votes de la sous-collection ne sont pas supprimés en cascade
 // (Firestore ne le fait pas nativement) mais deviennent inaccessibles depuis
 // l'app une fois le repas disparu de la liste.
-export async function deleteMeal(tripId: string, mealId: string): Promise<void> {
+export async function deleteMeal(tripId: string, mealId: string, recipePhotoUrl: string | null): Promise<void> {
   await deleteDoc(doc(db, 'trips', tripId, 'meals', mealId));
+  // Sans attendre : le repas est déjà supprimé, un ménage raté est sans gravité.
+  void deleteCommentsOfMeal(tripId, mealId).catch(() => undefined);
+  if (recipePhotoUrl) void deleteUploadedPhoto(recipePhotoUrl).catch(() => undefined);
 }
 
 // Compteurs agrégés ajustés via transaction — jamais recalculés à partir de

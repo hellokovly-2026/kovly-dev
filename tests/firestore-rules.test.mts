@@ -1051,3 +1051,87 @@ describe('retirer son vote', () => {
     });
   }
 });
+
+describe('trips/{tripId}/info/lodging', () => {
+  const path = ['trips', TRIP_ID, 'info', 'lodging'] as const;
+  const stamp = (uid: string) => ({ updatedBy: uid, updatedAt: serverTimestamp() });
+
+  it('un participant ajoute, lit et complète le logement', async () => {
+    await seedTripWithOwnerMember();
+    const ref = doc(testEnv.authenticatedContext(OWNER_UID).firestore(), ...path);
+    await assertSucceeds(getDoc(ref));
+    await assertSucceeds(setDoc(ref, { listingUrl: 'https://www.airbnb.fr/rooms/1', wifiCode: 'surf', ...stamp(OWNER_UID) }, { merge: true }));
+    await assertSucceeds(setDoc(ref, { wifiCode: null, arrivalNotes: 'Code 0000', ...stamp(OWNER_UID) }, { merge: true }));
+  });
+
+  it("une personne qui n'a pas rejoint le Moment ne peut ni lire ni écrire", async () => {
+    await seedTripWithOwnerMember();
+    const bob = doc(testEnv.authenticatedContext(OTHER_UID).firestore(), ...path);
+    await assertFails(getDoc(bob));
+    await assertFails(setDoc(bob, { address: 'Ici', ...stamp(OTHER_UID) }));
+    await assertFails(getDoc(doc(testEnv.unauthenticatedContext().firestore(), ...path)));
+  });
+
+  it('refuse un lien non web, un champ inconnu, un texte trop long, une fausse signature', async () => {
+    await seedTripWithOwnerMember();
+    const ref = doc(testEnv.authenticatedContext(OWNER_UID).firestore(), ...path);
+    await assertFails(setDoc(ref, { listingUrl: 'javascript:alert(1)', ...stamp(OWNER_UID) }));
+    await assertFails(setDoc(ref, { autre: 'x', ...stamp(OWNER_UID) }));
+    await assertFails(setDoc(ref, { wifiCode: 'x'.repeat(101), ...stamp(OWNER_UID) }));
+    await assertFails(setDoc(ref, { address: 'Ici', ...stamp(OTHER_UID) }));
+  });
+});
+
+describe('trips/{tripId}/mealComments/{commentId}', () => {
+  const path = ['trips', TRIP_ID, 'mealComments', 'c1'] as const;
+  const mealPath = ['trips', TRIP_ID, 'meals', 'm1'] as const;
+  const comment = (uid: string) => ({
+    mealId: 'm1', text: 'Sans viande ?', authorUid: uid, authorName: uid, createdAt: serverTimestamp(), editedAt: null,
+  });
+
+  // Alice et Bob participent, Carla non ; le commentaire c1 est d'Alice.
+  async function seedComment(): Promise<void> {
+    await seedTripWithOwnerMember();
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'trips', TRIP_ID, 'members', OTHER_UID), { uid: OTHER_UID });
+      await setDoc(doc(ctx.firestore(), ...mealPath), { title: 'Lasagnes' });
+      await setDoc(doc(ctx.firestore(), ...path), { ...comment(OWNER_UID), createdAt: Timestamp.now() });
+    });
+  }
+
+  it('un participant lit et commente en son nom seulement, sur un plat existant', async () => {
+    await seedComment();
+    const bob = testEnv.authenticatedContext(OTHER_UID).firestore();
+    const ref = doc(bob, 'trips', TRIP_ID, 'mealComments', 'c2');
+    await assertSucceeds(getDocs(collection(bob, 'trips', TRIP_ID, 'mealComments')));
+    await assertFails(setDoc(ref, comment(OWNER_UID)));
+    await assertFails(setDoc(ref, { ...comment(OTHER_UID), text: '' }));
+    await assertFails(setDoc(ref, { ...comment(OTHER_UID), text: 'x'.repeat(1001) }));
+    await assertFails(setDoc(ref, { ...comment(OTHER_UID), mealId: 'absent' }));
+    await assertSucceeds(setDoc(ref, comment(OTHER_UID)));
+  });
+
+  it('une personne hors du Moment ne lit ni ne commente', async () => {
+    await seedComment();
+    const carla = testEnv.authenticatedContext('carla').firestore();
+    await assertFails(getDocs(collection(carla, 'trips', TRIP_ID, 'mealComments')));
+    await assertFails(setDoc(doc(carla, 'trips', TRIP_ID, 'mealComments', 'c2'), comment('carla')));
+  });
+
+  it('chacun ne modifie et ne supprime que le sien', async () => {
+    await seedComment();
+    const alice = doc(testEnv.authenticatedContext(OWNER_UID).firestore(), ...path);
+    const bob = doc(testEnv.authenticatedContext(OTHER_UID).firestore(), ...path);
+    await assertFails(updateDoc(bob, { text: 'Autre', editedAt: serverTimestamp() }));
+    await assertFails(deleteDoc(bob));
+    await assertFails(updateDoc(alice, { authorName: 'Bob', editedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(alice, { text: 'Avec épinards', editedAt: serverTimestamp() }));
+    await assertSucceeds(deleteDoc(alice));
+  });
+
+  it("les commentaires d'un repas supprimé peuvent être nettoyés", async () => {
+    await seedComment();
+    await testEnv.withSecurityRulesDisabled(async (ctx) => deleteDoc(doc(ctx.firestore(), ...mealPath)));
+    await assertSucceeds(deleteDoc(doc(testEnv.authenticatedContext(OTHER_UID).firestore(), ...path)));
+  });
+});

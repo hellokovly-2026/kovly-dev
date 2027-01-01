@@ -165,6 +165,28 @@ service cloud.firestore {
            (data.get('firstMealPeriod', 'midi') == 'soir' && data.get('lastMealPeriod', 'soir') == 'midi')));
     }
 
+    // Champ texte facultatif du logement : absent, null, ou texte borné.
+    function isOptionalText(data, key, maxSize) {
+      return data.get(key, null) == null || (data[key] is string && data[key].size() <= maxSize);
+    }
+
+    // Doit rester synchronisée avec Lodging dans src/types/lodging.ts.
+    function isValidLodging(data) {
+      return data.keys().hasOnly(['photoUrl', 'listingUrl', 'address', 'checkIn', 'checkOut',
+          'wifiName', 'wifiCode', 'arrivalNotes', 'updatedBy', 'updatedAt']) &&
+        isOptionalText(data, 'photoUrl', 2000) &&
+        isOptionalText(data, 'listingUrl', 2000) &&
+        (data.get('listingUrl', null) == null || data.listingUrl.matches('https?://.*')) &&
+        isOptionalText(data, 'address', 300) &&
+        isOptionalText(data, 'checkIn', 100) &&
+        isOptionalText(data, 'checkOut', 100) &&
+        isOptionalText(data, 'wifiName', 100) &&
+        isOptionalText(data, 'wifiCode', 100) &&
+        isOptionalText(data, 'arrivalNotes', 4000) &&
+        data.updatedBy == request.auth.uid &&
+        data.updatedAt == request.time;
+    }
+
     function hasValidTripShape(data) {
       return data.name is string && data.name.size() > 0 &&
         data.startDate is timestamp &&
@@ -279,6 +301,13 @@ service cloud.firestore {
 
         // Quitter un voyage n'est pas dans le périmètre de cette étape.
         allow delete: if false;
+      }
+
+      // Logement (adresse, code d'entrée, wifi) : contrairement au reste du
+      // voyage, connaître l'ID ne suffit pas, il faut l'avoir rejoint.
+      match /info/lodging {
+        allow get: if isTripMember(tripId);
+        allow create, update: if isTripMember(tripId) && isValidLodging(request.resource.data);
       }
 
       match /activities/{activityId} {
@@ -404,6 +433,40 @@ service cloud.firestore {
 
           allow delete: if isTripMember(tripId) && request.auth.uid == uid;
         }
+      }
+
+      // Commentaires sur les plats, réservés aux participants. Chacun ne
+      // modifie ou supprime que les siens ; ceux d'un repas supprimé peuvent
+      // être nettoyés par celui qui l'a supprimé (voir deleteMeal).
+      match /mealComments/{commentId} {
+        function mealExists(mealId) {
+          return exists(/databases/$(database)/documents/trips/$(tripId)/meals/$(mealId));
+        }
+        function isValidCommentText(text) {
+          return text is string && text.size() > 0 && text.size() <= 1000;
+        }
+
+        allow read: if isTripMember(tripId);
+
+        allow create: if isTripMember(tripId) &&
+          request.resource.data.keys().hasOnly(['mealId', 'text', 'authorUid', 'authorName', 'createdAt', 'editedAt']) &&
+          request.resource.data.mealId is string &&
+          mealExists(request.resource.data.mealId) &&
+          isValidCommentText(request.resource.data.text) &&
+          request.resource.data.authorUid == request.auth.uid &&
+          request.resource.data.authorName is string &&
+          request.resource.data.authorName.size() <= 200 &&
+          request.resource.data.createdAt == request.time &&
+          request.resource.data.editedAt == null;
+
+        allow update: if isTripMember(tripId) &&
+          resource.data.authorUid == request.auth.uid &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'editedAt']) &&
+          isValidCommentText(request.resource.data.text) &&
+          request.resource.data.editedAt == request.time;
+
+        allow delete: if isTripMember(tripId) &&
+          (resource.data.authorUid == request.auth.uid || !mealExists(resource.data.mealId));
       }
 
       match /shoppingItems/{itemId} {

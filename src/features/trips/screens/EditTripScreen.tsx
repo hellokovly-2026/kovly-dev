@@ -3,9 +3,10 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ChevronLeft } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import FormScrollView from '../../../components/FormScrollView';
 import { useFeedback } from '../../../components/FeedbackProvider';
 import RequiredLegend from '../../../components/RequiredLegend';
 import FormErrorBanner from '../../../components/FormErrorBanner';
@@ -139,7 +140,7 @@ export default function EditTripScreen() {
         <ActivityIndicator style={styles.loader} color={colors.primary} />
       ) : (
         <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+          <FormScrollView contentContainerStyle={styles.scrollContent}>
             <RequiredLegend />
             {errorMessage && <FormErrorBanner message={errorMessage} />}
 
@@ -186,7 +187,7 @@ export default function EditTripScreen() {
             )}
 
             <DestinationPicker label={t('createTrip.destinationsLabel')} value={destinations} onChange={setDestinations} />
-          </ScrollView>
+          </FormScrollView>
 
           <View style={styles.footer}>
             <Pressable

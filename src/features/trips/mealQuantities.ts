@@ -28,3 +28,20 @@ export function toStoredQuantities(
   if (fromRecipe || base === servings) return { servings, recipeServings: base, ingredients };
   return { servings, recipeServings: servings, ingredients: scaleIngredients(ingredients, servings / base) };
 }
+
+// Saisie d'une quantité : le texte tapé (« 1, », « 0,5 ») est gardé tel quel
+// dans le champ, seule sa valeur est lue. Virgule ou point.
+export function isQtyInput(text: string): boolean {
+  return /^\d*[.,]?\d*$/.test(text);
+}
+
+export function parseQtyInput(text: string): number {
+  const value = Number(text.replace(',', '.'));
+  return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+// Sans séparateur de milliers : « 1 500 » ne serait plus relisible.
+export function formatQtyInput(qty: number, locale: string): string {
+  if (!(qty > 0)) return '';
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 4, useGrouping: false }).format(qty);
+}

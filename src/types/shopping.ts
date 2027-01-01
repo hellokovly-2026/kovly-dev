@@ -1,4 +1,4 @@
-import type { MealPeriodId, ShoppingUnit } from './meal';
+import type { IngredientUnit, MealPeriodId, ShoppingUnit } from './meal';
 
 // Rayons de courses (repris de references/vacances-copains/App.jsx, const
 // CATEGORIES) — dupliqué dans firestore.rules, garder synchro. Libellés
@@ -28,6 +28,15 @@ export function normalizeShoppingCategory(value: unknown): ShoppingCategoryId | 
   return typeof value === 'string' && SHOPPING_CATEGORY_IDS.includes(value) ? (value as ShoppingCategoryId) : null;
 }
 
+// `done` recopie la coche écrite en même temps : les versions jusqu'à la
+// 1.4.2 ne changent que la coche. Si les deux diffèrent, quelqu'un a coché ou
+// décoché depuis une ancienne version, et c'est sa coche qui compte.
+export interface BoughtQty {
+  qty: number;
+  unit: IngredientUnit;
+  done: boolean;
+}
+
 // Une seule collection Firestore pour deux natures d'article, distinguées
 // par `manual` — reprend le principe de la référence : un article "dérivé"
 // (manual: false) ne fait que porter l'état coché/assigné/catégorie d'un
@@ -40,6 +49,9 @@ export interface ShoppingItem {
   done: boolean;
   assignedTo: string | null;
   category: ShoppingCategoryId | null;
+  // Quantité déjà achetée (voir shoppingStatus). Absente tant que personne n'a
+  // coché l'article depuis cette version de l'app.
+  bought?: BoughtQty | null;
   // Uniquement renseigné quand manual === true.
   name: string | null;
   qty: number | null;
@@ -59,7 +71,7 @@ export interface CreateManualShoppingItemInput {
 export interface AggregatedShoppingLine {
   key: string;
   name: string;
-  unit: ShoppingUnit;
+  unit: IngredientUnit;
   qty: number;
   dishes: { mealId: string; title: string; day: string | null; period: MealPeriodId | null }[];
   state: ShoppingItem | null;

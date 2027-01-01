@@ -2,7 +2,6 @@ import { ChevronLeft, Plus, Trash2, Users } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import RequiredLegend from '../../../components/RequiredLegend';
@@ -10,6 +9,7 @@ import SelectField from '../../../components/SelectField';
 import ServingsStepper from '../../../components/ServingsStepper';
 import Tappable from '../../../components/Tappable';
 import FormErrorBanner from '../../../components/FormErrorBanner';
+import FormScrollView from '../../../components/FormScrollView';
 import TextField from '../../../components/TextField';
 import { useHideTabBar } from '../../../navigation/tabBarSpace';
 import { colors, radii, sectionLabelStyle, spacing, typography } from '../../../theme';
@@ -17,6 +17,7 @@ import {
   MEAL_COURSES,
   MEAL_PERIODS,
   type CreateMealInput,
+  type LocalRecipePhoto,
   type Meal,
   type MealCourseId,
   type MealIngredient,
@@ -30,6 +31,7 @@ import { getTripDays } from '../utils';
 import IngredientRow from './IngredientRow';
 import MealVotes from './MealVotes';
 import RecipeLinkSection, { type RecipeImportSelection } from './RecipeLinkSection';
+import RecipePhotoLink from './RecipePhotoLink';
 import RecipeStartStep from './RecipeStartStep';
 import MemberAvatar from './MemberAvatar';
 import DayPicker from './DayPicker';
@@ -136,6 +138,8 @@ export default function MealForm({
   // Nouveau repas : étape 1 (recette) puis étape 2 (ce formulaire).
   const [step, setStep] = useState<'recipe' | 'form'>(initial ? 'form' : 'recipe');
   const [recipeUrl, setRecipeUrl] = useState(initial?.recipeUrl ?? '');
+  const [recipePhoto, setRecipePhoto] = useState<LocalRecipePhoto | null>(null);
+  const recipePhotoUri = recipePhoto?.uri ?? initial?.recipePhotoUrl ?? null;
   // Repas déjà rempli, sans lien : pas de partie recette, elle semblait à
   // refaire (retours d'Anaïs, 2026-12-23 et 2026-12-27).
   const showRecipeLink = initial ? !!initial.recipeUrl || initial.ingredients.length === 0 : recipeUrl.trim().length > 0;
@@ -224,6 +228,7 @@ export default function MealForm({
       servings: stored.servings,
       recipeServings: stored.recipeServings,
       recipeUrl: recipeUrl.trim() || null,
+      recipePhoto,
       cooks,
       ingredients: stored.ingredients
         .filter((ingredient) => ingredient.name.trim().length > 0)
@@ -346,12 +351,7 @@ export default function MealForm({
         </Text>
       </Tappable>
 
-      <KeyboardAwareScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-        enableOnAndroid
-        extraScrollHeight={24}
-        keyboardOpeningTime={0}>
+      <FormScrollView contentContainerStyle={styles.scrollContent} followFieldOnIos>
           <Text style={styles.title}>{initial ? t('meals.editModalTitle') : t('meals.createModalTitle')}</Text>
           {isNewMeal && (
             <Text style={styles.stepText}>{t('meals.start.stepOf', { step: isRecipeStep ? 1 : 2 })}</Text>
@@ -366,9 +366,10 @@ export default function MealForm({
               existingIngredientDishes={existingIngredientDishes}
               defaultServings={servingsNum}
               groupPeople={expectedPeople}
-              onApply={(selection, url) => {
+              onApply={(selection, url, photo) => {
                 applyRecipeImport(selection);
                 if (url) setRecipeUrl(url);
+                if (photo) setRecipePhoto(photo);
                 setStep('form');
               }}
               onSkip={() => setStep('form')}
@@ -452,6 +453,12 @@ export default function MealForm({
             groupPeople={expectedPeople}
             onApply={applyRecipeImport}
           />
+          )}
+
+          {recipePhotoUri && (
+            <View style={styles.recipePhoto}>
+              <RecipePhotoLink uri={recipePhotoUri} />
+            </View>
           )}
 
           <View style={styles.ingredientsSection}>
@@ -662,12 +669,13 @@ export default function MealForm({
           )}
           </>
           )}
-      </KeyboardAwareScrollView>
+      </FormScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  recipePhoto: { marginBottom: spacing.md },
   container: { flex: 1, backgroundColor: colors.background },
   backButton: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, marginLeft: spacing.sm },
   backLabel: { ...typography.bodyMedium, color: colors.textPrimary },

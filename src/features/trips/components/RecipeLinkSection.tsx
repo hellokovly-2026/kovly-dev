@@ -418,7 +418,7 @@ export function ProposalPanel({
             <View style={styles.lineTexts}>
               <Text style={styles.rowText}>
                 {qtyText}
-                {match.kind === 'similar' && line.linked ? match.name : match.kind === 'none' ? parsed.name : match.name}
+                {match.kind === 'none' || (match.kind === 'similar' && !line.linked) ? parsed.name : match.name}
               </Text>
               {match.kind === 'inMeal' && <Text style={styles.badgeMuted}>{t('meals.recipe.inMeal')}</Text>}
               {match.kind === 'existing' && (

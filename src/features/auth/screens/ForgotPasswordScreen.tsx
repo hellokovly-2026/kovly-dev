@@ -3,9 +3,10 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ChevronLeft, MailCheck } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import FormScrollView from '../../../components/FormScrollView';
 import Tappable from '../../../components/Tappable';
 import type { AuthStackParamList } from '../../../navigation/types';
 import { getAuthErrorKey, resetPassword } from '../../../services/firebase/authService';
@@ -44,7 +45,7 @@ export default function ForgotPasswordScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        <FormScrollView contentContainerStyle={styles.scrollContent}>
           <Tappable
             onPress={() => navigation.navigate('Login')}
             style={styles.backButton}
@@ -107,7 +108,7 @@ export default function ForgotPasswordScreen() {
               </Pressable>
             </>
           )}
-        </ScrollView>
+        </FormScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

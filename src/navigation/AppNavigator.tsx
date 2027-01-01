@@ -6,6 +6,8 @@ import HomeScreen from '../features/trips/screens/HomeScreen';
 import InviteScreen from '../features/trips/screens/InviteScreen';
 import JoinTripScreen from '../features/trips/screens/JoinTripScreen';
 import MealDetailScreen from '../features/trips/screens/MealDetailScreen';
+import LodgingScreen from '../features/trips/screens/LodgingScreen';
+import EditLodgingScreen from '../features/trips/screens/EditLodgingScreen';
 import EditTripScreen from '../features/trips/screens/EditTripScreen';
 import NotificationSettingsScreen from '../features/notifications/NotificationSettingsScreen';
 import OnboardingScreen from '../features/onboarding/OnboardingScreen';
@@ -34,6 +36,8 @@ export default function AppNavigator() {
       <Stack.Screen name="MealDetail" component={MealDetailScreen} />
       <Stack.Screen name="TripProfile" component={TripProfileScreen} />
       <Stack.Screen name="EditTrip" component={EditTripScreen} />
+      <Stack.Screen name="Lodging" component={LodgingScreen} />
+      <Stack.Screen name="EditLodging" component={EditLodgingScreen} />
       <Stack.Screen name="Onboarding" component={OnboardingScreen} />
       <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} />
     </Stack.Navigator>

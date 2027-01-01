@@ -14,10 +14,12 @@ import {
   guessCourse,
   matchIngredient,
   parseIngredientLine,
+  refineAiLine,
   parsePastedRecipe,
   type IngredientMatch,
   type ParsedIngredientLine,
 } from '../recipeImport';
+import { isSameIngredient } from '../shoppingUtils';
 import { hasQuantities } from '../mealQuantities';
 import type { QuantityChoice } from './QuantityChoiceSheet';
 
@@ -120,7 +122,7 @@ export function useRecipeReader({
     // Lu par l'agent IA : ingrédients déjà découpés ; sinon, découpage des
     // lignes brutes par les règles de l'app.
     const parsedLines: ParsedIngredientLine[] = result.aiIngredients
-      ? result.aiIngredients.map((item) => ({ ...item, needsCheck: item.needsCheck || item.qty <= 0 }))
+      ? result.aiIngredients.map((item) => refineAiLine({ ...item, needsCheck: item.needsCheck || item.qty <= 0 }))
       : result.ingredients.map(parseIngredientLine);
     const lines = parsedLines.map((parsed): ProposedLine => {
       const match = matchIngredient(parsed.name, mealIngredientNames, existingIngredientNames);
@@ -128,7 +130,9 @@ export function useRecipeReader({
         parsed,
         match,
         selected: match.kind !== 'inMeal' && parsed.qty > 0,
-        linked: match.kind === 'similar',
+        // Un nom seulement proche (« Poireaux » / « Poire ») est proposé,
+        // jamais repris sans qu'on le coche.
+        linked: match.kind === 'similar' && isSameIngredient(parsed.name, match.name),
       };
     });
     const guessed = guessCourse(result.category, result.title);

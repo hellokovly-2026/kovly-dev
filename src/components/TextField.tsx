@@ -13,6 +13,7 @@ interface TextFieldProps
     | 'placeholder'
     | 'keyboardType'
     | 'autoCapitalize'
+    | 'autoCorrect'
     | 'autoComplete'
     | 'textContentType'
     | 'returnKeyType'
@@ -33,7 +34,9 @@ interface TextFieldProps
   showPasswordLabel?: string;
   hidePasswordLabel?: string;
   errorText?: string;
-  // Hauteur minimale de la zone de saisie (champs multilignes).
+  // Hauteur minimale de la zone de saisie (champs multilignes) : elle
+  // s'agrandit ensuite avec le texte. Ne pas donner numberOfLines, qui
+  // bloque la hauteur et oblige à défiler dans le champ.
   minInputHeight?: number;
 }
 

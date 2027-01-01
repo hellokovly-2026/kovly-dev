@@ -13,6 +13,32 @@ Tout le code est sur GitHub (`hellokovly-2026/kovly-dev`, branche `main`). Ce qu
 6. Optionnel : copier `references/vacances-copains/` (gitignoré, données perso) si on veut consulter l'app de référence
 7. Claude Code : la mémoire de session (`~/.claude/projects/...`) et `.claude/settings.local.json` sont locaux à l'ancien PC — le contexte du projet est dans `CLAUDE.md` + ce fichier
 
+## Retours des premiers utilisateurs (2027-01-01, classement validé avec Anaïs)
+
+### Bugs
+- **Décimales** : *corrigé le 2027-01-01, à vérifier sur téléphone* — dans les ingrédients d'un repas, la virgule s'efface dès qu'on la tape (`IngredientRow` reconvertit le texte en nombre à chaque frappe ; « 0,5 » est impossible à saisir). Android signalé, iPhone concerné aussi d'après le code. Garder le texte saisi tant que le champ est actif. Le kilo existe déjà dans les unités
+- **Cuillères, pincées (sel, curry…)** : *corrigé le 2027-01-01 (unités c. à soupe, c. à café, pincée ; total dans les Courses), à vérifier sur téléphone ; les repas déjà enregistrés gardent « 1 pièce »* — converties en « 1 pièce » (`recipeImport.ts`, `recipeAi.ts`), puis multipliées selon les couverts et additionnées entre repas → « 3 pièces de sel » dans les Courses
+- **Clavier par-dessus le champ (Android, fiche activité)** : *corrigé le 2027-01-01 (`FormScrollView`), à vérifier sur le téléphone concerné ; ajout d'article corrigé aussi (`useKeyboardSpace`)* — sur certains téléphones, Description et Commentaire passent derrière le clavier, on écrit à l'aveugle (vidéo d'Anaïs du 2027-01-01). Le formulaire ne remonte que d'un petit cran : `react-native-keyboard-aware-scroll-view` suppose qu'Android a déjà remonté le champ et n'ajoute que la marge. À corriger dans un composant commun (activité, repas), et à vérifier sur les écrans en `KeyboardAvoidingView` sans comportement Android (créer, rejoindre, modifier un Moment, profil), Dépenses et l'ajout d'article. Tester sur le téléphone concerné
+- **Import de recette : « lait de coco » devenait « lait »** : *corrigé le 2027-01-01, à vérifier sur téléphone* — l'import rattachait d'office un ingrédient à un nom proche déjà présent dans le Moment. Seuls singulier et pluriel sont repris d'office ; les repas déjà importés restent à corriger à la main
+
+### P1
+- Courses : filtre « Restant seulement » — *codé le 2027-01-01, à vérifier sur téléphone*
+- Courses : barre de recherche — *codé le 2027-01-01, à vérifier sur téléphone*
+- Courses : achat partiel (2 plaquettes de beurre sur 3). Un article coché revient quand un nouveau repas en redemande (seulement s'il a été coché avec cette version) — *codé le 2027-01-01, à vérifier sur téléphone*
+- Repas : afficher qui a proposé (sur chaque carte) — *codé le 2027-01-01, à vérifier sur téléphone*
+- Repas : garder la photo de la recette — *codé le 2027-01-01, à vérifier sur téléphone*. Règles de stockage (`recipePhotos`) mises en ligne le 2027-01-01. La photo est supprimée avec le repas, seulement si c'est la même personne qui l'avait envoyée (règle `delete` mise en ligne le 2027-01-01)
+- ~~Repas : cartes plus faciles à replier~~ — abandonné par Anaïs le 2027-01-01
+- Activités : Description et Commentaire s'agrandissent avec le texte saisi — *fait le 2027-01-01, à vérifier sur téléphone* (demande d'Anaïs, 2027-01-01 ; aujourd'hui bloqués à 3 et 2 lignes par `numberOfLines`)
+
+### P2
+- Relancer ceux qui n'ont pas voté (passé de P1 à P2 par Anaïs)
+- Commentaires avec nom sur les plats — *codé le 2027-01-01 pour la 1.5.0, à vérifier sur téléphone (surtout le clavier dans la fenêtre)*. Règle mise en ligne le 2027-01-01 (`mealComments`), tests de règles pas lancés (Java). Pas de notification pour l'instant (à voir avec la relance des votes)
+- Infos logement + photo — *codé le 2027-01-01 pour la 1.5.0, à vérifier sur téléphone* : lien « Logement » sous le nom du Moment, page avec annonce, adresse, arrivée / départ, wifi, consignes. Règles mises en ligne le 2027-01-01 (`info/lodging`, réservé aux participants ; `lodgingPhotos`), tests de règles pas lancés (Java). Un seul logement par Moment. Reste « qui apporte quoi »
+- Temps de trajet de l'activité (demande d'abord une adresse par activité)
+- Suggestions d'activités et de repas
+- Intégration Tricount au-delà du lien (possibilités à vérifier)
+- Quantité d'alcool (besoin à préciser)
+
 ## À faire — immédiat (état à la fin de la dernière session, 2026-12-13)
 - **Repas : vérifier sur téléphone** la validation de quantité d'ingrédient (bloque l'enregistrement si nom sans quantité), les sections repliables, et le badge Courses qui ouvre l'onglet Courses
 - **Vérifier sur téléphone** les changements de la session du 2026-12-13 (testés seulement dans le navigateur) : barre d'onglets flottante (ombre, marge au-dessus de la barre système iPhone), sélecteur de jour sur une ligne (`DayPicker`) dans les fenêtres Planifier, filtres d'Activités

@@ -3,9 +3,10 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ChevronLeft } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import FormScrollView from '../../../components/FormScrollView';
 import { useFeedback } from '../../../components/FeedbackProvider';
 import Tappable from '../../../components/Tappable';
 import FormErrorBanner from '../../../components/FormErrorBanner';
@@ -128,7 +129,7 @@ export default function TripProfileScreen() {
         <ActivityIndicator style={styles.loader} color={colors.primary} />
       ) : (
         <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+          <FormScrollView contentContainerStyle={styles.scrollContent}>
             {errorMessage && <FormErrorBanner message={errorMessage} />}
 
             <MemberProfileFields
@@ -149,7 +150,7 @@ export default function TripProfileScreen() {
               value={presence}
               onChange={setPresence}
             />
-          </ScrollView>
+          </FormScrollView>
 
           <View style={styles.footer}>
             <Pressable

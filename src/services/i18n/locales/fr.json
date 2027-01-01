@@ -419,6 +419,40 @@
       "backToStep1": "Étape 1"
     },
     "cooksUndecided": "Pas encore décidé",
+    "comments": {
+      "title": "Commentaires",
+      "add": "Commenter",
+      "count_one": "{{count}} commentaire",
+      "count_other": "{{count}} commentaires",
+      "empty": "Aucun commentaire pour l'instant.",
+      "placeholder": "Écris un commentaire",
+      "inputLabel": "Ton commentaire",
+      "send": "Envoyer",
+      "edit": "Modifier",
+      "delete": "Supprimer",
+      "confirmDelete": "Supprimer ?",
+      "yes": "Oui",
+      "no": "Non",
+      "editing": "Modifier ton commentaire",
+      "edited": "modifié",
+      "age": {
+        "now": "à l'instant",
+        "minutes": "il y a {{count}} min",
+        "hours": "il y a {{count}} h",
+        "yesterday": "hier"
+      },
+      "errors": {
+        "empty": "Écris ton commentaire avant d'envoyer.",
+        "sendFailed": "Ton commentaire n'a pas pu être envoyé. Réessaie.",
+        "deleteFailed": "Ton commentaire n'a pas pu être supprimé. Réessaie."
+      }
+    },
+    "recipePhoto": {
+      "open": "Photo de la recette",
+      "zoomIn": "Agrandir la photo",
+      "zoomOut": "Réduire la photo",
+      "loadError": "La photo n'a pas pu s'afficher. Vérifie ta connexion."
+    },
     "card": {
       "voting": "Vote en cours",
       "shoppingTodo": "À faire",
@@ -443,7 +477,10 @@
       "boite": "boîte",
       "grammes": "g",
       "litre": "L",
-      "kg": "kg"
+      "kg": "kg",
+      "cas": "c. à s.",
+      "cac": "c. à c.",
+      "pincee": "pincée"
     },
     "categorySheetTitle": "Rayon",
     "categorySheetFor": "Pour « {{name}} »",
@@ -453,7 +490,10 @@
       "boite": "boîte",
       "grammes": "grammes",
       "litre": "litre",
-      "kg": "kg"
+      "kg": "kg",
+      "cas": "c. à soupe",
+      "cac": "c. à café",
+      "pincee": "pincée"
     },
     "unitsCount": {
       "pieces_one": "pièce",
@@ -467,7 +507,13 @@
       "litre_one": "litre",
       "litre_other": "litres",
       "kg_one": "kg",
-      "kg_other": "kg"
+      "kg_other": "kg",
+      "cas_one": "c. à soupe",
+      "cas_other": "c. à soupe",
+      "cac_one": "c. à café",
+      "cac_other": "c. à café",
+      "pincee_one": "pincée",
+      "pincee_other": "pincées"
     },
     "submitButton": "Proposer",
     "submitLoading": "Ajout…",
@@ -484,6 +530,16 @@
     "deleteMeal": "Supprimer le repas"
   },
   "shopping": {
+    "searchPlaceholder": "Rechercher un article",
+    "searchClear": "Effacer la recherche",
+    "remainingOnly": "Restant seulement",
+    "noResult": "Aucun article trouvé.",
+    "allBought": "Tout est acheté.",
+    "alreadyBought": "Déjà acheté",
+    "boughtOf": "{{bought}} sur {{total}}",
+    "boughtHint": "Indiquer la quantité déjà achetée",
+    "boughtLess": "Moins de {{name}}",
+    "boughtMore": "Plus de {{name}}",
     "title": "Courses",
     "mealsTab": "Repas",
     "coursesTab": "Courses",
@@ -569,6 +625,10 @@
     "saveFailed": "Le profil n'a pas pu être enregistré. Réessaie."
   },
   "toast": {
+    "lodgingSaved": "Logement enregistré",
+    "lodgingSavedWithoutPhoto": "Logement enregistré, mais la photo n'a pas pu être gardée.",
+    "wifiCopied": "Code wifi copié",
+    "notesCopied": "Consignes copiées",
     "profileSaved": "Profil enregistré",
     "linkSaved": "Lien Tricount enregistré",
     "linkRemoved": "Lien Tricount retiré",
@@ -577,6 +637,7 @@
     "activityDeleted": "Activité supprimée",
     "activityPlanned": "Activité planifiée",
     "mealProposed": "Repas proposé",
+    "mealProposedWithoutPhoto": "Repas proposé, mais la photo n'a pas pu être gardée.",
     "mealSaved": "Repas enregistré",
     "mealDeleted": "Repas supprimé",
     "mealPlanned": "Repas planifié",
@@ -599,6 +660,45 @@
     "organizer": "A créé le Moment",
     "invite": "Inviter des participants",
     "close": "Fermer"
+  },
+  "lodging": {
+    "title": "Logement",
+    "add": "Ajouter le logement",
+    "edit": "Modifier",
+    "editTitle": "Modifier le logement",
+    "empty": "Ajoute l'annonce, l'adresse et les consignes pour que tout le groupe les retrouve ici.",
+    "loadError": "Le logement n'a pas pu s'afficher. Réessaie plus tard.",
+    "photo": "Photo du logement",
+    "addPhoto": "Ajouter une photo",
+    "changePhoto": "Changer la photo",
+    "removePhoto": "Retirer la photo",
+    "listing": "Annonce",
+    "openListing": "Voir l'annonce",
+    "listingUrl": "Lien de l'annonce",
+    "address": "Adresse",
+    "directions": "Itinéraire",
+    "checkIn": "Arrivée",
+    "checkOut": "Départ",
+    "wifiName": "Réseau wifi",
+    "wifiCode": "Code wifi",
+    "copyWifi": "Copier le code",
+    "arrivalNotes": "Consignes d'arrivée",
+    "copy": "Copier",
+    "copyNotes": "Copier les consignes",
+    "placeholders": {
+      "listingUrl": "Colle le lien Airbnb, Abritel…",
+      "address": "Numéro, rue, ville",
+      "checkIn": "À partir de 16 h",
+      "checkOut": "Avant 10 h",
+      "wifiName": "Nom du réseau",
+      "wifiCode": "Code",
+      "arrivalNotes": "Code d'entrée, parking, règles de la maison…"
+    },
+    "errors": {
+      "invalidLink": "Ce lien n'est pas valide. Copie-le depuis l'annonce.",
+      "saveFailed": "Le logement n'a pas pu être enregistré. Réessaie.",
+      "photoPermission": "Autorise l'accès à tes photos dans les réglages du téléphone."
+    }
   },
   "editTrip": {
     "open": "Ouvre la fiche du Moment pour la modifier",
